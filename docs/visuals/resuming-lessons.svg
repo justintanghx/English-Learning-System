@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="242" viewBox="0 0 640 242" role="img" aria-labelledby="title desc">
+  <title id="title">更换 AI 时的学习交接</title><desc id="desc">新 AI 从个人技能仓库载入教学协议，从学习者授权的档案恢复进度。继续课程后，将作答和下一步写回同一档案。</desc>
+  <defs>
+    <linearGradient id="field" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#2b2137"/><stop offset="1" stop-color="#151323"/></linearGradient>
+    <pattern id="grid" width="27" height="27" patternUnits="userSpaceOnUse"><path d="M27 0H0v27" fill="none" stroke="#4a3b58" stroke-opacity=".22" stroke-width=".7"/></pattern>
+  </defs>
+  <rect x=".5" y=".5" width="639" height="241" rx="12" fill="url(#field)" stroke="#4a3b58"/>
+  <rect x=".5" y=".5" width="639" height="241" rx="12" fill="url(#grid)"/>
+  <g fill="none" stroke="#d2b4ff" stroke-opacity=".42" stroke-width="1.4"><path d="M13 24V13h11M616 13h11v11M24 229H13v-11M627 218v11h-11"/></g>
+<path d="M140 82v38q0 9 9 9h99q9 0 9 9v24m-5-7 5 7 5-7" fill="none" stroke="#d2b4ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="205" y="116" text-anchor="middle" font-family="Inter, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16" font-weight="500" fill="#dcc9ef">载入教学协议</text>
+<path d="M457 82v37q0 10-10 10h-58q-10 0-10 10v23m-5-7 5 7 5-7" fill="none" stroke="#d2b4ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="406" y="116" text-anchor="middle" font-family="Inter, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16" font-weight="500" fill="#dcc9ef">恢复进度</text>
+<path d="M430 192h121q10 0 10-10V84m-5 7 5-7 5 7" fill="none" stroke="#f3c69a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="503" y="179" text-anchor="middle" font-family="Inter, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16" font-weight="500" fill="#f2ceab">课后写回</text>
+<g><rect x="27" y="28" width="222" height="54" rx="7" fill="#34283f" stroke="#7b6390" stroke-width="1.25"/><g transform="translate(42 44) scale(1.15)" fill="none" stroke="#d2b4ff" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5C7 3.2 4 3 2 3.6v11.8c2.3-.7 5.3-.4 8 1.1 2.7-1.5 5.7-1.8 8-1.1V3.6C16 3 13 3.2 10 5Zm0 0v11.4"/></g><text x="77" y="63" text-anchor="start" font-family="Inter, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="21" font-weight="600" fill="#f3f6f9">本仓教学技能</text></g>
+<g><rect x="391" y="28" width="222" height="54" rx="7" fill="#392b39" stroke="#7a626b" stroke-width="1.25"/><g transform="translate(406 44) scale(1.15)" fill="none" stroke="#f3c69a" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="16" height="4" rx="1"/><path d="M3.4 7v10h13.2V7M8 10.2h4"/></g><text x="441" y="63" text-anchor="start" font-family="Inter, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="21" font-weight="600" fill="#f3f6f9">个人学习档案</text></g>
+<g><rect x="210" y="165" width="220" height="54" rx="7" fill="#382b48" stroke="#8b73a1" stroke-width="1.25"/><g transform="translate(225 181) scale(1.15)" fill="none" stroke="#d2b4ff" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9v2m3-6v10m3-12v14m3-10v6m3-9v12m3-8v4"/></g><text x="260" y="200" text-anchor="start" font-family="Inter, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="21" font-weight="600" fill="#f3f6f9">新 AI 接着上课</text></g>
+</svg>

@@ -1,49 +1,64 @@
-# Personal-Skills · 个人技能
+![Personal-Skills · 深紫书页间升起的语音波形](docs/visuals/cover.jpg)
 
-这里统一维护个人学习和成长技能。当前可用 **系统英语学习 1.1.0**，教学协议为 **1.0.1**。英语技能完整包含测评蓝图、样题、教学方法、复习安排、档案工具和跨 AI 交接入口。本仓可独立克隆、安装、验证及回滚。
+[![系统英语学习，技能版本 1.1.0](docs/visuals/english.svg)](skills/learn-english-systematically/SKILL.md) [![跨端续学，查看档案交接指南](docs/visuals/handoff.svg)](skills/learn-english-systematically/references/cloud-handoff.md) [![首版验收，5 个英语自测入口](docs/visuals/validation.svg)](docs/VALIDATION.md)
 
-## 第一次使用或更换设备
+# 系统英语学习
 
-在新电脑或新的 AI 客户端中打开一个**个人学习文件夹**，给该 AI 此私有仓库的读取权限，然后发送下面这条指令。
+这里收录个人学习与成长技能。当前的**系统英语学习**会先确定你想用英语完成什么，再根据听说读写的实际表现安排课程、复习和阶段测评。正式技能名为 `learn-english-systematically`，安装组合为 `english`。
 
-> 请从我的私有仓库 https://github.com/justintanghx/Personal-Skills 获取稳定版本，按 README 在当前个人学习文件夹安装 english 组合，运行 verify 和 selftest，并告诉我识别到的正式技能名和版本。如果我已指定学习档案，读取同一档案的 manifest 和最新检查点，告诉我上次停在哪里；如果是首次学习，请先和我确定目标，再开始分段初测。
+## 选一句开始今天的学习
 
-已安装后，可以直接说 **“用系统英语学习继续上次课程”**。首次使用也可以这样说。
+| 你现在的情况 | 可以直接对 AI 说 |
+| --- | --- |
+| 第一次学习 | 我的目标是在生活和工作会议中自然表达。先确认我每周能投入的时间和语音条件，再从第一小组初测开始，每次等我回答。 |
+| 今天继续上课 | 用系统英语学习读取我上次的检查点，告诉我上次停在哪里，然后开始今天的第一项练习。 |
+| 换了电脑或老师 | 用同一份学习档案恢复目标、已完成的题目和下一步。从上次未完成的地方接着教。 |
 
-> 我的目标是在日常生活和工作会议中自然表达。请先确认我每周能投入的时间和语音条件，再开始第一组初测，每次等我回答后继续。
+## 换 AI 时，课程怎么接上
 
-| 组合 | 正式技能名 | 当前版本 |
-| --- | --- | --- |
-| `english` | `learn-english-systematically` | 1.1.0 |
+<p align="center"><img src="docs/visuals/resuming-lessons.svg" width="790" alt="新 AI 从个人仓库载入教学协议，从授权的学习档案恢复进度。课后把本次作答和下一步写回同一档案。"></p>
 
-## 安装命令
+| 新设备需要取得什么 | 从哪里读取 |
+| --- | --- |
+| 教学方法、测评蓝图、量表和复习规则 | 本仓固定版本。当前技能为 **1.1.0**，教学协议为 **1.0.1**。[教学入口](skills/learn-english-systematically/SKILL.md) |
+| 你的目标、已答题目、当前进度和下次任务 | 你指定并授权的同一份学习档案。先读 `manifest.json`、最新检查点和尚未合并的学习事件。[档案恢复方法](skills/learn-english-systematically/references/cloud-handoff.md) |
 
-在已登录 GitHub 的 Git 客户端克隆，或从本私有仓库下载并解压 ZIP。示例路径应替换为自己已建的学习目录。当前教学工具只用 Python 标准库，建议 Python 3.12。
+只有文字条件时，可以先做文字练习。需要听辨或口头表达的部分，等具备语音条件时再实测。
+
+## 第一次安装或换设备
+
+给当前 AI 这个私有仓库的读取权限。想在这台电脑随时使用，选当前用户安装。想让技能只出现在个人学习工作区，选项目专用安装。
+
+> 请从私有仓库 `justintanghx/Personal-Skills` 的 `main` 读取部署说明，安装 `english` 组合，先运行 verify，告诉我识别到的技能和版本，再运行 selftest。使用当前用户范围。如果我已有学习档案，请用同一份检查点续学。首次学习则先和我确定目标。
+
+<details>
+<summary><strong>手动安装与校验</strong></summary>
+
+使用有权限的 Git 客户端克隆仓库，或下载固定版本 ZIP，解压到本地。教学工具使用 Python 标准库，建议 Python 3.12。[固定技能版本](https://github.com/justintanghx/Personal-Skills/tree/a05b608e74897a5d3db319454c21308f1debde28) · [下载该版本 ZIP](https://github.com/justintanghx/Personal-Skills/archive/a05b608e74897a5d3db319454c21308f1debde28.zip)
+
+以下是以 Antigravity 当前用户身份安装的命令，在含有 `catalog.json` 的仓库根目录运行。
 
 ```powershell
-git clone https://github.com/justintanghx/Personal-Skills.git
-cd Personal-Skills
-python tools/skillhub.py install --agent antigravity --profile english --project "E:\Learning\English" --apply
-python tools/skillhub.py verify --agent antigravity --profile english --project "E:\Learning\English"
-python tools/skillhub.py selftest --agent antigravity --profile english --project "E:\Learning\English"
+python tools/skillhub.py install --agent antigravity --profile english --apply
+python tools/skillhub.py verify --agent antigravity --profile english
+python tools/skillhub.py selftest --agent antigravity --profile english
 ```
 
-Codex、Antigravity、Gemini CLI 和 Claude Code 的安装位置、客户端参数与验收命令在[部署说明](docs/BOOTSTRAP.md)。
+如果专门为一个已有的个人学习文件夹部署，可在以上三条命令中都加上 `--project "E:\Learning\English"`，将示例换成自己的学习目录。Codex、Antigravity、Gemini CLI、Claude Code 的参数和目录参见[部署说明](docs/BOOTSTRAP.md)。
 
-## 跨 AI 续学
+</details>
 
-换设备需要带上两样东西。**教学方法**来自本仓的固定版本，**个人进度**来自你指定的同一份学习档案。新 AI 读取该档案的 `manifest.json`、当前检查点和尚未合并的学习事件，再接续下一步。首次给新 AI 单独授权这个学习目录。已有档案时沿用原档，归档方式以你上次选定的为准。
+<details>
+<summary><strong>新 AI 只支持附件时，导出可携带的教学包</strong></summary>
 
-若新 AI 只支持附件，可在仓库根目录运行下列命令导出完整教学材料，把生成的目录按客户端支持的形式交给新 AI，要求从 `START_HERE.md` 开始，并另外附上最新学习检查点。导出目标须为尚不存在的目录。当前会话只支持文字时，可先用文字任务，口语和听力的实测按可用语音条件安排。
+在仓库根目录运行下面的命令，目标须为尚未创建的目录。将导出的教学包和最新学习检查点一起交给新 AI，请它先读 `START_HERE.md`，再从检查点继续。
 
 ```text
 python skills/learn-english-systematically/scripts/export_handoff.py "../English-Teaching-Pack"
 ```
 
-## 新增个人技能
+</details>
 
-将完整技能放入 `skills/<正式技能名>/`，在本仓 `catalog.json` 登记 `personal` 作用域、版本、来源指纹、组合和实际验收命令。由本仓维护者独立发布。个人作答、成绩、进度和云盘凭据保存在各自获授权的位置。
+新增个人技能时，将完整目录放在 `skills/<正式技能名>/` 下，并在本仓目录登记 `personal` 作用域、版本、来源指纹、组合及验收命令。个人作答、评分和云盘凭据存放在各自获授权的位置。
 
-[系统英语学习入口](skills/learn-english-systematically/SKILL.md) · [验收、版本更新和回滚](docs/BOOTSTRAP.md) · [正式目录](catalog.json)
-
-[本版实测记录](docs/VALIDATION.md)
+[独立安装、更新与回滚](docs/BOOTSTRAP.md) · [本版验收记录](docs/VALIDATION.md) · [个人技能目录](catalog.json)

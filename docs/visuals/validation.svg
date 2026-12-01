@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="159" height="30" viewBox="0 0 159 30" role="img" aria-labelledby="title">
+  <title id="title">首版自测 · 5 个入口</title>
+  <rect x=".5" y=".5" width="158" height="29" rx="6" fill="#2e2728" stroke="#453737"/>
+  <rect x="91" y="3.5" width="64" height="23" rx="3.5" fill="#453737"/>
+  <g transform="translate(9 7.1) scale(0.79)" fill="none" stroke="#f3c69a" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.7"/><path d="m6 10 2.7 2.7 5.4-5.6"/></g>
+  <text x="31" y="20.5" text-anchor="start" font-family="Inter, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" font-weight="600" fill="#f0f2f6">首版自测</text>
+  <text x="123.0" y="20.5" text-anchor="middle" font-family="Inter, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" font-weight="650" fill="#f3c69a">5 个入口</text>
+</svg>
