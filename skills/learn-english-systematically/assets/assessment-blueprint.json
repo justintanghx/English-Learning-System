@@ -1,0 +1,402 @@
+{
+  "protocol_version": "1.0.1",
+  "blueprint_version": "1.0.0",
+  "assessment_scope": "CEFR-descriptor-referenced instructional diagnosis and goal verification",
+  "validation_status": "unvalidated_personal_instructional_system",
+  "numeric_parameters_status": "versioned_design_defaults_not_empirically_optimal_or_accuracy_guarantees",
+  "prohibited_claims": [
+    "standardized_exam",
+    "calibrated_item_bank",
+    "validated_CEFR_linkage",
+    "IRT_CAT",
+    "guaranteed_accuracy",
+    "IELTS_TOEFL_conversion",
+    "invented_reliability_or_confidence_probability"
+  ],
+  "routing": {
+    "id": "routing-v1",
+    "scored_in_composite": false,
+    "items": 12,
+    "components": {
+      "language_support": 6,
+      "reading": 6
+    },
+    "entry_basis": [
+      "accessible_sample",
+      "self_report_as_hint_only",
+      "prior_verified_evidence"
+    ],
+    "unknown_entry_hint": "accessible everyday A1-A2-oriented material; descriptor tag is author judgement",
+    "per_six_item_set_rules": [
+      {
+        "correct_min": 0,
+        "correct_max": 2,
+        "action": "check_adjacent_easier_set"
+      },
+      {
+        "correct_min": 3,
+        "correct_max": 4,
+        "action": "retain_entry_range"
+      },
+      {
+        "correct_min": 5,
+        "correct_max": 6,
+        "action": "check_adjacent_harder_set"
+      }
+    ],
+    "max_adjustments_per_sitting": 2,
+    "written_screen_must_not_route_audio_skills": true,
+    "audio_skill_entry": "own unscored modality sample and self-report; missing if unavailable",
+    "scores_do_not_define_CEFR_levels": true
+  },
+  "baseline": {
+    "id": "baseline-v1",
+    "objective_short_answer_items": 64,
+    "performance_tasks": 5,
+    "components": {
+      "language_support": {
+        "items": 24,
+        "coverage": {
+          "contextual_vocabulary": 6,
+          "collocations_chunks": 6,
+          "grammar": 8,
+          "pragmatics": 4
+        },
+        "difficulty_strata": {
+          "easier": 4,
+          "core": 16,
+          "stretch": 4
+        }
+      },
+      "reading": {
+        "sources": 4,
+        "items_per_source": 5,
+        "items": 20,
+        "source_difficulty_strata": {
+          "easier": 1,
+          "core": 2,
+          "stretch": 1
+        },
+        "functions": [
+          "gist",
+          "explicit_detail",
+          "reference_or_cohesion",
+          "inference_or_intent",
+          "action_or_synthesis"
+        ]
+      },
+      "listening": {
+        "sources": 4,
+        "items_per_source": 5,
+        "items": 20,
+        "source_difficulty_strata": {
+          "easier": 1,
+          "core": 2,
+          "stretch": 1
+        },
+        "functions": [
+          "gist",
+          "explicit_detail",
+          "relations",
+          "intent",
+          "action"
+        ],
+        "actual_audio_required": true,
+        "transcript_hidden_before_submission": true
+      },
+      "speaking": {
+        "tasks": 3,
+        "types": [
+          "familiar_presentation",
+          "information_gap_interaction",
+          "information_mediation"
+        ],
+        "raw_audio_required_for_complete_score": true
+      },
+      "writing": {
+        "tasks": 2,
+        "types": [
+          "functional_message",
+          "explanation_comparison_or_synthesis"
+        ]
+      }
+    },
+    "resumable_blocks": [
+      [
+        "language_support"
+      ],
+      [
+        "reading"
+      ],
+      [
+        "listening"
+      ],
+      [
+        "speaking",
+        "writing"
+      ]
+    ],
+    "may_split_blocks_further": true,
+    "estimated_formal_minutes_range": [
+      70,
+      95
+    ],
+    "single_success_status": "provisional",
+    "floor_ceiling_follow_up": "append separately tagged confirmation evidence; never silently change frozen form denominator"
+  },
+  "formative": {
+    "short_retrieval_items_range": [
+      3,
+      5
+    ],
+    "changed_context_mini_tasks": 1,
+    "assisted_practice_counts_as_independent_mastery": false,
+    "result_must_change_teaching_when_needed": true
+  },
+  "stage": {
+    "id": "stage-v1",
+    "objective_short_answer_items": 28,
+    "performance_tasks": 3,
+    "components": {
+      "language_support": {
+        "items": 12,
+        "coverage": {
+          "vocabulary_chunks": 6,
+          "grammar_pragmatics": 6
+        }
+      },
+      "reading": {
+        "sources": 2,
+        "items_per_source": 4,
+        "items": 8
+      },
+      "listening": {
+        "sources": 2,
+        "items_per_source": 4,
+        "items": 8,
+        "actual_audio_required": true
+      },
+      "speaking": {
+        "tasks": 2,
+        "must_include": "interaction",
+        "other": "presentation_or_mediation"
+      },
+      "writing": {
+        "tasks": 1
+      }
+    },
+    "content_target_proportions": {
+      "current_stage": 0.5,
+      "cumulative": 0.3,
+      "transfer": 0.2
+    },
+    "content_proportion_rule": "freeze integer allocations and report actual proportions; first-stage cumulative uses known prerequisites",
+    "estimated_minutes_range": [
+      35,
+      50
+    ],
+    "can_split": true
+  },
+  "retention": {
+    "id": "retention-v1",
+    "retrieval_items_range": [
+      6,
+      10
+    ],
+    "new_context_performance_tasks_min": 1,
+    "uncovered_outcomes_remain_pending": true,
+    "elapsed_hours_after_initial_success_range": [
+      168,
+      336
+    ]
+  },
+  "final": {
+    "id": "final-v1",
+    "inherits_components_from": "baseline-v1",
+    "objective_short_answer_items": 64,
+    "performance_tasks": 5,
+    "difficulty": "frozen target-task difficulty",
+    "materials": "new unpracticed valid materials",
+    "raw_score_comparable_to_baseline": "only if difficulty, construct, modality, rubric, assistance and conditions are adequately matched; shared blueprint is not statistical equating",
+    "must_cover": "representative final tasks plus any required goal outcomes missing sufficient evidence",
+    "exit": [
+      "all required outcomes verified",
+      "all critical final tasks passed",
+      "delayed verification complete",
+      "no missing mandatory modality or unresolved dispute"
+    ],
+    "after_failure": "bounded targeted remediation under curriculum policy, never endless automatic extension"
+  },
+  "rubrics": {
+    "scale": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "anchors": {
+      "0": "Valid attempt yields no relevant scorable communication or learner cannot respond; technical absence is null.",
+      "1": "Core information missing or wrong; extensive support; task not accomplished.",
+      "2": "Partial accomplishment with important gaps, unreliable control or noticeable support.",
+      "3": "Independent accomplishment under specified conditions; minor errors do not obstruct essential meaning.",
+      "4": "Consistent, clear, appropriate accomplishment with relevant variation or follow-up."
+    },
+    "speaking_dimensions": [
+      "task",
+      "delivery",
+      "organization",
+      "language"
+    ],
+    "writing_dimensions": [
+      "task",
+      "delivery",
+      "organization",
+      "language"
+    ],
+    "required_dimensions_frozen_per_task": true,
+    "complete_performance_task_score_formula": "(task + delivery + organization + language) / 16 * 100; null if any of the four formal dimensions is null",
+    "text_only_speaking_anchor_limit": "task/language and evidenced organization only; speaking delivery stays null without accessible raw audio",
+    "pronunciation_target": "intelligibility and comprehensibility, not native accent",
+    "dimension_meanings_zh": {
+      "speaking": {
+        "task": "任务达成、信息准确与完整",
+        "delivery": "可理解性与流利表达；必须有可听原始音频",
+        "organization": "组织连贯；互动任务包括轮次、回应与澄清",
+        "language": "词汇语块和语法资源及控制"
+      },
+      "writing": {
+        "task": "任务达成、信息准确与完整",
+        "delivery": "语域、语气与受众适合度",
+        "organization": "信息组织、衔接与连贯",
+        "language": "词汇语块和语法资源及控制"
+      }
+    }
+  },
+  "mastery": {
+    "successful_independent_occasions_min": 2,
+    "different_unpracticed_materials_required": true,
+    "objective_pass_ratio_min": 0.8,
+    "objective_meaningful_score_opportunities_min": 5,
+    "receptive_multiple_stimuli_when_feasible": true,
+    "critical_facts_required_accuracy": 1.0,
+    "performance_each_required_dimension_min": 3,
+    "critical_meaning_errors_max": 0,
+    "both_reception_and_production_if_outcome_requires_both": true,
+    "first_success_status": "provisional",
+    "later_failure_status": "not_met",
+    "time_elapsed_alone_erases_mastery": false,
+    "stable_change_after_dispute": "fresh comparable confirmation",
+    "minimum_gap_elapsed_hours": 168,
+    "minimum_gap_elapsed_seconds": 604800,
+    "time_comparison": "timezone-aware timestamps converted to elapsed duration; at least 7 * 24 hours, never date-label subtraction",
+    "scoring_dispute_or_unclear_conditions_status": "needs_review",
+    "after_valid_failure": "retain all historical evidence; rebuild two qualifying successes after the latest valid failure",
+    "stable_status": "retention_verified",
+    "one_failure_means_permanent_forgetting": false,
+    "invalid_exposed_unallowed_assistance_or_disputed_evidence_eligible": false,
+    "different_contexts_required": true,
+    "distinct_evidence_keys": [
+      "task_fingerprint",
+      "context_id"
+    ]
+  },
+  "composite": {
+    "name": "goal_task_performance_index",
+    "illustrative_general_profile_weights": {
+      "listening": 0.25,
+      "reading": 0.25,
+      "speaking": 0.25,
+      "writing": 0.25,
+      "language_support": 0.0
+    },
+    "language_support_separately_visible": true,
+    "goal_specific_weights": "freeze explicit weights before scored assessment; never alter because a score is missing",
+    "weights_are_research_optimal": false,
+    "any_positive_weight_component_missing": null,
+    "renormalize_missing_weights": false,
+    "goal_attainment_formula": "100 * sum(weights of retention_verified outcomes) / sum(in-scope frozen goal weights)",
+    "course_progress_is_separate": true,
+    "unknown_is_not_zero_ability": true
+  },
+  "form_freeze": {
+    "before_any_scored_response": true,
+    "required_fields": [
+      "form_id",
+      "blueprint_id",
+      "blueprint_version",
+      "goal_version",
+      "task_ids",
+      "target_outcome_ids",
+      "materials",
+      "audio_manifest_if_needed",
+      "questions",
+      "answer_key",
+      "acceptable_variants",
+      "score_maxima",
+      "critical_facts",
+      "rubric_version",
+      "difficulty_labels",
+      "allowed_assistance",
+      "preparation_and_time_conditions",
+      "exposure_status",
+      "qa_record",
+      "snapshot_hash_or_version"
+    ],
+    "qa": [
+      "exact_counts",
+      "coverage",
+      "independent_answer_check_where_possible",
+      "ambiguity",
+      "source_alignment",
+      "accessibility",
+      "cueing",
+      "actual_audio_script_match"
+    ],
+    "key_visibility": "assessor-only during assessment; may be disclosed after submission",
+    "key_or_model_answer_leak": "invalidate for independent evidence and replace before scoring mastery",
+    "replacement": "new same-spec item, QA then freeze; no psychometric equivalence claim",
+    "defective_item": "retain original, mark invalid, document and replace; no silent denominator edits"
+  },
+  "missingness": {
+    "not_administered": null,
+    "technical_failure": null,
+    "audio_unavailable": null,
+    "transcript_only_listening": null,
+    "acoustics_unavailable": null,
+    "learner_cannot_respond_to_valid_administered_task": 0,
+    "complete_overall_score_with_required_missingness": null
+  },
+  "rater_review": {
+    "two_pass_review_for": [
+      "baseline_performance",
+      "stage_critical_performance",
+      "final_performance"
+    ],
+    "independent_rater_blind_to_first_score_when_available": true,
+    "disagreement_band_trigger_gt": 1,
+    "pass_fail_disagreement_always_triggers_review": true,
+    "resolve_by": [
+      "evidence_based_reconciliation",
+      "fresh_comparable_task"
+    ],
+    "average_away_unresolved_disagreement": false,
+    "record_model_and_rubric_version": true,
+    "AI_agreement_is_empirical_reliability": false
+  },
+  "evidence_statuses": [
+    "missing",
+    "not_met",
+    "provisional",
+    "retention_verified",
+    "needs_review"
+  ],
+  "source_urls": [
+    "https://www.iltaonline.com/page/ILTAGuidelinesforPractice2024",
+    "https://www.coe.int/en/web/common-european-framework-reference-languages/cefr-descriptors",
+    "https://www.coe.int/en/web/common-european-framework-reference-languages/relating-examinations-to-the-cefr",
+    "https://www.cambridgeenglish.org/research/academic/quality/",
+    "https://www.gov.uk/government/publications/principles-of-ai-use-in-marking/principles-of-ai-use-in-marking",
+    "https://rickardlab.ucsd.edu/pdf/PR_2018.pdf"
+  ]
+}

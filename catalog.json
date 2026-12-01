@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "repository": "justintanghx/Personal-Skills",
+  "release": "2026.12.01.1",
+  "skills": {
+    "learn-english-systematically": {
+      "title": "系统英语学习",
+      "status": "approved",
+      "version": "1.1.0",
+      "sha256": "d9619c81c26844d754a98ad67de7ebe66d1523f3968d3399eef23b700a424533",
+      "source_git_tree": "3413a408199146ad4b8843e1eed7d5fa4c3ab6c8",
+      "checks": [
+        [
+          "scripts/learning_engine.py",
+          "init",
+          "--name",
+          "Demo",
+          "--out",
+          "{tmp}/learner-state.json"
+        ],
+        [
+          "scripts/learning_engine.py",
+          "validate",
+          "{tmp}/learner-state.json"
+        ],
+        [
+          "scripts/learning_engine.py",
+          "metrics",
+          "{tmp}/learner-state.json"
+        ],
+        [
+          "scripts/learning_engine.py",
+          "render",
+          "{tmp}/learner-state.json",
+          "--out",
+          "{tmp}/dashboard.html"
+        ],
+        [
+          "scripts/export_handoff.py",
+          "{tmp}/handoff"
+        ]
+      ],
+      "scope": "personal"
+    }
+  },
+  "aliases": {
+    "english-learning": "learn-english-systematically"
+  },
+  "profiles": {
+    "english": [
+      "learn-english-systematically"
+    ]
+  },
+  "scope": "personal"
+}

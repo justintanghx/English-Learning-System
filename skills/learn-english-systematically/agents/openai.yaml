@@ -1,0 +1,13 @@
+interface:
+  display_name: 系统英语学习
+  short_description: 从目标和听说读写初测制定有限课程，按证据复习、验收并跨会话续学
+  default_prompt: 请用 $learn-english-systematically 接续我的英语学习档案，按当前进度开始。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

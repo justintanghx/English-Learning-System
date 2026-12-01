@@ -1,0 +1,2 @@
+# Preserve checked-in bytes across Windows/Linux for directory digest checks.
+* -text

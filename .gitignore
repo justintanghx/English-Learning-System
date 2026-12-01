@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+.env.*
+*.pem
+*.key
+.skillhub-backups/
+.skillhub-install.json
+.skillhub.lock
+.skillhub-stage-*/

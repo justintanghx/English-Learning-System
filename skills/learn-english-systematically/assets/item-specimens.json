@@ -1,0 +1,1114 @@
+{
+  "protocol_version": "1.0.1",
+  "bank_status": "small_original_specimen_bank_not_full_or_calibrated",
+  "copyright": "Original instructional examples composed for this skill; no copied exam questions.",
+  "difficulty_labels_status": "author_intent_only_not_empirical_CEFR_calibration",
+  "instruction": "Read assessment.md. Generate additional original items from assessment-blueprint.json when required; QA and freeze whole forms before learner responses. These bundled examples are assessor-visible; do not give keys to a learner before assessment.",
+  "known_exposure_rule": "If the learner has viewed an item, script, answer, or anchor, exclude that item from independent diagnostic/mastery evidence and generate a new same-spec form; no statistical-equivalence claim.",
+  "routing_screen": {
+    "count": 12,
+    "language_items": [
+      {
+        "id": "RT-L01",
+        "type": "multiple_choice",
+        "stem": "I usually ___ the bus to work.",
+        "options": {
+          "A": "take",
+          "B": "taking",
+          "C": "am take"
+        },
+        "answer_key": "A",
+        "score_max": 1,
+        "construct": "habitual_present",
+        "difficulty_label": "A2-oriented author judgement",
+        "critical_fact": false,
+        "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+      },
+      {
+        "id": "RT-L02",
+        "type": "multiple_choice",
+        "stem": "Please wait. Sam ___ a phone call right now.",
+        "options": {
+          "A": "makes",
+          "B": "is making",
+          "C": "made"
+        },
+        "answer_key": "B",
+        "score_max": 1,
+        "construct": "ongoing_present",
+        "difficulty_label": "A2-oriented author judgement",
+        "critical_fact": false,
+        "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+      },
+      {
+        "id": "RT-L03",
+        "type": "multiple_choice",
+        "stem": "We ___ the museum last Saturday.",
+        "options": {
+          "A": "visit",
+          "B": "are visiting",
+          "C": "visited"
+        },
+        "answer_key": "C",
+        "score_max": 1,
+        "construct": "past_event",
+        "difficulty_label": "A2-oriented author judgement",
+        "critical_fact": false,
+        "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+      },
+      {
+        "id": "RT-L04",
+        "type": "multiple_choice",
+        "stem": "You did not hear the time clearly. What is the best response?",
+        "options": {
+          "A": "Could you say the time again, please?",
+          "B": "You must hear me.",
+          "C": "I have no time yesterday."
+        },
+        "answer_key": "A",
+        "score_max": 1,
+        "construct": "clarification",
+        "difficulty_label": "A2-oriented author judgement",
+        "critical_fact": false,
+        "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+      },
+      {
+        "id": "RT-L05",
+        "type": "multiple_choice",
+        "stem": "Please send the form by Friday. What does this mean?",
+        "options": {
+          "A": "Send it only after Friday.",
+          "B": "Send it no later than Friday.",
+          "C": "Send it every Friday."
+        },
+        "answer_key": "B",
+        "score_max": 1,
+        "construct": "deadline_meaning",
+        "difficulty_label": "A2-oriented author judgement",
+        "critical_fact": false,
+        "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+      },
+      {
+        "id": "RT-L06",
+        "type": "multiple_choice",
+        "stem": "We need to ___ a decision today.",
+        "options": {
+          "A": "do",
+          "B": "make",
+          "C": "have doing"
+        },
+        "answer_key": "B",
+        "score_max": 1,
+        "construct": "collocation",
+        "difficulty_label": "A2-oriented author judgement",
+        "critical_fact": false,
+        "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+      }
+    ],
+    "reading_sources": [
+      {
+        "source_id": "RT-T01",
+        "text": "The pool opens at 7 a.m. on weekdays and at 9 a.m. on Sundays. This Sunday, swimming lessons begin at 10 a.m.",
+        "items": [
+          {
+            "id": "RT-R01",
+            "type": "multiple_choice",
+            "stem": "When does the pool open on Sunday?",
+            "options": {
+              "A": "7 a.m.",
+              "B": "9 a.m.",
+              "C": "10 a.m."
+            },
+            "answer_key": "B",
+            "score_max": 1,
+            "construct": "explicit_detail",
+            "difficulty_label": "A2-oriented author judgement",
+            "critical_fact": false,
+            "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+          },
+          {
+            "id": "RT-R02",
+            "type": "multiple_choice",
+            "stem": "You arrive this Sunday at 8:30 a.m. Can you enter the pool yet?",
+            "options": {
+              "A": "Yes.",
+              "B": "No.",
+              "C": "Only for a lesson."
+            },
+            "answer_key": "B",
+            "score_max": 1,
+            "construct": "simple_inference",
+            "difficulty_label": "A2-oriented author judgement",
+            "critical_fact": false,
+            "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+          }
+        ]
+      },
+      {
+        "source_id": "RT-T02",
+        "text": "Hi Lee, I have put the signed form in the blue folder on your desk. Please email it to Kim before lunch. Thanks, Rosa.",
+        "items": [
+          {
+            "id": "RT-R03",
+            "type": "multiple_choice",
+            "stem": "Where is the signed form?",
+            "options": {
+              "A": "In a blue folder.",
+              "B": "On Kim's chair.",
+              "C": "In Rosa's bag."
+            },
+            "answer_key": "A",
+            "score_max": 1,
+            "construct": "explicit_detail",
+            "difficulty_label": "A2-oriented author judgement",
+            "critical_fact": false,
+            "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+          },
+          {
+            "id": "RT-R04",
+            "type": "multiple_choice",
+            "stem": "What should Lee do?",
+            "options": {
+              "A": "Sign a new form.",
+              "B": "Email the form to Kim.",
+              "C": "Buy a folder."
+            },
+            "answer_key": "B",
+            "score_max": 1,
+            "construct": "action",
+            "difficulty_label": "A2-oriented author judgement",
+            "critical_fact": false,
+            "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+          }
+        ]
+      },
+      {
+        "source_id": "RT-T03",
+        "text": "Your parcel is ready for collection at the corner shop. Bring your collection code. If you cannot collect it within three days, contact us to arrange a new collection date.",
+        "items": [
+          {
+            "id": "RT-R05",
+            "type": "multiple_choice",
+            "stem": "What must the customer bring?",
+            "options": {
+              "A": "A new address.",
+              "B": "The collection code.",
+              "C": "Three parcels."
+            },
+            "answer_key": "B",
+            "score_max": 1,
+            "construct": "explicit_detail",
+            "difficulty_label": "A2-oriented author judgement",
+            "critical_fact": false,
+            "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+          },
+          {
+            "id": "RT-R06",
+            "type": "multiple_choice",
+            "stem": "What should a customer do if three days is not enough?",
+            "options": {
+              "A": "Contact the service to arrange another date.",
+              "B": "Wait without contacting anyone.",
+              "C": "Send the code to a friend immediately."
+            },
+            "answer_key": "A",
+            "score_max": 1,
+            "construct": "action",
+            "difficulty_label": "A2-oriented author judgement",
+            "critical_fact": false,
+            "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+          }
+        ]
+      }
+    ],
+    "scored": false
+  },
+  "objective_language_specimens": [
+    {
+      "id": "LS-01",
+      "type": "multiple_choice",
+      "stem": "The room is too dark. Could you ___ the light?",
+      "options": {
+        "A": "turn on",
+        "B": "put away",
+        "C": "look after"
+      },
+      "answer_key": "A",
+      "score_max": 1,
+      "construct": "phrasal_verb",
+      "difficulty_label": "A2-oriented author judgement",
+      "critical_fact": false,
+      "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+    },
+    {
+      "id": "LS-02",
+      "type": "multiple_choice",
+      "stem": "The train is delayed, so it will arrive ___ than planned.",
+      "options": {
+        "A": "earlier",
+        "B": "later",
+        "C": "already"
+      },
+      "answer_key": "B",
+      "score_max": 1,
+      "construct": "contextual_vocabulary",
+      "difficulty_label": "A2-oriented author judgement",
+      "critical_fact": false,
+      "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+    },
+    {
+      "id": "LS-03",
+      "type": "multiple_choice",
+      "stem": "An appointment is available at 3 p.m. What does available mean here?",
+      "options": {
+        "A": "It has been cancelled.",
+        "B": "It can still be booked.",
+        "C": "It has already finished."
+      },
+      "answer_key": "B",
+      "score_max": 1,
+      "construct": "contextual_vocabulary",
+      "difficulty_label": "A2-oriented author judgement",
+      "critical_fact": false,
+      "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+    },
+    {
+      "id": "LS-04",
+      "type": "multiple_choice",
+      "stem": "Please ___ attention to the final date.",
+      "options": {
+        "A": "pay",
+        "B": "spend",
+        "C": "cost"
+      },
+      "answer_key": "A",
+      "score_max": 1,
+      "construct": "collocation",
+      "difficulty_label": "A2-oriented author judgement",
+      "critical_fact": false,
+      "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+    },
+    {
+      "id": "LS-05",
+      "type": "multiple_choice",
+      "stem": "We may need to change the schedule. I will ___ you know tomorrow.",
+      "options": {
+        "A": "let",
+        "B": "make",
+        "C": "say"
+      },
+      "answer_key": "A",
+      "score_max": 1,
+      "construct": "functional_chunk",
+      "difficulty_label": "A2-oriented author judgement",
+      "critical_fact": false,
+      "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+    },
+    {
+      "id": "LS-06",
+      "type": "short_answer",
+      "stem": "Complete the sentence with one word: I have lived here ___ 2021.",
+      "accepted_meanings": [
+        "since"
+      ],
+      "score_max": 1,
+      "construct": "time_relation",
+      "difficulty_label": "A2-oriented author judgement",
+      "critical_fact": false,
+      "scoring": "1 for a meaning-equivalent accepted answer; ignore minor form errors unless meaning changes; 0 otherwise; technical missingness null"
+    },
+    {
+      "id": "LS-07",
+      "type": "multiple_choice",
+      "stem": "I do not have a car today. If it rains, I ___ a taxi.",
+      "options": {
+        "A": "took",
+        "B": "will take",
+        "C": "would took"
+      },
+      "answer_key": "B",
+      "score_max": 1,
+      "construct": "conditional",
+      "difficulty_label": "A2-oriented author judgement",
+      "critical_fact": false,
+      "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+    },
+    {
+      "id": "LS-08",
+      "type": "multiple_choice",
+      "stem": "The email ___ yesterday, but nobody has replied yet.",
+      "options": {
+        "A": "sent",
+        "B": "was sent",
+        "C": "has sending"
+      },
+      "answer_key": "B",
+      "score_max": 1,
+      "construct": "passive",
+      "difficulty_label": "B1-oriented author judgement",
+      "critical_fact": false,
+      "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+    },
+    {
+      "id": "LS-09",
+      "type": "multiple_choice",
+      "stem": "I need the report that includes the updated figures. Which report do I need?",
+      "options": {
+        "A": "Any report.",
+        "B": "The one with the updated figures.",
+        "C": "The one without any figures."
+      },
+      "answer_key": "B",
+      "score_max": 1,
+      "construct": "relative_clause_meaning",
+      "difficulty_label": "A2-oriented author judgement",
+      "critical_fact": false,
+      "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+    },
+    {
+      "id": "LS-10",
+      "type": "short_answer",
+      "stem": "Combine the ideas using although: The flat is small. It is comfortable.",
+      "accepted_meanings": [
+        "Although the flat is small, it is comfortable.",
+        "The flat is comfortable although it is small."
+      ],
+      "score_max": 1,
+      "construct": "concession",
+      "difficulty_label": "B1-oriented author judgement",
+      "critical_fact": false,
+      "scoring": "1 for a meaning-equivalent accepted answer; ignore minor form errors unless meaning changes; 0 otherwise; technical missingness null"
+    },
+    {
+      "id": "LS-11",
+      "type": "multiple_choice",
+      "stem": "Your colleague says, Could you finish this by Friday? You can finish on Monday only. Choose the clearest reply.",
+      "options": {
+        "A": "Yes, Friday is a day.",
+        "B": "I can finish it on Monday. Would that work?",
+        "C": "I finish sometime."
+      },
+      "answer_key": "B",
+      "score_max": 1,
+      "construct": "negotiating_deadline",
+      "difficulty_label": "A2-oriented author judgement",
+      "critical_fact": false,
+      "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+    },
+    {
+      "id": "LS-12",
+      "type": "short_answer",
+      "stem": "You are unsure whether the meeting is online. Ask one clear question to check.",
+      "accepted_meanings": [
+        "Is the meeting online?",
+        "Will we meet online?",
+        "Could you confirm whether the meeting is online?"
+      ],
+      "score_max": 1,
+      "construct": "clarification",
+      "difficulty_label": "A2-oriented author judgement",
+      "critical_fact": false,
+      "scoring": "1 for a meaning-equivalent accepted answer; ignore minor form errors unless meaning changes; 0 otherwise; technical missingness null"
+    }
+  ],
+  "reading_specimens": [
+    {
+      "source_id": "RD-01",
+      "genre": "public_notice",
+      "difficulty_label": "A2-oriented author judgement",
+      "text": "Library notice: On Saturday, the library will close at 4 p.m. instead of 6 p.m. because staff are testing the new alarm system. The outdoor return slot will remain open, so you can return books after the building closes. Please do not put laptops or other borrowed equipment in the slot. Those items must be handed to staff during opening hours. Normal hours will resume on Monday.",
+      "items": [
+        {
+          "id": "RD-01-Q1",
+          "type": "multiple_choice",
+          "stem": "What is the main purpose of the notice?",
+          "options": {
+            "A": "To explain a temporary change to opening hours.",
+            "B": "To advertise a new laptop.",
+            "C": "To cancel all borrowing."
+          },
+          "answer_key": "A",
+          "score_max": 1,
+          "construct": "gist",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": false,
+          "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+        },
+        {
+          "id": "RD-01-Q2",
+          "type": "short_answer",
+          "stem": "What time will the library close on Saturday?",
+          "accepted_meanings": [
+            "4 p.m.",
+            "16:00"
+          ],
+          "score_max": 1,
+          "construct": "explicit_detail",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": true,
+          "scoring": "1 for a meaning-equivalent accepted answer; ignore minor form errors unless meaning changes; 0 otherwise; technical missingness null"
+        },
+        {
+          "id": "RD-01-Q3",
+          "type": "multiple_choice",
+          "stem": "In Those items, which items does the notice mean?",
+          "options": {
+            "A": "All books.",
+            "B": "Laptops and other borrowed equipment.",
+            "C": "The alarm system."
+          },
+          "answer_key": "B",
+          "score_max": 1,
+          "construct": "reference",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": false,
+          "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+        },
+        {
+          "id": "RD-01-Q4",
+          "type": "short_answer",
+          "stem": "Can you return a book at 5 p.m. on Saturday? How?",
+          "accepted_meanings": [
+            "Yes, use the outdoor return slot."
+          ],
+          "score_max": 1,
+          "construct": "simple_inference",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": false,
+          "scoring": "1 for a meaning-equivalent accepted answer; ignore minor form errors unless meaning changes; 0 otherwise; technical missingness null"
+        },
+        {
+          "id": "RD-01-Q5",
+          "type": "short_answer",
+          "stem": "You need to return a borrowed laptop. What should you do?",
+          "accepted_meanings": [
+            "Hand it to staff during opening hours.",
+            "Return it to staff while the library is open."
+          ],
+          "score_max": 1,
+          "construct": "action",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": true,
+          "scoring": "1 for a meaning-equivalent accepted answer; ignore minor form errors unless meaning changes; 0 otherwise; technical missingness null"
+        }
+      ]
+    },
+    {
+      "source_id": "RD-02",
+      "genre": "workplace_email",
+      "difficulty_label": "B1-oriented author judgement",
+      "text": "Hi Jordan, The revised quotation includes the extra shelf we discussed, but delivery is still excluded. Before I approve it, please ask the supplier to confirm the delivery charge in writing. The supplier has offered to start on Monday; however, the room will not be available until Wednesday. Please check whether Wednesday is possible. Keep the original quotation for our records and save the new one separately. Thanks, Casey.",
+      "items": [
+        {
+          "id": "RD-02-Q1",
+          "type": "multiple_choice",
+          "stem": "What does Casey need before approving the quotation?",
+          "options": {
+            "A": "Written confirmation of the delivery charge.",
+            "B": "A photograph of the original shelf.",
+            "C": "A promise to start earlier."
+          },
+          "answer_key": "A",
+          "score_max": 1,
+          "construct": "gist_and_required_condition",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": false,
+          "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+        },
+        {
+          "id": "RD-02-Q2",
+          "type": "short_answer",
+          "stem": "What has been added to the revised quotation?",
+          "accepted_meanings": [
+            "The extra shelf."
+          ],
+          "score_max": 1,
+          "construct": "explicit_detail",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": false,
+          "scoring": "1 for a meaning-equivalent accepted answer; ignore minor form errors unless meaning changes; 0 otherwise; technical missingness null"
+        },
+        {
+          "id": "RD-02-Q3",
+          "type": "multiple_choice",
+          "stem": "What does the word however signal here?",
+          "options": {
+            "A": "The two dates create a problem that needs checking.",
+            "B": "Monday and Wednesday mean the same thing.",
+            "C": "Delivery is now free."
+          },
+          "answer_key": "A",
+          "score_max": 1,
+          "construct": "cohesion",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": false,
+          "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+        },
+        {
+          "id": "RD-02-Q4",
+          "type": "short_answer",
+          "stem": "Why should Jordan not simply accept the Monday start?",
+          "accepted_meanings": [
+            "The room will not be available until Wednesday."
+          ],
+          "score_max": 1,
+          "construct": "inference",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": true,
+          "scoring": "1 for a meaning-equivalent accepted answer; ignore minor form errors unless meaning changes; 0 otherwise; technical missingness null"
+        },
+        {
+          "id": "RD-02-Q5",
+          "type": "short_answer",
+          "stem": "What should Jordan do with the two versions of the quotation?",
+          "accepted_meanings": [
+            "Keep the original and save the revised version separately."
+          ],
+          "score_max": 1,
+          "construct": "action",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": true,
+          "scoring": "1 for a meaning-equivalent accepted answer; ignore minor form errors unless meaning changes; 0 otherwise; technical missingness null"
+        }
+      ]
+    }
+  ],
+  "listening_script_specimens": [
+    {
+      "source_id": "AU-01",
+      "genre": "voicemail",
+      "difficulty_label": "A2-oriented author judgement",
+      "audio_ready": false,
+      "actual_audio_ref": null,
+      "requires_actual_audio_before_administration": true,
+      "assessor_script": "Hello, this is Nina from the repair shop. Your bicycle is ready. We close at six today, but we close at four tomorrow because the staff have a training session. Please bring your collection receipt. If you have lost it, bring a photo ID instead. Call us before you come if someone else will collect the bicycle for you.",
+      "playback_default": 2,
+      "transcript_must_be_hidden": true,
+      "items": [
+        {
+          "id": "AU-01-Q1",
+          "type": "multiple_choice",
+          "stem": "Why is Nina calling?",
+          "options": {
+            "A": "The bicycle is ready to collect.",
+            "B": "The shop cannot repair the bicycle.",
+            "C": "The shop is moving."
+          },
+          "answer_key": "A",
+          "score_max": 1,
+          "construct": "gist",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": false,
+          "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+        },
+        {
+          "id": "AU-01-Q2",
+          "type": "short_answer",
+          "stem": "What time does the shop close today?",
+          "accepted_meanings": [
+            "6 p.m.",
+            "18:00"
+          ],
+          "score_max": 1,
+          "construct": "explicit_detail",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": true,
+          "scoring": "1 for a meaning-equivalent accepted answer; ignore minor form errors unless meaning changes; 0 otherwise; technical missingness null"
+        },
+        {
+          "id": "AU-01-Q3",
+          "type": "short_answer",
+          "stem": "Why will it close earlier tomorrow?",
+          "accepted_meanings": [
+            "Staff training.",
+            "The staff have a training session."
+          ],
+          "score_max": 1,
+          "construct": "relation",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": false,
+          "scoring": "1 for a meaning-equivalent accepted answer; ignore minor form errors unless meaning changes; 0 otherwise; technical missingness null"
+        },
+        {
+          "id": "AU-01-Q4",
+          "type": "short_answer",
+          "stem": "What can the customer bring if the receipt is lost?",
+          "accepted_meanings": [
+            "Photo ID.",
+            "A photo identification document."
+          ],
+          "score_max": 1,
+          "construct": "action",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": true,
+          "scoring": "1 for a meaning-equivalent accepted answer; ignore minor form errors unless meaning changes; 0 otherwise; technical missingness null"
+        },
+        {
+          "id": "AU-01-Q5",
+          "type": "short_answer",
+          "stem": "What should the customer do if another person will collect the bicycle?",
+          "accepted_meanings": [
+            "Call the shop before collection."
+          ],
+          "score_max": 1,
+          "construct": "action",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": true,
+          "scoring": "1 for a meaning-equivalent accepted answer; ignore minor form errors unless meaning changes; 0 otherwise; technical missingness null"
+        }
+      ]
+    },
+    {
+      "source_id": "AU-02",
+      "genre": "two_person_dialogue",
+      "difficulty_label": "B1-oriented author judgement",
+      "audio_ready": false,
+      "actual_audio_ref": null,
+      "requires_actual_audio_before_administration": true,
+      "assessor_script": [
+        {
+          "speaker": "A",
+          "text": "Can we meet at the cafe at half past five?"
+        },
+        {
+          "speaker": "B",
+          "text": "I will still be on the train then. I expect to arrive at the station at five forty-five."
+        },
+        {
+          "speaker": "A",
+          "text": "All right. There is a quiet cafe opposite the station. Shall we meet there at six?"
+        },
+        {
+          "speaker": "B",
+          "text": "That works. If my train is delayed, I will send you a message."
+        },
+        {
+          "speaker": "A",
+          "text": "Good. Please bring the printed programme so we can decide which events to attend."
+        }
+      ],
+      "playback_default": 2,
+      "transcript_must_be_hidden": true,
+      "items": [
+        {
+          "id": "AU-02-Q1",
+          "type": "multiple_choice",
+          "stem": "What are the speakers mainly doing?",
+          "options": {
+            "A": "Arranging a meeting.",
+            "B": "Buying train tickets.",
+            "C": "Cancelling every event."
+          },
+          "answer_key": "A",
+          "score_max": 1,
+          "construct": "gist",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": false,
+          "scoring": "1 for keyed choice; 0 otherwise; technical missingness null"
+        },
+        {
+          "id": "AU-02-Q2",
+          "type": "short_answer",
+          "stem": "What time do they agree to meet?",
+          "accepted_meanings": [
+            "6 p.m.",
+            "18:00"
+          ],
+          "score_max": 1,
+          "construct": "explicit_detail",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": true,
+          "scoring": "1 for a meaning-equivalent accepted answer; ignore minor form errors unless meaning changes; 0 otherwise; technical missingness null"
+        },
+        {
+          "id": "AU-02-Q3",
+          "type": "short_answer",
+          "stem": "Why does the first suggested time not work?",
+          "accepted_meanings": [
+            "Speaker B will still be on the train.",
+            "B does not arrive at the station until 5:45."
+          ],
+          "score_max": 1,
+          "construct": "relation",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": false,
+          "scoring": "1 for a meaning-equivalent accepted answer; ignore minor form errors unless meaning changes; 0 otherwise; technical missingness null"
+        },
+        {
+          "id": "AU-02-Q4",
+          "type": "short_answer",
+          "stem": "What will B do if the train is late?",
+          "accepted_meanings": [
+            "Send A a message."
+          ],
+          "score_max": 1,
+          "construct": "intent_and_action",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": false,
+          "scoring": "1 for a meaning-equivalent accepted answer; ignore minor form errors unless meaning changes; 0 otherwise; technical missingness null"
+        },
+        {
+          "id": "AU-02-Q5",
+          "type": "short_answer",
+          "stem": "What should B bring?",
+          "accepted_meanings": [
+            "The printed programme.",
+            "A printed schedule of the events."
+          ],
+          "score_max": 1,
+          "construct": "action",
+          "difficulty_label": "A2-oriented author judgement",
+          "critical_fact": true,
+          "scoring": "1 for a meaning-equivalent accepted answer; ignore minor form errors unless meaning changes; 0 otherwise; technical missingness null"
+        }
+      ]
+    }
+  ],
+  "audio_warning": "There are no playable audio files in this specimen bank. Scripts are assessor materials only. Generate or obtain and verify actual playable recordings before any listening test. Never show the script then call the exercise listening. Speaking transcript anchors provide no acoustic evidence.",
+  "speaking_task_specimens": [
+    {
+      "task_id": "SP-01",
+      "type": "familiar_presentation",
+      "difficulty_label": "entry-level adaptable; freeze chosen task conditions",
+      "learner_prompt": "Tell a new colleague how you usually get to work and describe one change to your journey this week. Make the normal routine and the change clear.",
+      "conditions_template": {
+        "preparation_seconds": 30,
+        "response_seconds_range": [
+          45,
+          90
+        ],
+        "notes": "keywords only if allowed before administration",
+        "raw_audio_required": true
+      },
+      "required_dimensions": [
+        "task",
+        "delivery",
+        "organization",
+        "language"
+      ],
+      "task_specific_3_anchor": "The listener can identify the normal journey and the change without the assessor supplying missing information. Minor language errors do not obscure either.",
+      "critical_facts": [
+        "normal routine distinguishable from this-week change"
+      ],
+      "not_a_full_form": true
+    },
+    {
+      "task_id": "SP-02",
+      "type": "information_gap_interaction",
+      "difficulty_label": "A2-B1-oriented author judgement",
+      "learner_prompt": "You ordered twelve desk lamps, but only ten arrived. You need all twelve by Friday. Call the supplier, explain the problem, and agree a clear next step. Use the fictional delivery address 18 Oak Street.",
+      "assessor_private_facts": {
+        "remaining_quantity": 2,
+        "can_deliver": "Friday morning",
+        "needs_confirmation": "delivery address",
+        "cannot_offer": "Thursday delivery"
+      },
+      "interlocutor_prompts": [
+        "How can I help?",
+        "When do you need them?",
+        "We can send the remaining lamps on Friday morning. Would that work?",
+        "Could you confirm the delivery address?"
+      ],
+      "conditions_template": {
+        "preparation_seconds": 30,
+        "interaction_minutes_range": [
+          3,
+          5
+        ],
+        "raw_audio_required": true,
+        "assessor_must_not_supply_missing_order_facts": true
+      },
+      "required_dimensions": [
+        "task",
+        "delivery",
+        "organization",
+        "language"
+      ],
+      "critical_facts": [
+        "ordered 12",
+        "received 10",
+        "2 missing",
+        "required by Friday",
+        "confirm agreed next step"
+      ],
+      "task_specific_3_anchor": "Learner independently explains the discrepancy, gives the deadline, responds to the proposed solution, and confirms a next step. The listener can understand the audio without excessive effort."
+    },
+    {
+      "task_id": "SP-03",
+      "type": "information_mediation",
+      "difficulty_label": "A2-B1-oriented author judgement",
+      "source_modality": "written",
+      "source": "The lift will be out of service from 9 a.m. until noon on Tuesday. Visitors who cannot use the stairs should call reception before arriving so staff can arrange a ground-floor meeting room.",
+      "learner_prompt": "Tell a visiting colleague the essential information and explain what they should do if they cannot use the stairs. Do not merely read every sentence aloud.",
+      "conditions_template": {
+        "preparation_seconds": 45,
+        "response_seconds_range": [
+          45,
+          90
+        ],
+        "raw_audio_required": true
+      },
+      "required_dimensions": [
+        "task",
+        "delivery",
+        "organization",
+        "language"
+      ],
+      "critical_facts": [
+        "Tuesday",
+        "9 a.m. to noon",
+        "contact reception before arrival if stairs cannot be used"
+      ],
+      "listening_credit": false,
+      "task_specific_3_anchor": "Accurately conveys the disruption and the appropriate action to the intended recipient, using connected understandable speech."
+    }
+  ],
+  "writing_task_specimens": [
+    {
+      "task_id": "WR-01",
+      "type": "functional_message",
+      "difficulty_label": "A2-B1-oriented author judgement",
+      "learner_prompt": "Write a message to your colleague Mia. You cannot attend your meeting on Tuesday at 2 p.m. Ask to move it to Thursday at 11 a.m. and ask Mia to confirm whether that time works. Sign your message Alex.",
+      "conditions": {
+        "suggested_words_range": [
+          40,
+          60
+        ],
+        "minutes": 8,
+        "dictionary": false,
+        "AI_assistance": false
+      },
+      "critical_facts": [
+        "original meeting Tuesday 2 p.m. cannot be attended",
+        "requested Thursday 11 a.m.",
+        "confirmation requested"
+      ],
+      "required_dimensions": [
+        "task",
+        "delivery",
+        "organization",
+        "language"
+      ],
+      "task_specific_3_anchor": "The recipient knows which meeting is affected, the exact proposed new time, and that a reply is needed; message is suitably polite and understandable."
+    },
+    {
+      "task_id": "WR-02",
+      "type": "explanation_comparison_or_synthesis",
+      "difficulty_label": "B1-oriented author judgement",
+      "source": "Your community group can use Room A or Room B for a Saturday workshop. Room A is available from 9 a.m. to 1 p.m., has movable tables, and is next to a noisy construction site. Room B is available from 10 a.m. to 2 p.m., has fixed seating, and is quiet. The workshop includes group discussions and needs movable tables. The group can start at either 9 or 10.",
+      "learner_prompt": "Write to the organiser comparing the two rooms. Recommend a room for the stated workshop, explain the relevant advantage and drawback, and suggest one practical way to manage the drawback. Use only the facts provided or clearly identify your suggestion.",
+      "conditions": {
+        "suggested_words_range": [
+          100,
+          140
+        ],
+        "minutes": 18,
+        "dictionary": false,
+        "AI_assistance": false
+      },
+      "critical_facts": [
+        "Room A has movable tables",
+        "Room B has fixed seating",
+        "noise issue belongs to Room A",
+        "recommendation respects workshop need or explicitly addresses it"
+      ],
+      "required_dimensions": [
+        "task",
+        "delivery",
+        "organization",
+        "language"
+      ],
+      "task_specific_3_anchor": "Compares relevant facts accurately, gives a clear reasoned recommendation, and presents a plausible labelled suggestion; organisation and tone suit the organiser."
+    }
+  ],
+  "writing_rating_anchors": [
+    {
+      "anchor_id": "WR01-A0",
+      "task_id": "WR-01",
+      "response": "[The learner explicitly states they cannot answer this valid, administered task.]",
+      "scores": {
+        "task": 0,
+        "delivery": 0,
+        "organization": 0,
+        "language": 0
+      },
+      "critical_fact_pass": false,
+      "explanation": "Valid administered nonperformance is scored zero. Technical failure, an unadministered task, or unavailable evidence would instead be null; do not infer general language incapacity."
+    },
+    {
+      "anchor_id": "WR01-A1",
+      "task_id": "WR-01",
+      "response": "Mia. I no Tuesday. Friday go. Alex.",
+      "scores": {
+        "task": 1,
+        "delivery": 1,
+        "organization": 1,
+        "language": 1
+      },
+      "critical_fact_pass": false,
+      "explanation": "Recipient cannot identify the requested correct time; Friday contradicts Thursday. Extensive clarification would be required."
+    },
+    {
+      "anchor_id": "WR01-A2",
+      "task_id": "WR-01",
+      "response": "Hi Mia, I cannot meeting Tuesday. Can we meet Thursday? Please tell me. Alex.",
+      "scores": {
+        "task": 2,
+        "delivery": 3,
+        "organization": 2,
+        "language": 2
+      },
+      "critical_fact_pass": false,
+      "explanation": "Purpose and polite confirmation request are understandable, but both exact times are absent and sentence control is incomplete."
+    },
+    {
+      "anchor_id": "WR01-A3",
+      "task_id": "WR-01",
+      "response": "Hi Mia, I cannot come to our meeting on Tuesday at 2 p.m. Could we meet on Thursday at 11 a.m.? Please let me know if that time works for you. Thanks, Alex.",
+      "scores": {
+        "task": 3,
+        "delivery": 3,
+        "organization": 3,
+        "language": 3
+      },
+      "critical_fact_pass": true,
+      "explanation": "Independently satisfies every required information point with clear polite language. This is a plausible pass anchor, not an empirically calibrated exact score."
+    },
+    {
+      "anchor_id": "WR01-A4",
+      "task_id": "WR-01",
+      "response": "Hi Mia, I am sorry, but I cannot attend Tuesday's 2 p.m. meeting. Would Thursday at 11 a.m. work instead? Please confirm, or suggest another time if needed. Thanks, Alex.",
+      "scores": {
+        "task": 4,
+        "delivery": 4,
+        "organization": 4,
+        "language": 4
+      },
+      "critical_fact_pass": true,
+      "explanation": "Clear, concise, appropriate completion also handles a relevant alternative. The difference from the 3 anchor is illustrative; verbosity or advanced words are not requirements."
+    }
+  ],
+  "speaking_transcript_rating_anchors": [
+    {
+      "anchor_id": "SP02-T1",
+      "task_id": "SP-02",
+      "learner_transcript": [
+        "Hello. Lamps wrong.",
+        "I need all.",
+        "Tomorrow?",
+        "I no know."
+      ],
+      "scores": {
+        "task": 1,
+        "delivery": null,
+        "organization": 1,
+        "language": 1
+      },
+      "critical_fact_pass": false,
+      "explanation": "Content does not establish the quantities or correct deadline. No audio exists; acoustic quality cannot be scored."
+    },
+    {
+      "anchor_id": "SP02-T2",
+      "task_id": "SP-02",
+      "learner_transcript": [
+        "Hello, I order twelve lamps. Some missing.",
+        "I need them Friday.",
+        "Yes, okay.",
+        "The office, please."
+      ],
+      "scores": {
+        "task": 2,
+        "delivery": null,
+        "organization": 2,
+        "language": 2
+      },
+      "critical_fact_pass": false,
+      "explanation": "Some useful facts and responses occur, but received/missing quantities and delivery-address confirmation remain unclear. Transcript is not a complete speaking score."
+    },
+    {
+      "anchor_id": "SP02-T3",
+      "task_id": "SP-02",
+      "learner_transcript": [
+        "Hello. I ordered twelve desk lamps, but only ten arrived. Could you send the two missing lamps?",
+        "I need all twelve by Friday.",
+        "Friday morning works. Please confirm that the two missing lamps will arrive then.",
+        "Yes, the delivery address is 18 Oak Street."
+      ],
+      "scores": {
+        "task": 3,
+        "delivery": null,
+        "organization": 3,
+        "language": 3
+      },
+      "critical_fact_pass": true,
+      "explanation": "Text evidence supports clear discrepancy, deadline and agreed action. No mastery pass for complete speaking until actual audio meets all required dimensions."
+    },
+    {
+      "anchor_id": "SP02-T4",
+      "task_id": "SP-02",
+      "learner_transcript": [
+        "Hello. Our order was for twelve desk lamps, but we received ten. Could you arrange delivery of the remaining two?",
+        "We need the complete order by Friday. Is delivery by then possible?",
+        "Friday morning will work. Could you send written confirmation of the quantity and arrival time?",
+        "Certainly: 18 Oak Street. Just to confirm, the remaining two lamps will arrive there on Friday morning."
+      ],
+      "scores": {
+        "task": 4,
+        "delivery": null,
+        "organization": 4,
+        "language": 4
+      },
+      "critical_fact_pass": true,
+      "explanation": "The transcript shows relevant clarification and confirmation. Fluent audio and pronunciation are unknown and must remain null."
+    }
+  ],
+  "anchor_limitations": [
+    "Illustrative scoring anchors are not a calibrated or validated rating scale.",
+    "A different independent rater may reasonably disagree near a boundary; use evidence review and a fresh task when pass/fail changes.",
+    "Null acoustic scores must not be replaced by text-derived guesses."
+  ],
+  "form_template": {
+    "form_id": null,
+    "blueprint_id": null,
+    "goal_version": null,
+    "target_outcome_ids": [],
+    "materials": [],
+    "learner_facing_questions": [],
+    "private_answer_key": [],
+    "rubric_version": "1.0.0",
+    "difficulty_labels": [],
+    "critical_facts": [],
+    "conditions": {
+      "assistance_allowed": null,
+      "preparation_seconds": null,
+      "audio_plays": null,
+      "transcript_hidden": null
+    },
+    "qa": {
+      "counts_checked": false,
+      "answers_checked": false,
+      "ambiguity_checked": false,
+      "source_alignment_checked": false,
+      "actual_audio_verified": null,
+      "exposure_checked": false,
+      "independent_answer_check_completed": false
+    },
+    "frozen_at": null,
+    "snapshot_hash_or_version": null,
+    "status": "draft_not_administrable"
+  },
+  "canonical_dimension_meanings_zh": {
+    "speaking": {
+      "task": "任务达成、信息准确与完整",
+      "delivery": "可理解性与流利表达；必须有可听原始音频",
+      "organization": "组织连贯；互动任务包括轮次、回应与澄清",
+      "language": "词汇语块和语法资源及控制"
+    },
+    "writing": {
+      "task": "任务达成、信息准确与完整",
+      "delivery": "语域、语气与受众适合度",
+      "organization": "信息组织、衔接与连贯",
+      "language": "词汇语块和语法资源及控制"
+    }
+  }
+}
