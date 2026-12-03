@@ -13,6 +13,8 @@
 
 冻结目标含 `id, title, frozen_at, score_weights, atoms, stages, units, remediation_limit, definition_sha256`。四项技能为 `listening, speaking, reading, writing`。四个表现分权重之和等于 1，按实际目标可预先设置某项为 0。每个必达能力条目有唯一 ID、可观察任务、一个主技能、正权重、是否关键、前置条目、检查标准和任务规格；互动或转述作为标签。每阶段列明其条目，每单元记录计划分钟及完成条件。兴趣拓展另列。前置关系无环。
 
+新目标可在冻结前明确 `required_assessment_domains`，其非空唯一值限定为 `language, listening, speaking, reading, writing`，必须包含语言支撑、所有正权重技能及所有必达条目的主技能。综合目标使用全部五域；纯阅读目标可明确为 `["language", "reading"]`。各必测域的题量、量表和证据条件保持原蓝图，不因专项而减少域内题量。此字段纳入目标摘要。旧冻结目标缺少该字段时按完整五域执行，不能从零权重反推免测，也不能补字段后重封旧目标；确需改变范围时建立新目标版本并保留旧记录。
+
 用随附引擎的 `seal-goal` 只封存新定义。`definition_sha256` 是目标去掉此字段、键排序、紧凑分隔、UTF-8 非 ASCII 转义关闭的规范 JSON 的 SHA-256。图表演算分母、任务权重、评分标准或正式范围发生变更时产生新目标 ID。已冻结目标的顺序微调及预测变动分别记在状态的 `schedule_revisions` 与 `planning_forecasts`。
 
 每次能力观察至少保存：
@@ -57,6 +59,10 @@
 | 基线缺口弥合率 | 基线已覆盖全部目标后，在基线明确未达标的条目中计算当前已验证的权重比例。无缺口或基线不全显示 N/A。|
 
 比例乘 100 后显示一位小数；逐项尚未全部达标时舍入上限为 99.9%。空分母显示 N/A；未取得分数显示“待测”。完整报告显示当前目标、四项基线与最近证据、剩余能力和下一步。工具可用时用已安装的 `scripts/learning_engine.py` 执行 validate、metrics 和 render，按实际同步状态展示。
+
+分项的 `skill_scores` 从各域最近一次完整、有效的测评取值，`skill_score_sources` 同时标出测评 ID、类型、时间、题卷、比较规格及复核状态。`current_assessment_skill_scores` 保留最新一轮自身的分域结果，`current_assessment_missing_domains` 列出该轮尚未完整的必测域。`current_score`、`score_change` 继续只按同一轮及原可比性条件计算，不能把不同试卷的最近分项拼成综合分。新建未完成测评不遮住已取得的有效分项；旧成绩并不自动等于本轮成绩。`required_assessment_domains` 与 `assessment_scope_source` 说明目标的必测范围来自旧版完整要求还是显式冻结字段。
+
+技能 1.1.1 保持主档结构 1.0 和协议 1.0.1。未知主档或复习轨道版本拒绝更新，保留原件；不自动降级版本。校验同时核对学习者身份、状态、时区格式及同步字段。`runtime_warnings` 中缺时区数据库属于当前环境缺项，不能把档案误判为损坏，也不能假装复习排程已完成。档案内历史 `verified` 时间只说明过去核验，当前保存必须另行读回。
 
 ## 个人资料和课次
 

@@ -80,6 +80,8 @@ An item's state is **not** a CEFR level, a course objective pass, or a contribut
 
 ## 3. Fixed review scheduler
 
+Before scheduling in a new runtime, run `python scripts/runtime_checks.py --timezone LEARNER_TIMEZONE` and `python scripts/review_scheduler.py --selftest`. A missing IANA database is an environment issue; keep the original track and install the runtime's required `tzdata` package or repair its database. Do not label the learner's otherwise unverified time zone invalid or claim a schedule was saved. Existing tracks with an explicit schema other than `"1.0"` are rejected without mutation; unknown fields and historical events remain intact. The main state validator also checks track identity and basic history structure. Current interval rules below are unchanged.
+
 ### Parameters and meaning
 
 Use `INTERVAL_DAYS = [1, 3, 7, 14, 30, 60]` as the default expanding ladder. `review_level` is an integer from 0 through 5 and identifies the next required interval. Intervals are measured from the last **actual logged direct practice or answer exposure for the relevant track**, not from the date a review was planned.

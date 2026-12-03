@@ -5,14 +5,14 @@
   "repository_aliases": [
     "justintanghx/Personal-Skills"
   ],
-  "release": "2026.12.03.1",
+  "release": "2026.12.03.2",
   "skills": {
     "learn-english-systematically": {
       "title": "系统英语学习",
       "status": "approved",
-      "version": "1.1.0",
-      "sha256": "d9619c81c26844d754a98ad67de7ebe66d1523f3968d3399eef23b700a424533",
-      "source_git_tree": "3413a408199146ad4b8843e1eed7d5fa4c3ab6c8",
+      "version": "1.1.1",
+      "sha256": "7658b9630ca27ad8f9300823aa81d752f349a104b9ccf99ab985d478a924ca2f",
+      "source_git_tree": "d719712c3b43281c8b910b21d9247976c142b733",
       "checks": [
         [
           "scripts/learning_engine.py",
@@ -42,6 +42,15 @@
         [
           "scripts/export_handoff.py",
           "{tmp}/handoff"
+        ],
+        [
+          "scripts/runtime_checks.py",
+          "--timezone",
+          "Asia/Shanghai"
+        ],
+        [
+          "scripts/review_scheduler.py",
+          "--selftest"
         ]
       ],
       "scope": "personal"

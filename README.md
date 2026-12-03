@@ -1,6 +1,6 @@
 ![English Learning Hub · 英语学习系统](docs/visuals/cover.svg)
 
-[![系统英语学习，技能版本 1.1.0](docs/visuals/english.svg)](skills/learn-english-systematically/SKILL.md) [![跨端续学，查看档案交接指南](docs/visuals/handoff.svg)](skills/learn-english-systematically/references/cloud-handoff.md) [![首版验收，5 个英语自测入口](docs/visuals/validation.svg)](docs/VALIDATION.md)
+[![系统英语学习，技能版本 1.1.1](docs/visuals/english.svg)](skills/learn-english-systematically/SKILL.md) [![跨端续学，查看档案交接指南](docs/visuals/handoff.svg)](skills/learn-english-systematically/references/cloud-handoff.md) [![安装验收，7 个英语自测入口](docs/visuals/validation.svg)](docs/VALIDATION_1.1.1.md)
 
 # English Learning Hub · 系统英语学习
 
@@ -8,11 +8,13 @@
 
 | 版本对象 | 当前版本 | 本次变化 |
 | --- | --- | --- |
-| 仓库与部署工具 | `2026.12.03.1` | 英语专用命名、旧安装兼容及升级评估 |
-| 英语教学技能 | `1.1.0` | 16 个原版文件逐字节保留 |
+| 仓库与部署工具 | `2026.12.03.2` | 稳定性维护发布，沿用旧安装兼容 |
+| 英语教学技能 | `1.1.1` | 档案核验与续诊恢复、成绩来源、专项验收、复习环境检查 |
 | 教学协议 / 测评蓝图 / 档案结构 | `1.0.1` / `1.0.0` / `1.0` | 保持现有规则 |
 
-[本次版本说明](docs/releases/2026.12.03.1.md) · [升级必要性与优先级评估](docs/UPGRADE_ASSESSMENT.md)
+[本次版本说明](docs/releases/2026.12.03.2.md) · [稳定性验收](docs/VALIDATION_1.1.1.md) · [最初升级评估](docs/UPGRADE_ASSESSMENT.md)
+
+本版完成已知稳定性收尾后进入使用与维护阶段。日常根据真实目标和表现调整课程；后续更新由阻碍学习、记录或判断错误、反复出现的实际使用问题触发。个人学习档案独立保存，升级不重新初始化学习者，也不改写已冻结的试卷与评分规则。
 
 ## 选一句开始今天的学习
 
@@ -28,7 +30,7 @@
 
 | 新设备需要取得什么 | 从哪里读取 |
 | --- | --- |
-| 教学方法、测评蓝图、量表和复习规则 | 本仓固定版本。当前技能为 **1.1.0**，教学协议为 **1.0.1**。[教学入口](skills/learn-english-systematically/SKILL.md) |
+| 教学方法、测评蓝图、量表和复习规则 | 本仓固定版本。当前技能为 **1.1.1**，教学协议为 **1.0.1**。[教学入口](skills/learn-english-systematically/SKILL.md) |
 | 你的目标、已答题目、当前进度和下次任务 | 你指定并授权的同一份学习档案。先读 `manifest.json`、最新检查点和尚未合并的学习事件。[档案恢复方法](skills/learn-english-systematically/references/cloud-handoff.md) |
 
 只有文字条件时，可以先做文字练习。需要听辨或口头表达的部分，等具备语音条件时再实测。
@@ -42,7 +44,7 @@
 <details>
 <summary><strong>手动安装与校验</strong></summary>
 
-使用有权限的 Git 客户端克隆仓库，或下载固定版本 ZIP，解压到本地。教学工具使用 Python 标准库，建议 Python 3.12。[当前发布版本](https://github.com/justintanghx/English-Learning-Hub/releases) · [1.1.0 教学技能的原始发布快照](https://github.com/justintanghx/English-Learning-Hub/tree/403b9486236669a7ce44a5d925df4a0e7baebe83)
+使用有权限的 Git 客户端克隆仓库，或下载固定版本 ZIP，解压到本地。教学工具建议 Python 3.12；Windows 或缺少 IANA 时区数据的环境需安装 `tzdata`，自测会准确检查。[当前发布版本](https://github.com/justintanghx/English-Learning-Hub/releases) · [1.1.0 教学技能的原始发布快照](https://github.com/justintanghx/English-Learning-Hub/tree/403b9486236669a7ce44a5d925df4a0e7baebe83)
 
 以下是以 Antigravity 当前用户身份安装的命令，在含有 `catalog.json` 的仓库根目录运行。
 

@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="149" height="30" viewBox="0 0 149 30" role="img" aria-labelledby="title">
-  <title id="title">英语技能 · 1.1.0</title>
+  <title id="title">英语技能 · 1.1.1</title>
   <rect x=".5" y=".5" width="148" height="29" rx="6" fill="#292236" stroke="#40324e"/>
   <rect x="91" y="3.5" width="54" height="23" rx="3.5" fill="#40324e"/>
   <g transform="translate(9 7.1) scale(0.79)" fill="none" stroke="#d2b4ff" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5C7 3.2 4 3 2 3.6v11.8c2.3-.7 5.3-.4 8 1.1 2.7-1.5 5.7-1.8 8-1.1V3.6C16 3 13 3.2 10 5Zm0 0v11.4"/></g>
   <text x="31" y="20.5" text-anchor="start" font-family="Inter, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" font-weight="600" fill="#f0f2f6">英语技能</text>
-  <text x="118.0" y="20.5" text-anchor="middle" font-family="Inter, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" font-weight="650" fill="#d2b4ff">1.1.0</text>
+  <text x="118.0" y="20.5" text-anchor="middle" font-family="Inter, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" font-weight="650" fill="#d2b4ff">1.1.1</text>
 </svg>

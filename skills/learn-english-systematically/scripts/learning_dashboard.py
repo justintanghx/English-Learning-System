@@ -3,6 +3,7 @@ from datetime import datetime
 from html import escape
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from runtime_checks import check_timezone
 
 SKILLS = {"listening": "听力", "speaking": "口语", "reading": "阅读", "writing": "写作"}
 STATES = {"missing": "待测", "not_met": "需补强", "provisional": "初次通过",
@@ -10,6 +11,8 @@ STATES = {"missing": "待测", "not_met": "需补强", "provisional": "初次通
 SYNC = {"verified": "已核验", "pending_sync": "待同步", "offline": "离线",
         "conflict": "有待合并的记录", "failed": "同步未完成", "synced": "已记录同步，待核验"}
 MATERIALS = {"word": "生词", "phrase": "短语", "sentence": "重点句", "article": "文章", "error": "易错点"}
+ASSESSMENTS = {"baseline": "初测", "stage": "阶段测", "final": "终测"}
+DOMAINS = {**SKILLS, "language": "语言支撑"}
 
 
 def safe(value):
@@ -67,6 +70,13 @@ def trend(points, tz):
     return chart + "<details><summary>各次记录与精确数值</summary>" + data + "</details>"
 
 
+def score_source(source, tz):
+    if not source:
+        return "尚无完整有效记录"
+    return (safe(ASSESSMENTS.get(source.get("kind"), source.get("kind") or "测评")) +
+            " · " + date(source.get("occurred_at"), tz) + " · " + safe(source.get("id", "")))
+
+
 def goal_view(g, active, tz):
     gid = g["goal_id"]
     if not gid:
@@ -80,10 +90,19 @@ def goal_view(g, active, tz):
                  ("课程单元完成率", bar(g["course_pct"]) + f' ({g["completed_units"]}/{g["total_units"]})'),
                  ("基线缺口弥合率", bar(g["gap_closure_pct"]))]),
              "<h3>测评表现</h3>",
-             table(("技能", "初测 / 100", "最近测评 / 100"),
-                   [(label, number(g["baseline_skill_scores"].get(k)), number(g["skill_scores"].get(k)))
+             table(("技能", "初测 / 100", "最近完整有效分项 / 100", "分项来源与时间"),
+                   [(label, number(g["baseline_skill_scores"].get(k)), number(g["skill_scores"].get(k)),
+                     score_source(g.get("skill_score_sources", {}).get(k), tz))
                     for k, label in SKILLS.items()]),
-             f'<p>本目标综合表现　初测 {number(g["baseline_score"])}，最近 {number(g["current_score"])}。</p>']
+             '<p>各分项按所列日期保留最近完整有效表现；本轮综合只使用本轮同一份测评的分数。</p>',
+             f'<p>本目标综合表现　初测 {number(g["baseline_score"])}，最新一轮 {number(g["current_score"])}。</p>']
+    if g.get("current_assessment"):
+        parts.append('<p>最新一轮　' + score_source(g["current_assessment"], tz) + '。</p>')
+        missing = g.get("current_assessment_missing_domains", [])
+        if missing:
+            parts.append('<p>本轮尚无完整有效分数　' + safe("、".join(DOMAINS.get(d, d) for d in missing)) + '。</p>')
+    if g.get("required_assessment_domains"):
+        parts.append('<p>本目标终测范围　' + safe("、".join(DOMAINS.get(d, d) for d in g["required_assessment_domains"])) + '。</p>')
     if g["score_change"] is not None:
         parts.append(f'<p>同规格测评的描述性变化　{g["score_change"]:+g} 分。</p>')
     elif g["current_assessment"]:
@@ -112,6 +131,30 @@ def goal_view(g, active, tz):
     return "".join(parts)
 
 
+def diagnostic_view(diagnostic, tz):
+    """Show saved initial-test evidence without inventing a frozen course."""
+    parts = ["<h2>初测进行中</h2>"]
+    intent = diagnostic.get("goal_intent", {})
+    if isinstance(intent, dict) and intent.get("summary"):
+        parts.append("<p>学习目标意向　" + safe(intent["summary"]) + "</p>")
+    parts.append("<p>已完成的诊断记录继续保留；正式课程目标、阶段和单元将在诊断后冻结。</p>")
+    rows = []
+    blocks = diagnostic.get("blocks", [])
+    for block in blocks if isinstance(blocks, list) else []:
+        if not isinstance(block, dict):
+            continue
+        score = block.get("score", {})
+        score = score if isinstance(score, dict) else {}
+        domain = block.get("domain", "")
+        label = {**DOMAINS, "language_support": "语言支撑"}.get(domain, "诊断小块")
+        recorded = (safe(score.get("correct")) + " / " + safe(score.get("total"))) if "correct" in score and "total" in score else "见原始记录"
+        rows.append((safe(label), recorded, date(block.get("occurred_at"), tz), safe(block.get("form_id", ""))))
+    if rows:
+        parts.extend(("<h3>已保存的初测小块</h3>", table(("项目", "原记录结果", "作答时间", "试卷编号"), rows),
+                      "<p>以上沿用已保存结果，不代表全部初测完成，也不据此推定听说能力。</p>"))
+    return "".join(parts)
+
+
 def render_page(state, goals):
     tz = state["profile"].get("timezone", "UTC")
     sync = state["sync"]
@@ -123,8 +166,14 @@ def render_page(state, goals):
     verification = f"档案上次核验　{date(last_verified, tz)}" if last_verified else "尚无档案核验时间"
     parts = [f'<p>{safe(state["profile"].get("display_name") or "学习者")} · {date(state["updated_at"], tz)}</p>',
              f'<p class="muted">教学协议 {safe(state["protocol_version"])} · 存档 #{state["revision"]} · {recorded_sync} · {verification}</p>']
-    for g in goals:
-        parts.append(goal_view(g, g["goal_id"] == state["active_goal_id"], tz))
+    if check_timezone(tz)["status"] == "missing_data":
+        parts.append('<p>当前环境缺少时区数据。日期保留档案中的原始时区；复习排程需先补齐运行环境。</p>')
+    diagnostic = state.get("diagnostic")
+    if not state.get("goal_versions") and isinstance(diagnostic, dict) and diagnostic:
+        parts.append(diagnostic_view(diagnostic, tz))
+    else:
+        for g in goals:
+            parts.append(goal_view(g, g["goal_id"] == state["active_goal_id"], tz))
     if state["next_actions"]:
         parts.extend(("<h2>下一步</h2>", bullets(state["next_actions"][:3])))
     parts.append("<h2>个人学习资料</h2>")
