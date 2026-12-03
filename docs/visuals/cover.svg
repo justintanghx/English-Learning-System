@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="480" viewBox="0 0 1600 480" role="img" aria-labelledby="title desc">
+  <title id="title">English Learning Hub</title>
+  <desc id="desc">A dedicated English learning system for practice, assessment and continuing progress.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#171121"/><stop offset=".58" stop-color="#241831"/><stop offset="1" stop-color="#101c2e"/></linearGradient>
+    <linearGradient id="accent"><stop stop-color="#d9b9ff"/><stop offset="1" stop-color="#83d8e7"/></linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#ad9ac4" stroke-opacity=".07"/></pattern>
+  </defs>
+  <rect width="1600" height="480" rx="18" fill="url(#bg)"/>
+  <rect width="1600" height="480" rx="18" fill="url(#grid)"/>
+  <path d="M870 238C955 238 940 92 1010 92S1050 373 1120 373 1170 147 1245 147 1280 296 1350 296 1420 202 1550 202" fill="none" stroke="url(#accent)" stroke-width="3" opacity=".68"/>
+  <path d="M870 255C955 255 940 125 1010 125S1050 339 1120 339 1170 181 1245 181 1280 265 1350 265 1420 219 1550 219" fill="none" stroke="url(#accent)" stroke-width="2" opacity=".36"/>
+  <path d="M870 272C955 272 940 159 1010 159S1050 306 1120 306 1170 214 1245 214 1280 235 1350 235 1420 236 1550 236" fill="none" stroke="url(#accent)" stroke-width="2" opacity=".2"/>
+  <rect x="92" y="94" width="64" height="5" rx="2.5" fill="url(#accent)"/>
+  <text x="88" y="205" fill="#f5f0fa" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="72" font-weight="700">English Learning</text>
+  <text x="88" y="287" fill="#f5f0fa" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="72" font-weight="700">Hub</text>
+  <text x="94" y="363" fill="#c9b3e2" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="21" letter-spacing="4">PRACTICE · ASSESSMENT · PROGRESS</text>
+  <text x="94" y="415" fill="#8e879f" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" letter-spacing="2">LISTEN · SPEAK · READ · WRITE</text>
+</svg>
