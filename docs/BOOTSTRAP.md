@@ -29,6 +29,31 @@ Codex、Antigravity 和 Gemini CLI 在同一个项目目录可共用同一份安
 
 平台说明见 [Codex](https://developers.openai.com/codex/skills/)、[Antigravity](https://antigravity.google/docs/skills)、[Gemini CLI](https://geminicli.com/docs/cli/skills/) 和 [Claude Code](https://code.claude.com/docs/en/skills)。
 
+<a id="gemini-apps"></a>
+
+## Gemini 网页端：Chat 与 Task
+
+Gemini 网页端与 Gemini CLI 是两种部署环境。本次网页端实测发现，普通 Chat 无法加载包含执行脚本的技能；因此用同一份正式教学源生成两种宿主适配包。教学技能仍为 1.1.1，不修改目标、测评、评分或复习规则。
+
+| 使用场景 | 技能名称 | 包的内容与边界 |
+| --- | --- | --- |
+| 日常对话教学、分块测评、反馈和复习 | `learn-english-systematically` | Chat 教学资料包，共 10 个 Markdown / JSON 文件，包含六份教学手册、测评蓝图、题型锚样和原始入口；不附带执行脚本。 |
+| Python 档案校验与恢复、进度计算、排程、HTML 仪表板和导出 | `learn-english-systematically-full` | Task 完整包，共 19 个文件，包含原版全部工具及原始入口备份；执行能力须在实际 Task 环境核验。 |
+
+在仓库根目录运行以下命令。输出目录须与技能源目录分离，且不能已有同名安装包：
+
+```text
+python -B tools/package_gemini.py --source skills/learn-english-systematically --out-dir ../English-Gemini-Pack
+```
+
+生成 `learn-english-systematically-1.1.1-gemini-chat.zip` 和 `learn-english-systematically-full-1.1.1.zip`。打包器只读取明确的 18 个正式源文件，仅忽略 `scripts/__pycache__/` 下已知脚本对应的正常 Python `.pyc` 缓存；遇到缺文件、其他额外文件、链接文件或已存在的输出包时拒绝继续，不会把学习者档案或工作区其他资料带入技能。两包均将原始 `SKILL.md` 按原字节保存在 `references/release-entry.md`，八份教学手册与测评资料保留原始字节。ZIP 使用固定成员顺序与元数据，可在同一运行环境重复生成相同字节。
+
+在 Gemini 的 Customize → Skills 中打开对应原技能，选择 Replace skill，上传相应 ZIP 并保存。保留原技能名称：日常对话选择标准名称，需执行工具时在 Task 中选择 `-full` 名称。更新后重新选择技能，核对实际读取的版本和资源；不要仅凭模型复述版本号判断更新成功。
+
+两个入口均从同一份已授权学习档案接续。Chat 包仍按原规则教学和记录实际表现；需要程序核验时交给 Task 完整包。云盘读写、音频、程序执行和持久保存分别以宿主实际能力为准。不能读写档案时使用学习者提供的检查点，并输出未同步增量；不能执行工具时明确说明，不能把对话文本当成程序运行或云端保存证明。既有学习者不重新建档、不重做已完成的初测。
+
+本地打包校验与 Windows / Linux CI 只验证安装包和脚本边界，不能替代真实 Gemini 会话中的调用与运行核验。官方入口操作见 [Gemini Skills 管理说明](https://support.google.com/gemini/answer/17094296)。
+
 ## 维护一个独立发布版本
 
 - 以目录中 `scope` 规定范围收录技能。维护完整的 `skills/<技能名>/`，保留正式原件及相对路径。运行时只读取本仓的 catalog、技能和安装器。每个设备只需获取当前使用的仓库。
