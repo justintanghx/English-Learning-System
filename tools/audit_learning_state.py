@@ -24,7 +24,7 @@ import learning_engine as engine
 import review_scheduler as scheduler
 
 
-def fictional_reading_state():
+def fictional_reading_state(explicit_scope=False):
     state = engine.new_state("Fictional audit learner", "Asia/Shanghai")
     goal = {
         "id": "audit-reading", "title": "Read an English schedule",
@@ -42,6 +42,8 @@ def fictional_reading_state():
         "units": [{"id": "unit-one", "planned_minutes": 30}],
         "remediation_limit": 2,
     }
+    if explicit_scope:
+        goal["required_assessment_domains"] = ["language", "reading"]
     goal["definition_sha256"] = engine.goal_digest(goal)
     state.update(goal_versions=[goal], active_goal_id=goal["id"], status="learning")
     for index, day in enumerate(("2026-11-01", "2026-11-08")):
@@ -74,13 +76,13 @@ def fictional_reading_state():
     return state
 
 
-def reading_graduation():
-    state = fictional_reading_state()
+def reading_graduation(explicit_scope=False):
+    state = fictional_reading_state(explicit_scope)
     calculated = engine.metrics(state)
     return {
         "fixture_validation_errors": engine.validate(state),
         **{key: calculated[key] for key in (
-            "mastery_pct", "current_score", "skill_scores", "graduation_ready"
+            "mastery_pct", "current_score", "skill_scores", "graduation_ready", "assessment_scope_source"
         )},
     }
 
@@ -103,10 +105,13 @@ def incomplete_assessment():
 
 def unknown_review_version():
     original = {"schema_version": "99.0", "learner_timezone": "Asia/Shanghai", "modality": "written"}
-    converted = scheduler.update_track(
-        copy.deepcopy(original), "introduced", "2026-11-01T00:00:00Z",
-        "fictional-evidence", "production", False, False,
-    )
+    try:
+        converted = scheduler.update_track(
+            copy.deepcopy(original), "introduced", "2026-11-01T00:00:00Z",
+            "fictional-evidence", "production", False, False,
+        )
+    except ValueError as error:
+        return {"input_schema_version": original["schema_version"], "rejected": True, "detail": str(error)}
     return {"input_schema_version": original["schema_version"], "output_schema_version": converted.get("schema_version")}
 
 
@@ -186,7 +191,8 @@ def main():
                         help="Additionally observe an isolated runtime with no IANA data or tzdata.")
     args = parser.parse_args()
     cases = [
-        ("reading_only_graduation", "纯阅读目标的达标与结业结果", reading_graduation),
+        ("legacy_reading_graduation", "旧目标未声明必测域时保留旧完整范围", reading_graduation),
+        ("explicit_reading_graduation", "新目标明确冻结阅读专项范围后的结业结果", lambda: reading_graduation(True)),
         ("latest_incomplete_assessment", "新建未完成测评后最近成绩的显示", incomplete_assessment),
         ("unknown_review_schema", "复习轨道对未知结构版本的处理", unknown_review_version),
         ("identity_and_state_validation", "缺身份、非法状态及非法时区的校验", identity_and_state_validation),

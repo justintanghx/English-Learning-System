@@ -26,6 +26,8 @@ PACK_FILES = (
     "scripts/learning_engine.py",
     "scripts/learning_dashboard.py",
     "scripts/review_scheduler.py",
+    "scripts/runtime_checks.py",
+    "scripts/learning_archive.py",
     "scripts/export_handoff.py",
 )
 ENTRY = """# 系统英语学习 · 跨 AI 续学入口

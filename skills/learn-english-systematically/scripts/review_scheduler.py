@@ -56,6 +56,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from runtime_checks import check_timezone
+
 
 INTERVAL_DAYS = (1, 3, 7, 14, 30, 60)
 SCHEMA_VERSION = "1.0"
@@ -174,6 +176,12 @@ def update_track(
     """Return a new single-track state without mutating inputs or doing I/O."""
     if not isinstance(track, dict):
         raise ValueError("track must be a JSON object")
+    if "schema_version" in track and track["schema_version"] != SCHEMA_VERSION:
+        raise ValueError(
+            f"Unsupported review track schema_version {track['schema_version']!r}; "
+            f"expected {SCHEMA_VERSION!r}. Preserve this track and use a compatible "
+            "version or an explicit migration; no update was performed."
+        )
     if mode not in {"recognition", "production"}:
         raise ValueError("mode must be recognition or production")
     if track.get("track") not in (None, mode):
@@ -186,10 +194,18 @@ def update_track(
     now = _timestamp(occurred_at, "occurred_at")
     result = copy.deepcopy(track)
     learner_timezone = result.get("learner_timezone", "UTC")
+    timezone_check = check_timezone(learner_timezone)
+    if timezone_check["status"] != "ok":
+        raise ValueError(
+            f"learner_timezone: {timezone_check['message']} "
+            f"{timezone_check.get('recommendation') or ''}".strip()
+        )
     try:
         local_zone = ZoneInfo(learner_timezone)
     except (ZoneInfoNotFoundError, TypeError, ValueError) as exc:
-        raise ValueError("learner_timezone must be a valid IANA timezone") from exc
+        raise ValueError(
+            "Time-zone data became unavailable after the runtime check; no track update was performed"
+        ) from exc
     modality = result.get("modality", "written")
     if modality not in {"written", "audio", "spoken"}:
         raise ValueError("track.modality must be written, audio, or spoken")
@@ -346,11 +362,66 @@ def update_track(
     return result
 
 
+def selftest() -> dict[str, Any]:
+    """Exercise a fictional review sequence without reading or writing files."""
+    original = {"learner_timezone": "UTC", "custom_note": {"keep": True}}
+    before = copy.deepcopy(original)
+    event = {
+        "outcome": "introduced",
+        "occurred_at": "2026-01-01T12:00:00+00:00",
+        "evidence_ref": "selftest-introduction",
+        "mode": "production",
+        "independent": False,
+        "unseen": False,
+    }
+    state = update_track(original, **event)
+    for day, reference, context in (
+        (2, "selftest-response-a", "context-a"),
+        (5, "selftest-response-b", "context-b"),
+        (12, "selftest-response-c", "context-c"),
+    ):
+        event.update(
+            outcome="independent",
+            occurred_at=f"2026-01-{day:02d}T12:00:00+00:00",
+            evidence_ref={"id": reference, "context_id": context},
+            independent=True,
+            unseen=True,
+        )
+        state = update_track(state, **event)
+    checks = {
+        "actual_spaced_sequence": state["review_level"] == 3
+        and state["next_due_at"] == "2026-01-26T12:00:00+00:00",
+        "retention_and_transfer": state["retained"] is True
+        and state["transfer_confirmed"] is True,
+        "replay_is_idempotent": update_track(state, **event) == state,
+        "source_and_extensions_preserved": original == before
+        and state["custom_note"] == before["custom_note"],
+    }
+    unsupported = copy.deepcopy(state)
+    unsupported["schema_version"] = "99.0"
+    try:
+        update_track(unsupported, **event)
+    except ValueError:
+        checks["unknown_schema_rejected"] = unsupported["schema_version"] == "99.0"
+    else:
+        checks["unknown_schema_rejected"] = False
+    if not all(checks.values()):
+        raise ValueError("Review scheduler selftest failed: " + ", ".join(k for k, v in checks.items() if not v))
+    return {"status": "ok", "checks": checks, "test_data": "fictional", "files_written": 0}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", nargs="?", default="-", help="JSON input file; - means stdin")
+    parser.add_argument("--selftest", action="store_true", help="Run a fictional, read-only scheduler smoke check")
     args = parser.parse_args(argv)
     try:
+        if args.selftest:
+            if args.input != "-":
+                raise ValueError("--selftest does not accept a learner input file")
+            json.dump(selftest(), sys.stdout, ensure_ascii=False, indent=2, allow_nan=False)
+            sys.stdout.write("\n")
+            return 0
         if args.input == "-":
             payload = json.load(sys.stdin)
         else:

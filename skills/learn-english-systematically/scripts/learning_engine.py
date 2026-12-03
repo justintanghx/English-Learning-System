@@ -13,9 +13,14 @@ from pathlib import Path
 from uuid import uuid4
 
 from learning_dashboard import render_page
+from runtime_checks import check_timezone
 
 VERSION = "1.0.1"
 SKILLS = ("listening", "speaking", "reading", "writing")
+ASSESSMENT_DOMAINS = (*SKILLS, "language")
+LEARNER_STATUSES = ("needs_goal", "diagnosing", "learning", "review_required", "graduation_pending",
+                    "graduated", "maintenance", "archived")
+SYNC_STATUSES = ("pending_sync", "verified", "offline", "conflict", "failed", "synced")
 COUNTS = {
     "baseline": {"language": 24, "reading": 20, "listening": 20, "speaking": 3, "writing": 2},
     "stage": {"language": 12, "reading": 8, "listening": 8, "speaking": 2, "writing": 1},
@@ -207,12 +212,113 @@ def new_state(name="学习者", tz="Asia/Shanghai"):
     }
 
 
+def required_assessment_domains(goal):
+    """An absent scope preserves the full assessment required by legacy goals."""
+    return tuple(goal.get("required_assessment_domains", ASSESSMENT_DOMAINS))
+
+
+def review_tracks(state):
+    """Yield optional flat or modality-specific tracks without modifying them."""
+    for item in state.get("learning_items", []):
+        if not isinstance(item, dict):
+            continue
+        for mode in ("recognition", "production"):
+            track = item.get(mode)
+            if track is None:
+                continue
+            label = f"learning_items[{item.get('id', '?')}].{mode}"
+            yield label, mode, track
+            if isinstance(track, dict):
+                for modality in ("written", "audio", "spoken"):
+                    if modality in track:
+                        yield label + "." + modality, mode, track[modality]
+
+
+def review_track_errors(label, mode, track):
+    errors = []
+    if track is None:
+        return errors
+    if not isinstance(track, dict):
+        return [label + " must be an object or null"]
+    if "schema_version" in track and track["schema_version"] != "1.0":
+        errors.append(label + ": unsupported review schema; migrate explicitly")
+    if "track" in track and track["track"] != mode:
+        errors.append(label + ": review track does not match " + mode)
+    if "modality" in track and track["modality"] not in ("written", "audio", "spoken"):
+        errors.append(label + ": invalid review modality")
+    if "learner_timezone" in track:
+        zone = check_timezone(track["learner_timezone"])
+        if zone["status"] == "invalid":
+            errors.append(label + ".learner_timezone: " + zone["message"])
+    if "review_level" in track and (type(track["review_level"]) is not int or not 0 <= track["review_level"] <= 5):
+        errors.append(label + ": review_level must be an integer from 0 through 5")
+    for key in ("independent_success_count", "distinct_transfer_contexts"):
+        if key in track and (type(track[key]) is not int or track[key] < 0):
+            errors.append(label + ": " + key + " must be a nonnegative integer")
+    for key in ("course_completed", "maintenance_active", "retry_pending", "needs_repair", "retained",
+                "transfer_confirmed", "ladder_completed"):
+        if key in track and type(track[key]) is not bool:
+            errors.append(label + ": " + key + " must be boolean")
+    for key in ("last_event_at", "last_direct_practice_at", "last_repair_at", "next_due_at"):
+        if track.get(key) is not None:
+            try:
+                instant(track[key])
+            except (ValueError, TypeError):
+                errors.append(label + ": " + key + " must be a timezone-aware timestamp or null")
+    for key in ("events", "retention_evidence", "transfer_evidence"):
+        if key not in track:
+            continue
+        rows = track[key]
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            errors.append(label + ": " + key + " must be an object array")
+            continue
+        ids = []
+        for row in rows:
+            if "event_id" in row:
+                if not nonempty_string(row["event_id"]):
+                    errors.append(label + ": review event_id must be a nonempty string")
+                else:
+                    ids.append(row["event_id"])
+            if "occurred_at" in row:
+                try:
+                    instant(row["occurred_at"])
+                except (ValueError, TypeError):
+                    errors.append(label + ": review event timestamp must include a timezone")
+        if len(ids) != len(set(ids)):
+            errors.append(label + ": duplicate event_id in " + key)
+    return errors
+
+
+def runtime_warnings(state):
+    """Missing timezone data is a runtime limitation, not a corrupt archive."""
+    candidates = [("profile.timezone", state.get("profile", {}).get("timezone"))]
+    candidates.extend((label + ".learner_timezone", track["learner_timezone"])
+                      for label, _, track in review_tracks(state)
+                      if isinstance(track, dict) and "learner_timezone" in track)
+    warnings = []
+    checked = set()
+    for field, name in candidates:
+        if not isinstance(name, str) or name in checked:
+            continue
+        checked.add(name)
+        result = check_timezone(name)
+        if result["status"] == "missing_data":
+            warnings.append({"field": field, **result})
+    return warnings
+
+
 def validate(state, allow_unsealed=False):
     errors = []
     if not isinstance(state, dict):
         return ["State must be a JSON object"]
     if state.get("schema_version") != "1.0" or state.get("protocol_version") != VERSION:
         errors.append("Unsupported schema/protocol version; migrate explicitly")
+    if not nonempty_string(state.get("learner_id")):
+        errors.append("learner_id must be a nonempty stable identifier")
+    if state.get("status") not in LEARNER_STATUSES:
+        errors.append("Unsupported learner status")
+    if state.get("active_goal_id") is not None and not nonempty_string(state["active_goal_id"]):
+        errors.append("active_goal_id must be a nonempty identifier or null")
     for field in ("profile", "sync", "baseline_at"):
         if not isinstance(state.get(field), dict):
             errors.append(field + " must be an object")
@@ -229,6 +335,26 @@ def validate(state, allow_unsealed=False):
             errors.append(key + " must be an array")
     if errors:
         return errors
+    profile = state["profile"]
+    zone = check_timezone(profile.get("timezone"))
+    if zone["status"] == "invalid":
+        errors.append("profile.timezone: " + zone["message"])
+    for field in ("weekly_minutes", "session_minutes"):
+        if profile.get(field) is not None and not number(profile[field], 0):
+            errors.append("profile." + field + " must be a nonnegative finite number or null")
+    sync = state["sync"]
+    if sync.get("status") not in SYNC_STATUSES:
+        errors.append("Unsupported sync status")
+    for field in ("provider", "manifest_file_id"):
+        if sync.get(field) is not None and not nonempty_string(sync[field]):
+            errors.append("sync." + field + " must be a nonempty string or null")
+    if sync.get("last_verified_at") is not None:
+        try:
+            instant(sync["last_verified_at"])
+        except (ValueError, TypeError):
+            errors.append("sync.last_verified_at must be a timezone-aware timestamp or null")
+    if sync.get("status") == "verified" and sync.get("last_verified_at") is None:
+        errors.append("Verified sync requires its historical last_verified_at")
     for key in ("goal_versions", "observations", "assessments", "sessions", "learning_items"):
         if any(not isinstance(x, dict) for x in state[key]):
             errors.append(key + " entries must be objects")
@@ -238,6 +364,8 @@ def validate(state, allow_unsealed=False):
             errors.append(key + " requires unique non-null ids")
     if errors:
         return errors
+    for label, mode, track in review_tracks(state):
+        errors.extend(review_track_errors(label, mode, track))
     if any(not isinstance(e, str) or not e for e in state["event_ids"]):
         return ["event_ids must be nonempty strings"]
     if len(set(state["event_ids"])) != len(state["event_ids"]):
@@ -272,6 +400,18 @@ def validate(state, allow_unsealed=False):
         weights = g.get("score_weights", {})
         if not isinstance(weights, dict) or set(weights) != set(SKILLS) or any(not number(v, 0, 1) for v in weights.values()) or abs(sum(weights.values()) - 1) > 1e-8:
             errors.append(label + ": score_weights must contain all four skills and sum to 1")
+        if "required_assessment_domains" in g:
+            domains = g["required_assessment_domains"]
+            if (not isinstance(domains, list) or not domains
+                    or any(not isinstance(d, str) or d not in ASSESSMENT_DOMAINS for d in domains)
+                    or len(domains) != len(set(domains))):
+                errors.append(label + ": required_assessment_domains must list unique known domains")
+            else:
+                required = {"language"} | {a.get("skill") for a in atoms if a.get("skill") in SKILLS}
+                if isinstance(weights, dict):
+                    required |= {s for s, w in weights.items() if s in SKILLS and number(w, 0) and w > 0}
+                if not required <= set(domains):
+                    errors.append(label + ": assessment scope must include language, weighted skills and all goal-atom skills")
         for a in atoms:
             if not nonempty_string(a.get("title")):
                 errors.append(label + ": atom needs a title")
@@ -469,17 +609,29 @@ def composite(scores, weights):
     return round(sum(weights[s] * (scores.get(s) or 0) for s in weights), 1)
 
 
+def assessment_source(record):
+    if record is None:
+        return None
+    return {key: record.get(key) for key in
+            ("id", "kind", "occurred_at", "form_id", "comparison_key", "review_status")}
+
+
 def metrics(state, goal_id=None):
     gid = goal_id or state.get("active_goal_id")
     goal = next((g for g in state["goal_versions"] if g["id"] == gid), None)
     empty = {"goal_id": gid, "goal_title": "待设定总体目标", "mastery_pct": None, "coverage_pct": None,
              "provisional_pct": None, "course_pct": None, "course_minutes_pct": None,
              "baseline_score": None, "current_score": None, "score_change": None,
-             "comparison_valid": False, "skill_scores": {s: None for s in SKILLS},
+             "comparison_valid": False, "skill_scores": {s: None for s in ASSESSMENT_DOMAINS},
+             "skill_score_sources": {s: None for s in ASSESSMENT_DOMAINS},
+             "current_assessment_skill_scores": {s: None for s in ASSESSMENT_DOMAINS},
+             "current_assessment_missing_domains": [],
+             "required_assessment_domains": [], "assessment_scope_source": None,
              "baseline_skill_scores": {s: None for s in SKILLS}, "stages": [], "atoms": [],
              "trend": [], "graduation_ready": False, "total_units": 0, "completed_units": 0,
              "remaining": state.get("next_actions", [])[:3], "gap_closure_pct": None,
-             "baseline_assessment": None, "current_assessment": None}
+             "baseline_assessment": None, "current_assessment": None,
+             "runtime_warnings": runtime_warnings(state)}
     if not goal:
         return empty
     obs = [o for o in state["observations"] if o["goal_id"] == gid]
@@ -524,6 +676,15 @@ def metrics(state, goal_id=None):
 
     bs = usable_scores(baseline) if baseline else empty["baseline_skill_scores"]
     cs = usable_scores(current) if current else empty["skill_scores"]
+    recent_scores = {s: None for s in ASSESSMENT_DOMAINS}
+    score_sources = {s: None for s in ASSESSMENT_DOMAINS}
+    for record in reversed(assessments):
+        record_scores = usable_scores(record)
+        for domain in ASSESSMENT_DOMAINS:
+            if score_sources[domain] is None and record_scores[domain] is not None:
+                recent_scores[domain] = record_scores[domain]
+                score_sources[domain] = assessment_source(record)
+    required_domains = required_assessment_domains(goal)
     weights = goal["score_weights"]
     comparable = bool(baseline and current and comparison_key_valid(baseline.get("comparison_key")) and comparison_key_valid(current.get("comparison_key")) and canonical(baseline["comparison_key"]) == canonical(current.get("comparison_key")) and baseline.get("kind") == current.get("kind"))
     # Baseline and final may share exact test specifications; kind itself need not match.
@@ -562,7 +723,7 @@ def metrics(state, goal_id=None):
         and final.get("capstone_pass") is True
         and isinstance(capstone_refs, list) and capstone_refs
         and all(nonempty_string(ref) for ref in capstone_refs)
-        and all(final_scores.get(skill) is not None for skill in (*SKILLS, "language"))
+        and all(final_scores.get(skill) is not None for skill in required_domains)
     )
     mastery = pct(lambda a: a["mastered"])
     return {**empty, "goal_title": goal.get("title", gid), "mastery_pct": mastery,
@@ -572,12 +733,16 @@ def metrics(state, goal_id=None):
             "course_minutes_pct": percentage(completed_m, planned_m, len(valid_done) == len(units)),
             "total_units": len(units), "completed_units": len(valid_done),
             "baseline_score": bscore, "current_score": cscore, "score_change": change,
-            "comparison_valid": comparable, "skill_scores": cs, "baseline_skill_scores": bs,
+            "comparison_valid": comparable, "skill_scores": recent_scores, "baseline_skill_scores": bs,
+            "skill_score_sources": score_sources, "current_assessment_skill_scores": cs,
+            "current_assessment_missing_domains": [s for s in required_domains if cs.get(s) is None],
+            "required_assessment_domains": list(required_domains),
+            "assessment_scope_source": "explicit_goal" if "required_assessment_domains" in goal else "legacy_full",
             "stages": stages, "atoms": atoms, "trend": trend,
             "graduation_ready": all(a["mastered"] for a in atoms) and final_ok,
             "gap_closure_pct": gap_pct, "remaining": [a["title"] for a in atoms if not a["mastered"]][:3],
-            "baseline_assessment": {k: baseline.get(k) for k in ("id", "kind", "occurred_at", "comparison_key")} if baseline else None,
-            "current_assessment": {k: current.get(k) for k in ("id", "kind", "occurred_at", "comparison_key")} if current else None}
+            "baseline_assessment": assessment_source(baseline),
+            "current_assessment": assessment_source(current)}
 
 
 def render(state, out, *, replace=False, source=None):
@@ -602,26 +767,30 @@ def main():
     args = p.parse_args()
     if args.command == "init":
         result = new_state(args.name, args.timezone)
+        errors = validate(result)
+        if errors:
+            raise SystemExit(json.dumps({"valid": False, "errors": errors}, ensure_ascii=False, indent=2))
         write_new_output(args.out, json.dumps(result, ensure_ascii=False, indent=2) + "\n")
-        print(json.dumps({"created": args.out, "status": result["status"]}))
+        print(json.dumps({"created": args.out, "status": result["status"], "runtime_warnings": runtime_warnings(result)}, ensure_ascii=False))
         return
     state = json.loads(Path(args.state).read_text(encoding="utf-8"))
     errors = validate(state, allow_unsealed=args.command == "seal-goal")
     if errors:
         raise SystemExit(json.dumps({"valid": False, "errors": errors}, ensure_ascii=False, indent=2))
     if args.command == "validate":
-        print(json.dumps({"valid": True, "revision": state["revision"], "protocol_version": VERSION}))
+        print(json.dumps({"valid": True, "revision": state["revision"], "protocol_version": VERSION,
+                          "runtime_warnings": runtime_warnings(state)}, ensure_ascii=False))
     elif args.command == "seal-goal":
         for goal in state["goal_versions"]:
             if not goal.get("definition_sha256"):
                 goal["definition_sha256"] = goal_digest(goal)
         write_new_output(args.out, json.dumps(state, ensure_ascii=False, indent=2) + "\n", source=args.state)
-        print(json.dumps({"sealed": args.out}))
+        print(json.dumps({"sealed": args.out, "runtime_warnings": runtime_warnings(state)}, ensure_ascii=False))
     elif args.command == "metrics":
         print(json.dumps(metrics(state), ensure_ascii=False, indent=2))
     elif args.command == "render":
         render(state, args.out, replace=args.replace, source=args.state)
-        print(json.dumps({"rendered": args.out}))
+        print(json.dumps({"rendered": args.out, "runtime_warnings": runtime_warnings(state)}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

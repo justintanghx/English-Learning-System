@@ -25,6 +25,8 @@ Codex、Antigravity 和 Gemini CLI 在同一个项目目录可共用同一份安
 
 纯聊天产品如支持导入技能，可把完整的单项技能目录按产品要求导入。只支持附件时，可让 AI 从目录中的 `SKILL.md` 阅读必要资源。涉及脚本、Office 文件、语音或云端档案的任务，还需要当前 AI 提供相应能力。打开网页链接、登录同一个账户、下载文件到个人电脑，分别不会替另一款 AI 的远端执行环境完成部署。
 
+英语技能 1.1.1 新增时区检查和复习自测。Windows 或没有系统 IANA 数据库的 Python 环境先运行 `python -m pip install tzdata`，再执行 selftest；该依赖只提供时区数据，不修改系统时区。运行中的语音、云盘读写和文件权限须在实际宿主验证；本地 Python 自测不能替代这些能力检查。
+
 平台说明见 [Codex](https://developers.openai.com/codex/skills/)、[Antigravity](https://antigravity.google/docs/skills)、[Gemini CLI](https://geminicli.com/docs/cli/skills/) 和 [Claude Code](https://code.claude.com/docs/en/skills)。
 
 ## 维护一个独立发布版本
@@ -67,7 +69,9 @@ git remote set-url origin https://github.com/justintanghx/English-Learning-Hub.g
 
 学习档案按学习者的独立 learner ID 和授权位置读取。开始前恢复 manifest、其指向的不可变检查点、未合并学习事件及当前测试断点。只读取仪表板或便利镜像不足以确认最新学习进度。
 
-本次发布只更新仓库与安装兼容，不修改任何真实档案，不重新建档、不换试卷、不重算历史成绩。未来涉及教学协议、评分规则或档案格式的升级，要先在副本上验证并保留旧检查点，比较目标版本、原始作答、历史评分、复习项和下一步任务；未知字段及旧事件原文应保留。程序化迁移与存档恢复的待补能力见 [升级评估](UPGRADE_ASSESSMENT.md)，不要把当前文档规则当作已经实现的自动迁移工具。
+仓库更名版 2026.12.03.1 只更新安装兼容；维护版 2026.12.03.2 将教学技能更新为 1.1.1，保持主档 1.0、协议 1.0.1 和原蓝图。原始作答、已封存目标、试卷和历史评分继续沿用，不重新初测。新增 `learning_archive.py` 核验本地档案与事件，支持明确诊断事件和无冲突追加增量，输出新检查点；云盘写回仍须先保全内容、比较最新 manifest、发布后读回。操作见[技能交接规则](../skills/learn-english-systematically/references/cloud-handoff.md)。它不是未知格式的通用迁移器，也没有跨平台原子锁。
+
+新建专项目标通过 `required_assessment_domains` 显式冻结必测范围；旧目标缺该字段时仍按旧五域规则执行，不会因升级自动免测。新版仪表板分开显示最近有效分项和进行中的测评。升级前后应核对目标版本、作答、复习历史与下一步，不以安装成功代替续学检查。[本版验收记录](VALIDATION_1.1.1.md)给出可复跑的测试和整包生命周期命令。
 
 ## 权限
 
