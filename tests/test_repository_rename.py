@@ -2,6 +2,9 @@
 import importlib.util
 import json
 from pathlib import Path
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -12,7 +15,8 @@ hub = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(hub)
 
 OLD = "justintanghx/Personal-Skills"
-NEW = "justintanghx/English-Learning-Hub"
+PREVIOUS = "justintanghx/English-Learning-Hub"
+NEW = "justintanghx/English-Learning-System"
 REPOSITORY_ID = "1478894447"
 
 
@@ -33,7 +37,7 @@ class RepositoryRenameTests(unittest.TestCase):
         }
         hub.deploy(self.plan(), self.dest)
         self.marker = self.dest / "demo" / hub.MARK
-        self.catalog.update(repository=NEW, repository_id=REPOSITORY_ID, repository_aliases=[OLD])
+        self.catalog.update(repository=NEW, repository_id=REPOSITORY_ID, repository_aliases=[OLD, PREVIOUS])
 
     def plan(self):
         return hub.install_plan(self.root, self.catalog, ["demo"], self.dest)
@@ -55,6 +59,49 @@ class RepositoryRenameTests(unittest.TestCase):
         self.assertEqual(self.marker.read_bytes(), original_receipt)
         self.assertFalse((self.dest.parent / ".skillhub-backups").exists())
 
+    def test_hub_receipts_with_and_without_id_remain_unchanged(self):
+        original = self.receipt()
+        for repository_id in (None, REPOSITORY_ID):
+            with self.subTest(repository_id=repository_id):
+                receipt = dict(original, repository=PREVIOUS)
+                if repository_id is not None:
+                    receipt["repository_id"] = repository_id
+                self.marker.write_text(json.dumps(receipt), encoding="utf-8")
+                original_receipt = self.marker.read_bytes()
+                self.assertEqual(self.plan()[0][-1], "unchanged")
+                hub.require_installed(self.plan())
+                hub.deploy(self.plan(), self.dest)
+                self.assertEqual(self.marker.read_bytes(), original_receipt)
+                self.assertFalse((self.dest.parent / ".skillhub-backups").exists())
+
+    def test_production_catalog_keeps_both_explicit_historical_names(self):
+        catalog = json.loads((ROOT / "catalog.json").read_text(encoding="utf-8"))
+        self.assertEqual(catalog["repository"], NEW)
+        self.assertEqual(catalog["repository_id"], REPOSITORY_ID)
+        self.assertEqual(catalog["repository_aliases"], [OLD, PREVIOUS])
+
+    def test_cli_works_from_all_three_checkout_folder_names(self):
+        original_receipt = self.marker.read_bytes()
+        catalog = dict(self.catalog, schema=1, profiles={"english": ["demo"]}, aliases={})
+        for repository in (OLD, PREVIOUS, NEW):
+            with self.subTest(repository=repository):
+                checkout = self.root / repository.split("/")[1]
+                (checkout / "tools").mkdir(parents=True)
+                shutil.copy2(ROOT / "tools/skillhub.py", checkout / "tools/skillhub.py")
+                shutil.copytree(self.source, checkout / "skills/demo")
+                (checkout / "catalog.json").write_text(json.dumps(catalog), encoding="utf-8")
+                for command in ("install", "verify"):
+                    args = [sys.executable, "-B", str(checkout / "tools/skillhub.py"), command,
+                            "--agent", "codex", "--profile", "english", "--project", str(self.root / "project")]
+                    if command == "install":
+                        args.append("--apply")
+                    result = subprocess.run(args, cwd=self.root, text=True, capture_output=True, timeout=30)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    if command == "install":
+                        self.assertIn("unchanged: demo@1", result.stdout)
+                self.assertEqual(self.marker.read_bytes(), original_receipt)
+        self.assertFalse((self.dest.parent / ".skillhub-backups").exists())
+
     def test_update_from_legacy_receipt_records_new_name_and_stable_id(self):
         self.document.write_text(self.document.read_text(encoding="utf-8") + "Version two\n", encoding="utf-8")
         self.catalog["skills"]["demo"].update(version="2", sha256=hub.digest(self.source))
@@ -73,8 +120,16 @@ class RepositoryRenameTests(unittest.TestCase):
             self.plan()
 
     def test_alias_with_conflicting_stable_id_rejected(self):
-        self.write_receipt(repository_id="999999")
-        with self.assertRaisesRegex(ValueError, "different repository ID"):
+        for repository in (OLD, PREVIOUS, NEW):
+            with self.subTest(repository=repository):
+                self.write_receipt(repository=repository, repository_id="999999")
+                with self.assertRaisesRegex(ValueError, "different repository ID"):
+                    self.plan()
+
+    def test_hub_name_requires_explicit_alias_even_with_matching_id(self):
+        self.write_receipt(repository=PREVIOUS, repository_id=REPOSITORY_ID)
+        self.catalog["repository_aliases"] = [OLD]
+        with self.assertRaisesRegex(ValueError, "different repository"):
             self.plan()
 
     def test_rename_does_not_hide_local_changes(self):

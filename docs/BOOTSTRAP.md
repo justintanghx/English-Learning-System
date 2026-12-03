@@ -76,17 +76,19 @@ git worktree add --detach "../previous-release" PREVIOUS_COMMIT
 
 ## 仓库更名与既有安装
 
-仓库规范名称为 `justintanghx/English-Learning-Hub`，历史名称为 `justintanghx/Personal-Skills`，GitHub 仓库 ID 保持 `1478894447`。更名发布保留英语技能 `1.1.0` 的全部 16 个文件及原 SHA-256；`personal` 作用域和安装组合 `english` 也保持不变。
+仓库规范名称为 `justintanghx/English-Learning-System`，历史名称为 `justintanghx/Personal-Skills` 和 `justintanghx/English-Learning-Hub`，GitHub 仓库 ID 保持 `1478894447`，仍为私有仓库。更名发布 `2026.12.03.5` 保留英语技能 `1.1.1` 的全部 18 个文件及原 SHA-256；`personal` 作用域和安装组合 `english` 也保持不变。
 
 新版安装器仅接受目录明确列出的历史仓名，不接受通配符或其他仓库。旧安装凭据未记录 repository ID 时，按明确历史名称和原技能指纹核验；已记录的 ID 若冲突则拒绝。相同技能版本重复安装保持 `unchanged`，旧凭据也保留原字节；真正更新技能时才记录新仓名和稳定 ID。不要手工修改凭据来绕过本地改动检查。
 
 GitHub 对旧仓库网页及 Git 地址提供重定向；建议将已有本地克隆的远程地址更新为：
 
 ```text
-git remote set-url origin https://github.com/justintanghx/English-Learning-Hub.git
+git remote set-url origin https://github.com/justintanghx/English-Learning-System.git
 ```
 
-这条命令只更新所处克隆的远程地址。其他电脑、AI 平台内已导入的技能和个人学习档案仍独立存在。本仓不会远程替它们更新。不要另建占用 `Personal-Skills` 旧名称的仓库，以免旧地址重定向失效。GitHub Pages 与以仓库名引用的 Actions 有另外的更名限制，见 [GitHub 官方说明](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository)。
+这条命令只更新所处克隆的远程地址；已有克隆的本地目录可以继续叫 `Personal-Skills` 或 `English-Learning-Hub`，安装器按自身所在路径读取资源。其他电脑、AI 平台内已导入的技能和个人学习档案仍独立存在。本仓不会远程替它们更新。Google Drive 学习目录、manifest 中的路径和学习断点无需因仓库更名而迁移。已安装 1.1.1 的 Gemini Chat / Task 技能也无需为本次更名重装。
+
+不要另建占用 `Personal-Skills` 或 `English-Learning-Hub` 旧名称的仓库，以免对应旧地址重定向失效。GitHub Pages 与以仓库名引用的 Actions 有另外的更名限制，见 [GitHub 官方说明](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository)。
 
 回滚注意：旧版 `2026.12.01.1` 安装器仅认识旧仓名。当前更名发布没有重写旧安装凭据；既有旧安装可以继续使用。将来技能更新并写入新仓名凭据后，回滚必须使用支持历史别名的新安装器和已验收旧技能源，或者恢复已验证的完整安装备份，再用新版安装器核对；不要以删除凭据的方式强行覆盖。安装器的目录回滚不等于学习档案格式回滚。
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/visuals/hero.svg" width="100%" alt="English Learning Hub：以现实目标为方向，连接听、说、读、写的个人英语学习系统。">
+  <img src="docs/visuals/hero.svg" width="100%" alt="English Learning System：以现实目标为方向，连接听、说、读、写的个人英语学习系统。">
 </p>
 
 <h1 align="center">从真实目标出发，让英语持续进阶。</h1>
@@ -12,7 +12,7 @@
 <p align="center">
   <a href="#start"><strong>开始学习</strong></a> &nbsp; · &nbsp;
   <a href="docs/BOOTSTRAP.md"><strong>安装与更新</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/justintanghx/English-Learning-Hub/releases/latest"><strong>正式版本</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/justintanghx/English-Learning-System/releases/latest"><strong>正式版本</strong></a> &nbsp; · &nbsp;
   <a href="docs/VALIDATION_1.1.1.md"><strong>查看验收</strong></a>
 </p>
 
@@ -79,7 +79,7 @@ GitHub 发布不会自动替另一平台更新已安装的技能。脚本执行�
 
 给当前 AI 本仓的读取权限，然后发送：
 
-> 请从私有仓库 `justintanghx/English-Learning-Hub` 的正式版本读取部署说明，安装 `english` 组合，使用当前用户范围。先运行 verify，告诉我实际识别到的技能和版本，再运行 selftest。如果我已有学习档案，请读取最新 manifest、其指向的检查点及未合并事件，核对学员身份后从断点续学。首次学习则先和我确定目标。
+> 请从私有仓库 `justintanghx/English-Learning-System` 的正式版本读取部署说明，安装 `english` 组合，使用当前用户范围。先运行 verify，告诉我实际识别到的技能和版本，再运行 selftest。如果我已有学习档案，请读取最新 manifest、其指向的检查点及未合并事件，核对学员身份后从断点续学。首次学习则先和我确定目标。
 
 纯聊天产品若没有代码执行或安装器环境，使用该产品的技能导入功能。Gemini 网页端按[部署说明](docs/BOOTSTRAP.md#gemini-apps)生成 Chat 或 Task 包，在原技能中选择“替换技能”并上传对应 ZIP；两个包的根层都直接包含 `SKILL.md`。
 
@@ -88,7 +88,7 @@ GitHub 发布不会自动替另一平台更新已安装的技能。脚本执行�
 <details>
 <summary><strong>手动安装与校验</strong></summary>
 
-使用已授权 Git 客户端克隆本仓，或从 [Releases](https://github.com/justintanghx/English-Learning-Hub/releases) 下载固定版本 ZIP 并解压。建议 Python 3.12；Windows 或缺少 IANA 时区数据的环境需安装 `tzdata`。
+使用已授权 Git 客户端克隆本仓，或从 [Releases](https://github.com/justintanghx/English-Learning-System/releases) 下载固定版本 ZIP 并解压。建议 Python 3.12；Windows 或缺少 IANA 时区数据的环境需安装 `tzdata`。
 
 以下以 Antigravity 当前用户范围为例，在仓库根目录执行：
 
@@ -119,13 +119,13 @@ python skills/learn-english-systematically/scripts/export_handoff.py "../English
 
 | 版本对象 | 当前版本 | 说明 |
 | --- | --- | --- |
-| 仓库发布 | **2026.12.03.4** | Gemini Chat / Task 部署适配，教学技能内容保持不变。 |
+| 仓库发布 | **2026.12.03.5** | 更名为 English-Learning-System，保留两个历史名称的安装兼容。 |
 | 英语教学技能 | **1.1.1** | 档案核验与初测断点恢复、成绩来源、专项验收、复习环境检查。 |
 | 教学协议 / 测评蓝图 / 档案结构 | **1.0.1 / 1.0.0 / 1.0** | 沿用现有规则和兼容范围。 |
 
 教学技能 1.1.1 已完成 **59 项回归测试、7 项安装自测**及 Windows / Linux 验证。验证记录明确说明覆盖范围，实际教学仍以学习者表现和当前平台能力为依据。
 
-[最新正式发行](https://github.com/justintanghx/English-Learning-Hub/releases/latest) · [本次部署更新](docs/releases/2026.12.03.4.md) · [首页视觉更新](docs/releases/2026.12.03.3.md) · [1.1.1 验收记录](docs/VALIDATION_1.1.1.md) · [自动验证](https://github.com/justintanghx/English-Learning-Hub/actions/workflows/validate.yml)
+[最新正式发行](https://github.com/justintanghx/English-Learning-System/releases/latest) · [本次更名说明](docs/releases/2026.12.03.5.md) · [Gemini 部署版](docs/releases/2026.12.03.4.md) · [首页视觉更新](docs/releases/2026.12.03.3.md) · [1.1.1 验收记录](docs/VALIDATION_1.1.1.md) · [自动验证](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml)
 
 ---
 
