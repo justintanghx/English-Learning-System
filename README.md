@@ -67,7 +67,8 @@
 
 | 使用方式 | 从这里开始 |
 | --- | --- |
-| **ChatGPT / Gemini 等聊天产品** | 按平台支持的方式导入完整单项技能；更新已安装副本时保留同一份学习档案。 |
+| **ChatGPT 等聊天产品** | 按平台支持的方式导入完整单项技能；更新已安装副本时保留同一份学习档案。 |
+| **Gemini 网页端** | 日常对话使用 Chat 教学资料包；需要 Python 工具时使用 Task 完整包。[生成与替换说明](docs/BOOTSTRAP.md#gemini-apps) |
 | **Codex / Antigravity / Gemini CLI / Claude Code** | 使用仓库安装器，安装后运行 `verify` 与 `selftest`。[部署说明](docs/BOOTSTRAP.md) |
 | **只支持文件附件的 AI** | 导出可携带教学包，让 AI 先读取 `START_HERE.md`，再恢复学习检查点。 |
 
@@ -80,7 +81,7 @@ GitHub 发布不会自动替另一平台更新已安装的技能。脚本执行�
 
 > 请从私有仓库 `justintanghx/English-Learning-Hub` 的正式版本读取部署说明，安装 `english` 组合，使用当前用户范围。先运行 verify，告诉我实际识别到的技能和版本，再运行 selftest。如果我已有学习档案，请读取最新 manifest、其指向的检查点及未合并事件，核对学员身份后从断点续学。首次学习则先和我确定目标。
 
-纯聊天产品若没有代码执行或安装器环境，使用该产品的技能导入功能。Gemini 网页端替换技能时，上传 `skills/learn-english-systematically/` 完整目录；上传根层应直接包含 `SKILL.md`。
+纯聊天产品若没有代码执行或安装器环境，使用该产品的技能导入功能。Gemini 网页端按[部署说明](docs/BOOTSTRAP.md#gemini-apps)生成 Chat 或 Task 包，在原技能中选择“替换技能”并上传对应 ZIP；两个包的根层都直接包含 `SKILL.md`。
 
 </details>
 
@@ -118,13 +119,13 @@ python skills/learn-english-systematically/scripts/export_handoff.py "../English
 
 | 版本对象 | 当前版本 | 说明 |
 | --- | --- | --- |
-| 仓库展示与发布 | **2026.12.03.3** | 首页视觉更新，教学技能内容保持不变。 |
+| 仓库发布 | **2026.12.03.4** | Gemini Chat / Task 部署适配，教学技能内容保持不变。 |
 | 英语教学技能 | **1.1.1** | 档案核验与初测断点恢复、成绩来源、专项验收、复习环境检查。 |
 | 教学协议 / 测评蓝图 / 档案结构 | **1.0.1 / 1.0.0 / 1.0** | 沿用现有规则和兼容范围。 |
 
 教学技能 1.1.1 已完成 **59 项回归测试、7 项安装自测**及 Windows / Linux 验证。验证记录明确说明覆盖范围，实际教学仍以学习者表现和当前平台能力为依据。
 
-[最新正式发行](https://github.com/justintanghx/English-Learning-Hub/releases/latest) · [本次展示更新](docs/releases/2026.12.03.3.md) · [1.1.1 验收记录](docs/VALIDATION_1.1.1.md) · [自动验证](https://github.com/justintanghx/English-Learning-Hub/actions/workflows/validate.yml)
+[最新正式发行](https://github.com/justintanghx/English-Learning-Hub/releases/latest) · [本次部署更新](docs/releases/2026.12.03.4.md) · [首页视觉更新](docs/releases/2026.12.03.3.md) · [1.1.1 验收记录](docs/VALIDATION_1.1.1.md) · [自动验证](https://github.com/justintanghx/English-Learning-Hub/actions/workflows/validate.yml)
 
 ---
 
