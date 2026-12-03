@@ -1,10 +1,18 @@
-![Personal-Skills · 深紫书页间升起的语音波形](docs/visuals/cover.jpg)
+![English Learning Hub · 英语学习系统](docs/visuals/cover.svg)
 
 [![系统英语学习，技能版本 1.1.0](docs/visuals/english.svg)](skills/learn-english-systematically/SKILL.md) [![跨端续学，查看档案交接指南](docs/visuals/handoff.svg)](skills/learn-english-systematically/references/cloud-handoff.md) [![首版验收，5 个英语自测入口](docs/visuals/validation.svg)](docs/VALIDATION.md)
 
-# 系统英语学习
+# English Learning Hub · 系统英语学习
 
-这里收录个人学习与成长技能。当前的**系统英语学习**会先确定你想用英语完成什么，再根据听说读写的实际表现安排课程、复习和阶段测评。正式技能名为 `learn-english-systematically`，安装组合为 `english`。
+这里专注英语学习：教学技能、听说读写训练、测评、复习和跨设备续学。当前的**系统英语学习**会先确定你想用英语完成什么，再根据听说读写的实际表现安排课程、复习和阶段测评。正式技能名为 `learn-english-systematically`，安装组合为 `english`。
+
+| 版本对象 | 当前版本 | 本次变化 |
+| --- | --- | --- |
+| 仓库与部署工具 | `2026.12.03.1` | 英语专用命名、旧安装兼容及升级评估 |
+| 英语教学技能 | `1.1.0` | 16 个原版文件逐字节保留 |
+| 教学协议 / 测评蓝图 / 档案结构 | `1.0.1` / `1.0.0` / `1.0` | 保持现有规则 |
+
+[本次版本说明](docs/releases/2026.12.03.1.md) · [升级必要性与优先级评估](docs/UPGRADE_ASSESSMENT.md)
 
 ## 选一句开始今天的学习
 
@@ -16,7 +24,7 @@
 
 ## 换 AI 时，课程怎么接上
 
-<p align="center"><img src="docs/visuals/resuming-lessons.svg" width="790" alt="新 AI 从个人仓库载入教学协议，从授权的学习档案恢复进度。课后把本次作答和下一步写回同一档案。"></p>
+<p align="center"><img src="docs/visuals/resuming-lessons.svg" width="790" alt="新 AI 从英语学习仓库载入教学协议，从授权的学习档案恢复进度。课后把本次作答和下一步写回同一档案。"></p>
 
 | 新设备需要取得什么 | 从哪里读取 |
 | --- | --- |
@@ -29,12 +37,12 @@
 
 给当前 AI 这个私有仓库的读取权限。想在这台电脑随时使用，选当前用户安装。想让技能只出现在个人学习工作区，选项目专用安装。
 
-> 请从私有仓库 `justintanghx/Personal-Skills` 的 `main` 读取部署说明，安装 `english` 组合，先运行 verify，告诉我识别到的技能和版本，再运行 selftest。使用当前用户范围。如果我已有学习档案，请用同一份检查点续学。首次学习则先和我确定目标。
+> 请从私有仓库 `justintanghx/English-Learning-Hub` 的 `main` 读取部署说明，安装 `english` 组合，先运行 verify，告诉我识别到的技能和版本，再运行 selftest。使用当前用户范围。如果我已有学习档案，请读取 manifest 指向的检查点及未合并学习事件，核对学员身份后从断点续学。首次学习则先和我确定目标。
 
 <details>
 <summary><strong>手动安装与校验</strong></summary>
 
-使用有权限的 Git 客户端克隆仓库，或下载固定版本 ZIP，解压到本地。教学工具使用 Python 标准库，建议 Python 3.12。[固定技能版本](https://github.com/justintanghx/Personal-Skills/tree/a05b608e74897a5d3db319454c21308f1debde28) · [下载该版本 ZIP](https://github.com/justintanghx/Personal-Skills/archive/a05b608e74897a5d3db319454c21308f1debde28.zip)
+使用有权限的 Git 客户端克隆仓库，或下载固定版本 ZIP，解压到本地。教学工具使用 Python 标准库，建议 Python 3.12。[当前发布版本](https://github.com/justintanghx/English-Learning-Hub/releases) · [1.1.0 教学技能的原始发布快照](https://github.com/justintanghx/English-Learning-Hub/tree/403b9486236669a7ce44a5d925df4a0e7baebe83)
 
 以下是以 Antigravity 当前用户身份安装的命令，在含有 `catalog.json` 的仓库根目录运行。
 
@@ -59,6 +67,6 @@ python skills/learn-english-systematically/scripts/export_handoff.py "../English
 
 </details>
 
-新增个人技能时，将完整目录放在 `skills/<正式技能名>/` 下，并在本仓目录登记 `personal` 作用域、版本、来源指纹、组合及验收命令。个人作答、评分和云盘凭据存放在各自获授权的位置。
+新增英语学习技能时，将完整目录放在 `skills/<正式技能名>/` 下，并在本仓目录登记 `personal` 作用域、版本、来源指纹、组合及验收命令。每位学习者的目标、作答、评分、录音和云盘凭据存放在其独立授权的学习目录。
 
-[独立安装、更新与回滚](docs/BOOTSTRAP.md) · [本版验收记录](docs/VALIDATION.md) · [个人技能目录](catalog.json)
+[独立安装、更新与回滚](docs/BOOTSTRAP.md) · [首版验收记录](docs/VALIDATION.md) · [英语技能目录](catalog.json)

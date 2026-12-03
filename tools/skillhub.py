@@ -71,8 +71,16 @@ def current_action(target, name, item):
     old = json.loads(marker.read_text(encoding="utf-8"))
     if not isinstance(old, dict) or old.get("id") != name or digest(target) != old.get("sha256"):
         raise ValueError(f"Local changes detected: {target}")
-    if old.get("repository") != item.get("repository"):
+    aliases = item.get("repository_aliases", [])
+    if not isinstance(aliases, list) or any(not isinstance(alias, str) or not alias for alias in aliases):
+        raise ValueError("Repository aliases must be an explicit list of nonempty names")
+    if old.get("repository") != item.get("repository") and old.get("repository") not in aliases:
         raise ValueError(f"Skill is managed by a different repository: {target}")
+    # A rename may change owner/name while the GitHub repository ID stays fixed.
+    # Legacy receipts have no ID; they still require an explicitly named alias.
+    old_id, repository_id = old.get("repository_id"), item.get("repository_id")
+    if old_id is not None and repository_id is not None and str(old_id) != str(repository_id):
+        raise ValueError(f"Skill is managed by a different repository ID: {target}")
     if old["sha256"] == item["sha256"] and old.get("version") == item["version"]:
         return "unchanged"
     return "update"
@@ -82,7 +90,9 @@ def install_plan(root, catalog, names, dest):
     plan = []
     for name in names:
         check_name(name)
-        item = dict(catalog["skills"].get(name, {}), repository=catalog.get("repository"))
+        item = dict(catalog["skills"].get(name, {}), repository=catalog.get("repository"),
+                    repository_id=catalog.get("repository_id"),
+                    repository_aliases=catalog.get("repository_aliases", []))
         if item.get("status") != "approved" or not item.get("version") or not item.get("sha256"):
             raise ValueError(f"{name}: not approved or missing version/digest")
         if catalog.get("scope") != item.get("scope"):
@@ -128,6 +138,8 @@ def deploy(plan, dest):
             if digest(staged) != item["sha256"]:
                 raise ValueError(f"Copy verification failed: {name}")
             receipt = {key: item[key] for key in ("version", "sha256", "repository")}
+            if item.get("repository_id") is not None:
+                receipt["repository_id"] = item["repository_id"]
             (staged / MARK).write_text(json.dumps(dict(receipt, id=name), indent=2), encoding="utf-8")
             pending.append((name, staged, target, action))
         changed = []

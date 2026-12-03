@@ -1,7 +1,11 @@
 {
   "schema": 1,
-  "repository": "justintanghx/Personal-Skills",
-  "release": "2026.12.01.1",
+  "repository": "justintanghx/English-Learning-Hub",
+  "repository_id": "1478894447",
+  "repository_aliases": [
+    "justintanghx/Personal-Skills"
+  ],
+  "release": "2026.12.03.1",
   "skills": {
     "learn-english-systematically": {
       "title": "系统英语学习",
