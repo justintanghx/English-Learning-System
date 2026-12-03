@@ -1,52 +1,95 @@
-![English Learning Hub · 英语学习系统](docs/visuals/cover.svg)
+<p align="center">
+  <img src="docs/visuals/hero.svg" width="100%" alt="English Learning Hub：以现实目标为方向，连接听、说、读、写的个人英语学习系统。">
+</p>
 
-[![系统英语学习，技能版本 1.1.1](docs/visuals/english.svg)](skills/learn-english-systematically/SKILL.md) [![跨端续学，查看档案交接指南](docs/visuals/handoff.svg)](skills/learn-english-systematically/references/cloud-handoff.md) [![安装验收，7 个英语自测入口](docs/visuals/validation.svg)](docs/VALIDATION_1.1.1.md)
+<h1 align="center">从真实目标出发，让英语持续进阶。</h1>
 
-# English Learning Hub · 系统英语学习
+<p align="center">
+  目标、测评、课程、复习与学习档案，组成一条可以接续的学习路径。<br>
+  每次练习有依据，每次反馈有去处，下次上课接得上。
+</p>
 
-这里专注英语学习：教学技能、听说读写训练、测评、复习和跨设备续学。当前的**系统英语学习**会先确定你想用英语完成什么，再根据听说读写的实际表现安排课程、复习和阶段测评。正式技能名为 `learn-english-systematically`，安装组合为 `english`。
+<p align="center">
+  <a href="#start"><strong>开始学习</strong></a> &nbsp; · &nbsp;
+  <a href="docs/BOOTSTRAP.md"><strong>安装与更新</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/justintanghx/English-Learning-Hub/releases/latest"><strong>正式版本</strong></a> &nbsp; · &nbsp;
+  <a href="docs/VALIDATION_1.1.1.md"><strong>查看验收</strong></a>
+</p>
 
-| 版本对象 | 当前版本 | 本次变化 |
-| --- | --- | --- |
-| 仓库与部署工具 | `2026.12.03.2` | 稳定性维护发布，沿用旧安装兼容 |
-| 英语教学技能 | `1.1.1` | 档案核验与续诊恢复、成绩来源、专项验收、复习环境检查 |
-| 教学协议 / 测评蓝图 / 档案结构 | `1.0.1` / `1.0.0` / `1.0` | 保持现有规则 |
+<p align="center"><sub>教学技能 1.1.1 &nbsp; / &nbsp; 英语专用仓库 &nbsp; / &nbsp; 个人学习档案独立保存</sub></p>
 
-[本次版本说明](docs/releases/2026.12.03.2.md) · [稳定性验收](docs/VALIDATION_1.1.1.md) · [最初升级评估](docs/UPGRADE_ASSESSMENT.md)
+---
 
-本版完成已知稳定性收尾后进入使用与维护阶段。日常根据真实目标和表现调整课程；后续更新由阻碍学习、记录或判断错误、反复出现的实际使用问题触发。个人学习档案独立保存，升级不重新初始化学习者，也不改写已冻结的试卷与评分规则。
+<a id="start"></a>
 
-## 选一句开始今天的学习
+## 01 / 开始今天的学习
 
-| 你现在的情况 | 可以直接对 AI 说 |
+把技能安装到你使用的 AI，授权它读取自己的学习档案，然后选一句开始。正式技能名为 **`learn-english-systematically`**，安装组合为 **`english`**。
+
+| 你现在的情况 | 直接对 AI 说 |
 | --- | --- |
-| 第一次学习 | 我的目标是在生活和工作会议中自然表达。先确认我每周能投入的时间和语音条件，再从第一小组初测开始，每次等我回答。 |
-| 今天继续上课 | 用系统英语学习读取我上次的检查点，告诉我上次停在哪里，然后开始今天的第一项练习。 |
-| 换了电脑或老师 | 用同一份学习档案恢复目标、已完成的题目和下一步。从上次未完成的地方接着教。 |
+| **第一次开始** | 我的目标是在生活和工作会议中自然表达。先确认我每周能投入的时间和语音条件，再从第一小组初测开始，每次等我回答。 |
+| **继续上次课程** | 用系统英语学习读取我的最新档案和未合并记录，核对上次停在哪里，然后开始今天的第一项练习。 |
+| **换电脑或换 AI** | 使用同一份学习档案，恢复目标、已完成题目和下一步，从上次未完成的地方接着教。 |
 
-## 换 AI 时，课程怎么接上
+## 02 / 让学习形成闭环
 
-<p align="center"><img src="docs/visuals/resuming-lessons.svg" width="790" alt="新 AI 从英语学习仓库载入教学协议，从授权的学习档案恢复进度。课后把本次作答和下一步写回同一档案。"></p>
+<p align="center">
+  <img src="docs/visuals/learning-loop.gif" width="100%" alt="学习闭环概念动效：光点依次经过目标、测评、练习、复习和迁移，表示每次学习与下一次相连。">
+</p>
 
-| 新设备需要取得什么 | 从哪里读取 |
+<p align="center"><sub>学习过程示意，不代表个人成绩或实时进度。<a href="docs/visuals/learning-loop-still.png">查看静态版本</a></sub></p>
+
+| 系统环节 | 学习时发生什么 |
 | --- | --- |
-| 教学方法、测评蓝图、量表和复习规则 | 本仓固定版本。当前技能为 **1.1.1**，教学协议为 **1.0.1**。[教学入口](skills/learn-english-systematically/SKILL.md) |
-| 你的目标、已答题目、当前进度和下次任务 | 你指定并授权的同一份学习档案。先读 `manifest.json`、最新检查点和尚未合并的学习事件。[档案恢复方法](skills/learn-english-systematically/references/cloud-handoff.md) |
+| **目标与能力证据** | 从真实使用场景确定目标，通过必要的测评了解当前表现，按证据安排起点。 |
+| **听说读写训练** | 围绕目标组织输入、理解和表达任务；需要听辨或口头表达的部分使用实际语音条件验证。 |
+| **反馈与间隔复习** | 将本次错误、提示和表现写入学习记录，安排后续回忆、复练与迁移。 |
+| **阶段测评与调整** | 按既定协议检查阶段成果，区分最近有效分项成绩与尚未完成的测评，再调整后续课程。 |
 
-只有文字条件时，可以先做文字练习。需要听辨或口头表达的部分，等具备语音条件时再实测。
+[教学入口](skills/learn-english-systematically/SKILL.md) · [教学方法](skills/learn-english-systematically/references/pedagogy.md) · [课程编排](skills/learn-english-systematically/references/curriculum.md) · [测评规则](skills/learn-english-systematically/references/assessment.md)
 
-## 第一次安装或换设备
+## 03 / 换一个窗口，也接得上
 
-给当前 AI 这个私有仓库的读取权限。想在这台电脑随时使用，选当前用户安装。想让技能只出现在个人学习工作区，选项目专用安装。
+**教学规则和个人进展分别保存。** 本仓提供可安装、可核验的技能；你的目标、作答、评分、复习历史和下一步，保存在你指定并授权的学习档案中。
 
-> 请从私有仓库 `justintanghx/English-Learning-Hub` 的 `main` 读取部署说明，安装 `english` 组合，先运行 verify，告诉我识别到的技能和版本，再运行 selftest。使用当前用户范围。如果我已有学习档案，请读取 manifest 指向的检查点及未合并学习事件，核对学员身份后从断点续学。首次学习则先和我确定目标。
+| 接续需要什么 | 读取哪里 |
+| --- | --- |
+| 教学方法、测评蓝图、量表与复习规则 | 本仓已发布的完整技能目录。 |
+| 学员身份、当前目标、学习断点与新记录 | 最新 `manifest.json`、其指向的检查点，以及尚未合并的学习事件。 |
+| 本次课程结束后的保存结果 | 新记录写回同一档案后，重新读取核对，再报告已保存。 |
+
+维护版 1.1.1 保持已有教学协议和档案格式兼容。更新时保留原始作答、已封存目标、试卷与历史评分；继续课程前仍需核对实际档案。多个 AI 轮流接续时，按单写者方式更新。
+
+[档案交接与恢复](skills/learn-english-systematically/references/cloud-handoff.md) · [数据约定](skills/learn-english-systematically/references/data-contract.md)
+
+## 04 / 带到你常用的 AI
+
+| 使用方式 | 从这里开始 |
+| --- | --- |
+| **ChatGPT / Gemini 等聊天产品** | 按平台支持的方式导入完整单项技能；更新已安装副本时保留同一份学习档案。 |
+| **Codex / Antigravity / Gemini CLI / Claude Code** | 使用仓库安装器，安装后运行 `verify` 与 `selftest`。[部署说明](docs/BOOTSTRAP.md) |
+| **只支持文件附件的 AI** | 导出可携带教学包，让 AI 先读取 `START_HERE.md`，再恢复学习检查点。 |
+
+GitHub 发布不会自动替另一平台更新已安装的技能。脚本执行、语音与云盘读写能力，以实际使用平台为准。
+
+<details>
+<summary><strong>让当前 AI 完成安装</strong></summary>
+
+给当前 AI 本仓的读取权限，然后发送：
+
+> 请从私有仓库 `justintanghx/English-Learning-Hub` 的正式版本读取部署说明，安装 `english` 组合，使用当前用户范围。先运行 verify，告诉我实际识别到的技能和版本，再运行 selftest。如果我已有学习档案，请读取最新 manifest、其指向的检查点及未合并事件，核对学员身份后从断点续学。首次学习则先和我确定目标。
+
+纯聊天产品若没有代码执行或安装器环境，使用该产品的技能导入功能。Gemini 网页端替换技能时，上传 `skills/learn-english-systematically/` 完整目录；上传根层应直接包含 `SKILL.md`。
+
+</details>
 
 <details>
 <summary><strong>手动安装与校验</strong></summary>
 
-使用有权限的 Git 客户端克隆仓库，或下载固定版本 ZIP，解压到本地。教学工具建议 Python 3.12；Windows 或缺少 IANA 时区数据的环境需安装 `tzdata`，自测会准确检查。[当前发布版本](https://github.com/justintanghx/English-Learning-Hub/releases) · [1.1.0 教学技能的原始发布快照](https://github.com/justintanghx/English-Learning-Hub/tree/403b9486236669a7ce44a5d925df4a0e7baebe83)
+使用已授权 Git 客户端克隆本仓，或从 [Releases](https://github.com/justintanghx/English-Learning-Hub/releases) 下载固定版本 ZIP 并解压。建议 Python 3.12；Windows 或缺少 IANA 时区数据的环境需安装 `tzdata`。
 
-以下是以 Antigravity 当前用户身份安装的命令，在含有 `catalog.json` 的仓库根目录运行。
+以下以 Antigravity 当前用户范围为例，在仓库根目录执行：
 
 ```powershell
 python tools/skillhub.py install --agent antigravity --profile english --apply
@@ -54,21 +97,37 @@ python tools/skillhub.py verify --agent antigravity --profile english
 python tools/skillhub.py selftest --agent antigravity --profile english
 ```
 
-如果专门为一个已有的个人学习文件夹部署，可在以上三条命令中都加上 `--project "E:\Learning\English"`，将示例换成自己的学习目录。Codex、Antigravity、Gemini CLI、Claude Code 的参数和目录参见[部署说明](docs/BOOTSTRAP.md)。
+如果只为一个个人学习文件夹部署，在以上三条命令中都加上 `--project "E:\Learning\English"`，并将路径换成自己的目录。其他环境的参数见[部署说明](docs/BOOTSTRAP.md)。
 
 </details>
 
 <details>
-<summary><strong>新 AI 只支持附件时，导出可携带的教学包</strong></summary>
+<summary><strong>导出可携带的教学包</strong></summary>
 
-在仓库根目录运行下面的命令，目标须为尚未创建的目录。将导出的教学包和最新学习检查点一起交给新 AI，请它先读 `START_HERE.md`，再从检查点继续。
+在仓库根目录运行，目标须为尚未创建的目录：
 
 ```text
 python skills/learn-english-systematically/scripts/export_handoff.py "../English-Teaching-Pack"
 ```
 
+将完整教学包及最新学习检查点交给新 AI。教学包不自动包含你的个人学习档案。
+
 </details>
 
-新增英语学习技能时，将完整目录放在 `skills/<正式技能名>/` 下，并在本仓目录登记 `personal` 作用域、版本、来源指纹、组合及验收命令。每位学习者的目标、作答、评分、录音和云盘凭据存放在其独立授权的学习目录。
+## 05 / 版本与可信记录
 
-[独立安装、更新与回滚](docs/BOOTSTRAP.md) · [首版验收记录](docs/VALIDATION.md) · [英语技能目录](catalog.json)
+| 版本对象 | 当前版本 | 说明 |
+| --- | --- | --- |
+| 仓库展示与发布 | **2026.12.03.3** | 首页视觉更新，教学技能内容保持不变。 |
+| 英语教学技能 | **1.1.1** | 档案核验与初测断点恢复、成绩来源、专项验收、复习环境检查。 |
+| 教学协议 / 测评蓝图 / 档案结构 | **1.0.1 / 1.0.0 / 1.0** | 沿用现有规则和兼容范围。 |
+
+教学技能 1.1.1 已完成 **59 项回归测试、7 项安装自测**及 Windows / Linux 验证。验证记录明确说明覆盖范围，实际教学仍以学习者表现和当前平台能力为依据。
+
+[最新正式发行](https://github.com/justintanghx/English-Learning-Hub/releases/latest) · [本次展示更新](docs/releases/2026.12.03.3.md) · [1.1.1 验收记录](docs/VALIDATION_1.1.1.md) · [自动验证](https://github.com/justintanghx/English-Learning-Hub/actions/workflows/validate.yml)
+
+---
+
+**专注学习，按需维护。** 本仓只收录英语相关技能、教学资源与工具。后续维护由真实的续学、记录或教学问题触发；每位学习者的目标、答案、成绩、录音和凭据保存在其独立授权的位置。
+
+<p align="center"><sub><a href="catalog.json">技能目录</a> &nbsp; · &nbsp; <a href="docs/BOOTSTRAP.md">更新与回滚</a> &nbsp; · &nbsp; <a href="docs/UPGRADE_ASSESSMENT.md">历史升级评估</a></sub></p>
