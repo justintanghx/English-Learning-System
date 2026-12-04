@@ -68,11 +68,13 @@
 | 使用方式 | 从这里开始 |
 | --- | --- |
 | **ChatGPT 等聊天产品** | 按平台支持的方式导入完整单项技能；更新已安装副本时保留同一份学习档案。 |
-| **Gemini 网页端** | 日常对话使用 Chat 教学资料包；需要 Python 工具时使用 Task 完整包。[生成与替换说明](docs/BOOTSTRAP.md#gemini-apps) |
+| **Gemini 网页端** | 日常对话使用 Chat 教学资料包；需要 Python 工具时使用带启动检查与环境恢复入口的 Task 完整包。[生成、替换与续学](docs/BOOTSTRAP.md#gemini-apps) |
 | **Codex / Antigravity / Gemini CLI / Claude Code** | 使用仓库安装器，安装后运行 `verify` 与 `selftest`。[部署说明](docs/BOOTSTRAP.md) |
 | **只支持文件附件的 AI** | 导出可携带教学包，让 AI 先读取 `START_HERE.md`，再恢复学习检查点。 |
 
 GitHub 发布不会自动替另一平台更新已安装的技能。脚本执行、语音与云盘读写能力，以实际使用平台为准。
+
+Gemini 部署版 **2026.12.04.1** 与教学技能 **1.1.1** 分别标识。Task 工具运行前核对包内资源，复用或恢复独立工作副本和所需时区数据，并重新执行 7 项自检；再读取原学习档案，核对目标、断点与未同步增量。环境恢复和学习进展保存分别核验，临时电脑上的文件不能代替已读回确认的持久档案。
 
 <details>
 <summary><strong>让当前 AI 完成安装</strong></summary>
@@ -119,13 +121,15 @@ python skills/learn-english-systematically/scripts/export_handoff.py "../English
 
 | 版本对象 | 当前版本 | 说明 |
 | --- | --- | --- |
-| 仓库发布 | **2026.12.03.5** | 更名为 English-Learning-System，保留两个历史名称的安装兼容。 |
+| 仓库发布 / Gemini 部署版 | **2026.12.04.1** | 启动自检、工作环境恢复与续学核验入口。 |
 | 英语教学技能 | **1.1.1** | 档案核验与初测断点恢复、成绩来源、专项验收、复习环境检查。 |
 | 教学协议 / 测评蓝图 / 档案结构 | **1.0.1 / 1.0.0 / 1.0** | 沿用现有规则和兼容范围。 |
 
 教学技能 1.1.1 已完成 **59 项回归测试、7 项安装自测**及 Windows / Linux 验证。验证记录明确说明覆盖范围，实际教学仍以学习者表现和当前平台能力为依据。
 
-[最新正式发行](https://github.com/justintanghx/English-Learning-System/releases/latest) · [本次更名说明](docs/releases/2026.12.03.5.md) · [Gemini 部署版](docs/releases/2026.12.03.4.md) · [首页视觉更新](docs/releases/2026.12.03.3.md) · [1.1.1 验收记录](docs/VALIDATION_1.1.1.md) · [自动验证](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml)
+本次部署恢复的测试范围和宿主验收单独记录在[发布说明](docs/releases/2026.12.04.1.md)，不改变原教学规则或学习档案格式。
+
+[最新正式发行](https://github.com/justintanghx/English-Learning-System/releases/latest) · [启动恢复更新](docs/releases/2026.12.04.1.md) · [仓库更名](docs/releases/2026.12.03.5.md) · [初版 Gemini 适配](docs/releases/2026.12.03.4.md) · [1.1.1 验收记录](docs/VALIDATION_1.1.1.md) · [自动验证](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml)
 
 ---
 

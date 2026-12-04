@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Build Gemini Chat/Task packages from a canonical English skill, without editing it.
 
-Only the platform entry is adapted; the teaching references and assets retain
-their source bytes. The source layout is explicit so private or unrelated files
-cannot accidentally enter a deployment package. Output ZIPs are deterministic.
+The platform entry and runtime recovery overlay are adapted; original teaching
+files retain their source bytes. Explicit layouts exclude private or unrelated
+files. Output ZIPs are deterministic.
 """
 
 from __future__ import annotations
@@ -17,6 +17,9 @@ import zipfile
 
 
 NAME = "learn-english-systematically"
+DEPLOYMENT_RELEASE = "2026.12.04.1"
+CANONICAL_SHA256 = "7658b9630ca27ad8f9300823aa81d752f349a104b9ccf99ab985d478a924ca2f"
+TOOLS_ROOT = Path(__file__).resolve().parent
 TEACHING_FILES = (
     "assets/assessment-blueprint.json",
     "assets/item-specimens.json",
@@ -42,6 +45,8 @@ CACHE_PATTERN = re.compile(
 CHAT_ADAPTER = """
 ## Gemini 普通聊天适配
 
+教学版本 {version}；Gemini 部署版本 {deployment_release}。开始或继续学习时，先按[启动与续学恢复](references/runtime-recovery.md)确认当前档案来源和实际保存能力。普通 Chat 不运行启动器，也不能把 Task 的历史自测回执当成本轮已检查；需要程序工具时交给完整版，由它执行当前环境检查。
+
 本包用于 Gemini Chat，提供 {version} 教学指令、完整教学手册、测评蓝图和题型锚样，仅包含 Markdown 与 JSON 教学资料，不附带可执行脚本。遵循下方教学规则和配套资料开展目标确认、分块测评、课程、反馈、复习及文字进度报告。通过所选技能的资源入口按文件名读取资料；引用资源无法读取时明确报告缺失文件，不猜测内容。
 
 需要 Python 校验、自动恢复检查点、精确计算、复习排程、生成 HTML 仪表板或导出教学包时，改用 Gemini Task 中的 `learn-english-systematically-full`。手册中的 `scripts/` 路径和命令描述完整版工具，本聊天包没有这些执行文件，不声称已运行。完整版的工具功能可根据[存档与交接](references/cloud-handoff.md)等原版资料解释；只有实际执行后才能报告执行结果。
@@ -57,11 +62,49 @@ CHAT_TOOLS = """
 """
 FULL_ADAPTER = """## 在 Gemini Task 中运行完整版
 
-在任务的远程电脑中运行附带的 Python 3 脚本。通过已选技能的资源入口查阅配套文件，保留 `agents/`、`assets/`、`references/`、`scripts/` 的相对路径。优先使用技能已提供的文件目录。若文件需要从技能资料转入任务工作区，按原相对路径完整物化后再执行。
+教学版本 {version}；Gemini 部署版本 {deployment_release}。在开始或继续课程、换窗口、恢复环境、更新技能或调用程序工具前，先读[启动与续学恢复](references/runtime-recovery.md)，再实际执行随包的[启动器](scripts/gemini_runtime.py)。不得只凭记忆或历史回执宣称本轮工具可用。
 
-这个技能以独立名称注册，方便与普通聊天教学版并存。发布版原始入口全文及字节存于 [release-entry.md](references/release-entry.md)。对要求与 GitHub 发布版完全一致的导出或验收，在独立的临时目录中复制教学包，把该原文件按原字节保存为该目录的 `SKILL.md`，并保留其余 17 个原文件及路径；从这个临时目录运行原版脚本。临时输出目录放在技能目录之外。引用资料时，文件名可用于在技能资料中查找。实际执行失败时报告具体文件、步骤和错误。学习过程中读写哪一份档案，由学习者指定。
+使用当前 Task 可执行的 Python 3.10+，自动选择与技能源、个人档案分离的私有工作目录；用户不必手工决定技术目录。通过已选技能的资源入口取得完整原字节文件，保留相对路径，优先直接复制/下载资源；不能用摘要、截断内容或模型补写代替文件。执行：
+
+```text
+python3 scripts/gemini_runtime.py prepare --source FULL_SOURCE --workspace PRIVATE_RUNTIME --timezone LEARNER_TIMEZONE
+python3 scripts/gemini_runtime.py run --source FULL_SOURCE --workspace PRIVATE_RUNTIME --timezone LEARNER_TIMEZONE --tool learning_engine -- validate STATE_COPY.json
+```
+
+`FULL_SOURCE` 为本完整包目录或对应 ZIP；`LEARNER_TIMEZONE` 来自原档案。时区尚未确认时可用 UTC 仅做技术检查并明确未确认，复习日期必须采用已确认的学员时区。启动器验证资源指纹、重建自有隔离副本，使用随包 IANA 数据运行工具；不会联网安装包或改动全局 Python。后续所有原工具命令统一经 `run --tool TOOL -- 原参数` 调用，每次重新检查源和执行副本，防止直接脚本绕过恢复过程。原工具表仍说明工具语义，调用时必须经过此入口。
+
+运行环境成功只表示程序可执行，学习档案状态另行核验。已有学习者须从原授权位置读取最新 manifest、其指向的检查点和未合并事件，通过 `run --tool learning_archive -- inspect ...` 核对身份、原字节哈希和事件，再按原交接协议恢复。只有首次学习者才可建新档；不得为修复环境重建学员或重做已完成测试。课末写回和读回核验必须分别实际执行；只在工作目录生成文件时仍为未同步。
+
+技能资源或 Python 不可取得、档案权限不足、文件校验不通过时，准确报告缺项；能按已验检查点进行的独立教学可继续并交付未同步增量，不能报告完整恢复或云端已保存。语音和云盘能力分别按当前宿主核验。
+
+发布版原始入口全文及字节存于 [release-entry.md](references/release-entry.md)。启动器恢复的 canonical 目录保留原版 18 个文件及原指纹，导出和程序运行使用这个受控副本。教学、测评、评分和个人档案格式均保持原版兼容。
 
 """
+
+
+def tree_digest(files: dict[str, bytes]) -> str:
+    fingerprint = hashlib.sha256()
+    for name in sorted(files):
+        path, data = name.encode("utf-8"), files[name]
+        fingerprint.update(len(path).to_bytes(8, "big") + path + len(data).to_bytes(8, "big") + data)
+    return fingerprint.hexdigest()
+
+
+def deployment_resources() -> dict[str, bytes]:
+    sources = {
+        "scripts/gemini_runtime.py": TOOLS_ROOT / "gemini_runtime.py",
+        "assets/timezone-data.json": TOOLS_ROOT / "gemini_assets/timezone-data.json",
+        "references/runtime-recovery.md": TOOLS_ROOT / "gemini_assets/runtime-recovery.md",
+    }
+    result = {}
+    for name, path in sources.items():
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"Missing or unsafe deployment resource: {name}")
+        result[name] = path.read_bytes()
+    timezone = json.loads(result["assets/timezone-data.json"])
+    if (timezone.get("schema"), timezone.get("distribution"), timezone.get("version"), timezone.get("iana_version")) != (1, "tzdata", "2026.6", "2026f"):
+        raise ValueError("Unexpected pinned timezone bundle")
+    return result
 
 
 def build_packages(source: Path, output: Path) -> list[dict]:
@@ -77,6 +120,9 @@ def build_packages(source: Path, output: Path) -> list[dict]:
     if actual != expected or any(p.is_symlink() for p in paths):
         raise ValueError(f"Unexpected source layout: missing={sorted(expected-actual)}, extra={sorted(actual-expected)}; symlinks are unsupported.")
     originals = {name: (source / name).read_bytes() for name in SOURCE_FILES}
+    if tree_digest(originals) != CANONICAL_SHA256:
+        raise ValueError("Canonical source fingerprint differs from the verified teaching release")
+    runtime_resources = deployment_resources()
     entry = originals["SKILL.md"].decode("utf-8")
     version_match = re.search(r"正式安装版 (\d+\.\d+\.\d+)。", entry)
     if not version_match or entry.count("\n## 本地计算和交接工具\n") != 1:
@@ -89,21 +135,30 @@ def build_packages(source: Path, output: Path) -> list[dict]:
     if body.count(heading) != 1 or body.count("## 找到今天的入口\n") != 1:
         raise ValueError("Canonical teaching entry could not be identified.")
     core = body.split("\n## 本地计算和交接工具\n", 1)[0]
-    chat_body = core.replace(heading, heading + CHAT_ADAPTER.format(version=version), 1) + CHAT_TOOLS
-    chat_front = front.replace("description: ", f"description: Gemini 普通聊天教学版 {version}。", 1)
+    chat_body = core.replace(heading, heading + CHAT_ADAPTER.format(version=version, deployment_release=DEPLOYMENT_RELEASE), 1) + CHAT_TOOLS
+    chat_front = front.replace("description: ", f"description: Gemini 普通聊天教学版 {version}，部署 {DEPLOYMENT_RELEASE}。", 1)
     chat = {name: originals[name] for name in TEACHING_FILES}
     chat["SKILL.md"] = (chat_front + "\n---\n" + chat_body).encode("utf-8")
     chat["references/release-entry.md"] = originals["SKILL.md"]
+    chat["references/runtime-recovery.md"] = runtime_resources["references/runtime-recovery.md"]
     full_front = (
         f"---\nname: {NAME}-full\n"
-        f"description: 在 Gemini Task 中执行系统英语学习 {version} 完整版。用于明确指定完整版、运行原版 Python 建档或校验学习档案、恢复检查点与学习事件、计算进度和复习日期、生成 HTML 仪表板、导出跨 AI 教学包；也可按完整教学协议上课。"
+        f"description: 在 Gemini Task 中执行系统英语学习 {version} 完整版，部署 {DEPLOYMENT_RELEASE}。用于继续英语学习、换窗口续学、启动自检和环境恢复，以及校验学习档案、恢复检查点与事件、计算进度和复习日期、生成仪表板及导出；也可按完整教学协议上课。"
     )
     full = dict(originals)
-    full["SKILL.md"] = (full_front + "\n---\n" + body.replace("## 找到今天的入口\n", FULL_ADAPTER + "## 找到今天的入口\n", 1)).encode("utf-8")
+    full["SKILL.md"] = (full_front + "\n---\n" + body.replace("## 找到今天的入口\n", FULL_ADAPTER.format(version=version, deployment_release=DEPLOYMENT_RELEASE) + "## 找到今天的入口\n", 1)).encode("utf-8")
     full["references/release-entry.md"] = originals["SKILL.md"]
+    full.update(runtime_resources)
+    manifest = {
+        "schema": 1, "deployment_release": DEPLOYMENT_RELEASE, "teaching_version": version,
+        "canonical_sha256": CANONICAL_SHA256,
+        "canonical_files": {name: hashlib.sha256(raw).hexdigest() for name, raw in sorted(originals.items())},
+        "files": {name: hashlib.sha256(raw).hexdigest() for name, raw in sorted(full.items())},
+    }
+    full["assets/runtime-integrity.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
     packages = [
-        (f"{NAME}-{version}-gemini-chat.zip", chat),
-        (f"{NAME}-full-{version}.zip", full),
+        (f"{NAME}-{version}-gemini-chat-{DEPLOYMENT_RELEASE}.zip", chat),
+        (f"{NAME}-full-{version}-{DEPLOYMENT_RELEASE}.zip", full),
     ]
     for _, files in packages:
         if any(files[name] != originals[name] for name in TEACHING_FILES):
@@ -134,7 +189,9 @@ def build_packages(source: Path, output: Path) -> list[dict]:
         with zipfile.ZipFile(destination) as archive:
             if archive.testzip() is not None or any(archive.read(name) != content for name, content in files.items()):
                 raise ValueError(f"ZIP readback mismatch: {filename}")
-        results.append({"path": str(destination), "files": len(files), "bytes": destination.stat().st_size, "sha256": hashlib.sha256(destination.read_bytes()).hexdigest()})
+        results.append({"path": str(destination), "files": len(files), "bytes": destination.stat().st_size,
+                        "teaching_version": version, "deployment_release": DEPLOYMENT_RELEASE,
+                        "sha256": hashlib.sha256(destination.read_bytes()).hexdigest()})
     if any((source / name).read_bytes() != content for name, content in originals.items()):
         raise ValueError("Source changed during packaging.")
     return results
