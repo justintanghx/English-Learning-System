@@ -1,4 +1,5 @@
 """Exercise recovery using real packaged tools and a new Python environment."""
+import base64
 import copy
 import importlib.util
 import json
@@ -12,6 +13,7 @@ import unittest
 import venv
 import warnings
 import zipfile
+import zlib
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,6 +33,12 @@ PACKAGER = module("gemini_package_for_recovery", ROOT / "tools/package_gemini.py
 def snapshot(folder):
     return {path.relative_to(folder).as_posix(): RUNTIME.sha256(path.read_bytes())
             for path in folder.rglob("*") if path.is_file() and not path.is_symlink()}
+
+
+def timezone_envelope(raw):
+    return {"schema": 1, "encoding": "zlib+base64", "uncompressed_bytes": len(raw),
+            "uncompressed_sha256": RUNTIME.sha256(raw),
+            "data_base64": base64.b64encode(zlib.compress(raw, 9)).decode("ascii")}
 
 
 class GeminiRuntimeTests(unittest.TestCase):
@@ -59,6 +67,10 @@ class GeminiRuntimeTests(unittest.TestCase):
         value = json.loads(path.read_text(encoding="utf-8"))
         change(value)
         path.write_text(json.dumps(value), encoding="utf-8")
+
+    def replace_timezones(self, data):
+        (self.source / RUNTIME.TIMEZONES).write_bytes(data)
+        self.edit_manifest(lambda value: value["files"].update({RUNTIME.TIMEZONES: RUNTIME.sha256(data)}))
 
     def call_cli(self, *args, python=None, env=None, python_flags=()):
         return subprocess.run([str(python or sys.executable), *python_flags, "-B", str(ROOT / "tools/gemini_runtime.py"), *args],
@@ -201,22 +213,78 @@ class GeminiRuntimeTests(unittest.TestCase):
         self.assertFalse((self.workspace / RUNTIME.ROOT_MARKER).exists())
 
     def test_bad_timezone_data_and_path_traversal_are_rejected_without_writes(self):
-        bundle_path = self.source / RUNTIME.TIMEZONES
-        original = json.loads(bundle_path.read_text(encoding="utf-8"))
-        for mode in ("checksum", "path"):
-            with self.subTest(mode=mode):
-                bundle = copy.deepcopy(original)
-                if mode == "checksum":
-                    bundle["zones"]["UTC"]["sha256"] = "0" * 64
-                else:
-                    bundle["zones"]["../../escape"] = bundle["zones"]["UTC"]
-                bundle_path.write_text(json.dumps(bundle), encoding="utf-8")
-                self.edit_manifest(lambda data: data["files"].update({RUNTIME.TIMEZONES: RUNTIME.sha256(bundle_path.read_bytes())}))
+        original = RUNTIME.read_package(self.source)["bundle"]
+        for representation in ("plain", "compressed"):
+            for mode in ("checksum", "path", "license", "missing_zone"):
+                with self.subTest(representation=representation, mode=mode):
+                    bundle = copy.deepcopy(original)
+                    if mode == "checksum":
+                        bundle["zones"]["UTC"]["sha256"] = "0" * 64
+                    elif mode == "path":
+                        bundle["zones"]["../../escape"] = bundle["zones"].pop("Asia/Shanghai")
+                    elif mode == "license":
+                        bundle["licenses"][0]["text"] = ""
+                    else:
+                        del bundle["zones"]["Asia/Shanghai"]
+                    data = json.dumps(bundle).encode("utf-8")
+                    if representation == "compressed":
+                        data = json.dumps(timezone_envelope(data)).encode("utf-8")
+                    self.replace_timezones(data)
+                    with self.assertRaises(RUNTIME.RecoveryError) as caught:
+                        self.prepare()
+                    self.assertEqual(caught.exception.code, "timezone_bundle")
+                    self.assertFalse(self.workspace.exists())
+                    self.assertFalse((self.temp / "escape").exists())
+
+    def test_plain_and_compressed_timezone_json_restore_identical_data(self):
+        raw = (ROOT / "tools/gemini_assets/timezone-data.json").read_bytes()
+        expected = json.loads(raw)
+        for representation, data in (("plain", raw),
+                                     ("compressed", json.dumps(timezone_envelope(raw)).encode("utf-8"))):
+            with self.subTest(representation=representation):
+                self.replace_timezones(data)
+                before = snapshot(self.source)
+                package = RUNTIME.read_package(self.source)
+                self.assertEqual(package["bundle"], expected)
+                self.assertEqual(len(package["zones"]), 598)
+                report, _ = self.prepare(timezone_source="bundled")
+                self.assertEqual(report["status"], "ready")
+                zone_root = Path(report["runtime_path"]).parent / "zoneinfo"
+                self.assertEqual({name: RUNTIME.sha256((zone_root / name).read_bytes())
+                                  for name in expected["zones"]},
+                                 {name: item["sha256"] for name, item in expected["zones"].items()})
+                self.assertEqual(snapshot(self.source), before)
+
+    def test_compressed_timezone_corruption_and_expansion_are_rejected_before_writes(self):
+        raw = (ROOT / "tools/gemini_assets/timezone-data.json").read_bytes()
+        original = timezone_envelope(raw)
+        compressed = base64.b64decode(original["data_base64"])
+        cases = {
+            "invalid_base64": {"data_base64": "not valid base64!"},
+            "invalid_stream": {"data_base64": base64.b64encode(b"not a zlib stream").decode("ascii")},
+            "checksum": {"uncompressed_sha256": "0" * 64},
+            "encoding": {"encoding": "unsupported"},
+            "metadata_mismatch": {"version": "1900.0"},
+            "boolean_size": {"uncompressed_bytes": True},
+            "zero_size": {"uncompressed_bytes": 0},
+            "size_too_large": {"uncompressed_bytes": RUNTIME.MAX_BYTES + 1},
+            "size_too_small": {"uncompressed_bytes": len(raw) - 1},
+            "size_inexact": {"uncompressed_bytes": len(raw) + 1},
+            "unfinished_stream": {"data_base64": base64.b64encode(compressed[:-1]).decode("ascii")},
+            "trailing_bytes": {"data_base64": base64.b64encode(compressed + b"trailing").decode("ascii")},
+            "second_stream": {"data_base64": base64.b64encode(compressed + compressed).decode("ascii")},
+        }
+        oversized = timezone_envelope(b"x" * (RUNTIME.MAX_BYTES + 1))
+        oversized["uncompressed_bytes"] = RUNTIME.MAX_BYTES
+        cases["expansion_exceeds_limit"] = oversized
+        for name, changes in cases.items():
+            with self.subTest(case=name):
+                envelope = dict(original, **changes)
+                self.replace_timezones(json.dumps(envelope).encode("utf-8"))
                 with self.assertRaises(RUNTIME.RecoveryError) as caught:
                     self.prepare()
-                self.assertEqual(caught.exception.code, "timezone_bundle")
+                self.assertEqual(caught.exception.code, "timezone_container")
                 self.assertFalse(self.workspace.exists())
-                self.assertFalse((self.temp / "escape").exists())
 
     def test_unsafe_and_duplicate_zip_members_are_rejected(self):
         for mode in ("traversal", "duplicate"):

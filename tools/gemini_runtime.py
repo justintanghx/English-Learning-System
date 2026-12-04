@@ -21,6 +21,7 @@ import tempfile
 from datetime import datetime, timezone
 from uuid import uuid4
 import zipfile
+import zlib
 
 
 DEPLOYMENT_RELEASE = "2026.12.04.1"
@@ -109,6 +110,36 @@ def load_json(data, label):
         raise RecoveryError("invalid_json", f"Cannot parse {label}: {exc}") from exc
 
 
+def decode_timezone_bundle(data):
+    """Read plain JSON or one bounded data-only zlib envelope; never execute it."""
+    bundle = load_json(data, TIMEZONES)
+    if not isinstance(bundle, dict) or "encoding" not in bundle:
+        return bundle
+    fields = {"schema", "encoding", "uncompressed_bytes", "uncompressed_sha256", "data_base64"}
+    metadata = {"distribution", "version", "iana_version", "source_url", "licenses"}
+    size, digest = bundle.get("uncompressed_bytes"), bundle.get("uncompressed_sha256")
+    if (not fields <= set(bundle) or set(bundle) - fields - metadata
+            or type(bundle.get("schema")) is not int or bundle["schema"] != 1
+            or bundle.get("encoding") != "zlib+base64" or type(size) is not int
+            or not 0 < size <= MAX_BYTES or not isinstance(digest, str)
+            or not HASH_RE.fullmatch(digest) or not isinstance(bundle.get("data_base64"), str)):
+        raise RecoveryError("timezone_container", "Invalid or oversized IANA JSON data envelope.")
+    try:
+        compressed = base64.b64decode(bundle["data_base64"], validate=True)
+        decoder = zlib.decompressobj()
+        raw = decoder.decompress(compressed, size + 1)
+    except (ValueError, TypeError, zlib.error) as exc:
+        raise RecoveryError("timezone_container", "Cannot decode the IANA JSON data envelope.") from exc
+    if (len(raw) != size or decoder.unconsumed_tail or not decoder.eof or decoder.unused_data
+            or sha256(raw) != digest):
+        raise RecoveryError("timezone_container", "IANA JSON data length, stream boundary, or checksum failed.")
+    # The result is parsed once as the original schema; nested envelopes are not supported.
+    decoded = load_json(raw, TIMEZONES + " decoded JSON")
+    if not isinstance(decoded, dict) or any(key in bundle and bundle[key] != decoded.get(key) for key in metadata):
+        raise RecoveryError("timezone_container", "IANA envelope metadata differs from its decoded JSON data.")
+    return decoded
+
+
 def read_package(source):
     source = Path(source)
     if linklike(source):
@@ -166,12 +197,15 @@ def read_package(source):
     expected_canonical = {name: sha256(data) for name, data in originals.items()}
     if manifest.get("canonical_files") != expected_canonical or canonical_digest(originals) != CANONICAL_SHA256:
         raise RecoveryError("source_changed", "Original teaching files do not match the fixed 1.1.1 release.")
-    bundle = load_json(files[TIMEZONES], TIMEZONES)
+    bundle = decode_timezone_bundle(files[TIMEZONES])
     if (not isinstance(bundle, dict) or bundle.get("schema") != 1
-            or bundle.get("distribution") != "tzdata" or not bundle.get("version")
-            or not bundle.get("iana_version") or not isinstance(bundle.get("licenses"), list)
+            or bundle.get("distribution") != "tzdata" or bundle.get("version") != "2026.6"
+            or bundle.get("iana_version") != "2026f" or not isinstance(bundle.get("licenses"), list)
             or not bundle["licenses"] or not isinstance(bundle.get("zones"), dict)
-            or "UTC" not in bundle["zones"]):
+            or len(bundle["zones"]) != 598 or "UTC" not in bundle["zones"]
+            or any(not isinstance(item, dict) or not isinstance(item.get("name"), str)
+                   or not item["name"].strip() or not isinstance(item.get("text"), str)
+                   or not item["text"].strip() for item in bundle["licenses"])):
         raise RecoveryError("timezone_bundle", "The bundled IANA data metadata is incomplete.")
     zones = {}
     for name, record in bundle["zones"].items():

@@ -9,11 +9,13 @@ files. Output ZIPs are deterministic.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import re
 from pathlib import Path
 import zipfile
+import zlib
 
 
 NAME = "learn-english-systematically"
@@ -101,9 +103,25 @@ def deployment_resources() -> dict[str, bytes]:
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"Missing or unsafe deployment resource: {name}")
         result[name] = path.read_bytes()
-    timezone = json.loads(result["assets/timezone-data.json"])
+    timezone_raw = result["assets/timezone-data.json"]
+    timezone = json.loads(timezone_raw)
     if (timezone.get("schema"), timezone.get("distribution"), timezone.get("version"), timezone.get("iana_version")) != (1, "tzdata", "2026.6", "2026f"):
         raise ValueError("Unexpected pinned timezone bundle")
+    # Keep the repository's audited, readable source data unchanged. Gemini
+    # receives a smaller text resource; the runtime decodes data, never code.
+    compact = {
+        "schema": 1,
+        "encoding": "zlib+base64",
+        "uncompressed_bytes": len(timezone_raw),
+        "uncompressed_sha256": hashlib.sha256(timezone_raw).hexdigest(),
+        "data_base64": base64.b64encode(zlib.compress(timezone_raw, level=9)).decode("ascii"),
+        "distribution": timezone["distribution"],
+        "version": timezone["version"],
+        "iana_version": timezone["iana_version"],
+        "source_url": timezone["source_url"],
+        "licenses": timezone["licenses"],
+    }
+    result["assets/timezone-data.json"] = (json.dumps(compact, ensure_ascii=True, indent=2, sort_keys=True) + "\n").encode("utf-8")
     return result
 
 

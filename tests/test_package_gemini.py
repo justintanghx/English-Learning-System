@@ -1,6 +1,7 @@
 """Exercise generated Gemini packages and their source/output boundaries."""
 
 import importlib.util
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -8,6 +9,7 @@ import shutil
 import tempfile
 import unittest
 import zipfile
+import zlib
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,6 +63,14 @@ class GeminiPackageTests(unittest.TestCase):
                 self.assertIn(PACKAGER.DEPLOYMENT_RELEASE.encode(), package["SKILL.md"])
                 self.assertIn("runtime-recovery.md", package["SKILL.md"].decode())
             self.assertNotIn("assets/timezone-data.json", chat)
+            compressed = json.loads(full["assets/timezone-data.json"])
+            timezone_raw = zlib.decompress(base64.b64decode(compressed["data_base64"], validate=True))
+            self.assertEqual(timezone_raw, (ROOT / "tools/gemini_assets/timezone-data.json").read_bytes())
+            self.assertEqual(compressed["encoding"], "zlib+base64")
+            self.assertEqual(compressed["uncompressed_bytes"], len(timezone_raw))
+            self.assertEqual(compressed["uncompressed_sha256"], hashlib.sha256(timezone_raw).hexdigest())
+            self.assertEqual(compressed["licenses"], json.loads(timezone_raw)["licenses"])
+            self.assertLess(len(full["assets/timezone-data.json"]), len(timezone_raw))
             self.assertIn("gemini_runtime.py run", full["SKILL.md"].decode())
             self.assertTrue(all(PACKAGER.DEPLOYMENT_RELEASE in Path(item["path"]).name for item in first))
         self.assertEqual(files_at(SOURCE), source_before)

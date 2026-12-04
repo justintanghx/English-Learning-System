@@ -33,11 +33,13 @@ Codex、Antigravity 和 Gemini CLI 在同一个项目目录可共用同一份安
 
 ## Gemini 网页端：Chat 与 Task
 
-Gemini 网页端与 Gemini CLI 是两种部署环境。此前网页端实测发现，普通 Chat 无法加载包含执行脚本的技能；因此用同一份正式教学源生成两种宿主适配包。当前部署版为 **2026.12.04.1**，教学技能仍为 **1.1.1**，不修改目标、测评、评分或复习规则。入口与 ZIP 文件名分别标识教学版和部署版。
+Gemini 网页端与 Gemini CLI 是两种部署环境。此前网页端实测发现，普通 Chat 无法加载包含执行脚本的技能；因此用同一份正式教学源生成两种宿主适配包。本节说明部署候选 **2026.12.04.1**，教学技能仍为 **1.1.1**，不修改目标、测评、评分或复习规则。入口与 ZIP 文件名分别标识教学版和部署版。
+
+本候选的 85 项本地回归已经通过；Windows / Linux CI 尚未启动。Gemini Chat 与 Full 均已安装为部署版 `2026.12.04.1`。Full 已在无附件新 Task 中实际读取 23 个资源，完成启动、虚构学员建档/校验/指标计算，以及第二个空工作目录恢复；普通 Chat 的资料读取复测未通过。当前推荐在 Task 选择 `learn-english-systematically-full`，安装状态、程序运行和真实档案保存分别核对。[候选状态与指纹](releases/2026.12.04.1.md)
 
 | 使用场景 | 技能名称 | 包的内容与边界 |
 | --- | --- | --- |
-| 日常对话教学、分块测评、反馈和复习 | `learn-english-systematically` | Chat 教学资料包，共 11 个 Markdown / JSON 文件；包含六份教学手册、测评蓝图、题型锚样、原始入口和环境恢复说明，不附带执行脚本。 |
+| 日常对话教学、分块测评、反馈和复习 | `learn-english-systematically` | Chat 教学资料包，共 11 个 Markdown / JSON 文件；包含六份教学手册、测评蓝图、题型锚样、原始入口和环境恢复说明，不附带执行脚本。当前已安装，资料读取复测未通过。 |
 | Python 档案校验与恢复、进度计算、排程、HTML 仪表板和导出 | `learn-english-systematically-full` | Task 完整包，共 23 个文件；包含原版六个 Python 文件、教学资源、原始入口备份、启动器、资源校验清单、离线时区数据和恢复说明。 |
 
 在仓库根目录运行以下命令。输出目录须与技能源目录分离，且不能已有同名安装包：
@@ -53,7 +55,7 @@ python -B tools/package_gemini.py --source skills/learn-english-systematically -
 
 打包器从原技能源中只读取明确的 18 个正式文件，再加入本版部署组件；仅忽略 `scripts/__pycache__/` 下已知脚本对应的正常 Python `.pyc` 缓存。遇到缺文件、其他额外文件、链接文件或已存在的输出包时拒绝继续，不会把学习者档案或工作区其他资料带入技能。两包均将原始 `SKILL.md` 按原字节保存在 `references/release-entry.md`，八份教学手册与测评资料保留原始字节。ZIP 使用固定成员顺序与元数据，可在同一运行环境重复生成相同字节。
 
-在 Gemini 的 Customize → Skills 中打开对应原技能，选择 Replace skill，上传相应 ZIP 并保存。保留原技能名称：日常对话选择标准名称，需执行工具时在 Task 中选择 `-full` 名称。此次要使用新的启动恢复能力，需要替换成部署版 `2026.12.04.1` 的包；不能只看两包同为教学版 1.1.1。更新后重新选择技能，核对实际入口、部署版本和资源；不要仅凭模型复述版本号判断更新成功。
+在 Gemini 的 Customize → Skills 中打开对应原技能，选择 Replace skill，上传相应 ZIP 并保存；若该入口返回通用更新错误，可使用平台提供的 Edit with Gemini 在 Task 中读取对应 ZIP 并更新原技能，再回管理页面核对保存和启用状态。保留原技能名称；当前日常学习和工具调用均优先在 Task 选择 `-full`，普通 Chat 待资料读取验收通过后再使用。此次要使用新的启动恢复能力，需要替换成部署版 `2026.12.04.1` 的包；不能只看两包同为教学版 1.1.1。更新后重新选择技能，核对实际入口、部署版本和资源；不要仅凭模型复述版本号判断更新成功。
 
 ### Task 启动检查与工作环境恢复
 
@@ -79,7 +81,9 @@ python3 scripts/gemini_runtime.py run --source . --workspace "../English-Task-Ru
 
 新的 Task 对话不应直接当作环境被清空的证明；先检查实际资源和运行结果。工作副本缺失时可从仍可读取且通过校验的 Full 包恢复。完整性清单用于发现缺失、意外改动和版本不匹配，可信来源仍须为已安装技能或授权正式发布；清单不是数字签名。
 
-默认先检查宿主时区数据，缺少时改用随包的离线数据，不通过 pip 联网安装。随包数据来自 `tzdata 2026.6 / IANA 2026f`，含 598 个区域和完整上游许可；维护来源与生成工具见[时区打包器](../tools/bundle_timezones.py)。需要明确验收离线恢复时，在 `prepare` 或 `run` 加上 `--timezone-source bundled`，并核对回执中的实际来源。宿主仍须提供 Python 3.10+（建议已验证的 3.12）、可读取的技能资源和可写工作目录；启动器不会安装 Python，也不保证平台删除资源或失去执行权限后仍能运行。恢复源缺失或校验失败时，报告原因，重新取得已验证包后再继续。
+默认先检查宿主时区数据，缺少时改用随包的离线数据，不通过 pip 联网安装。随包数据来自 `tzdata 2026.6 / IANA 2026f`，含 598 个区域和完整上游许可；维护来源与生成工具见[时区打包器](../tools/bundle_timezones.py)。Full 包中的 `assets/timezone-data.json` 使用 zlib 压缩后以 base64 放入 JSON 容器，将这一个资源文件从原数据的 558,932 字节封装为 192,009 字节；启动器使用 Python 标准库解开，再校验原数据并准备时区。Full ZIP 为 261,311 字节，解包后共 521,543 字节，安装包大小以本版指纹为准。仓库原始时区数据、区域内容与许可保持原样，不引入新的运行依赖。
+
+需要明确验收离线恢复时，在 `prepare` 或 `run` 加上 `--timezone-source bundled`，并核对回执中的实际来源。宿主仍须提供 Python 3.10+（建议已验证的 3.12）、可读取的技能资源和可写工作目录；启动器不会安装 Python，也不保证平台删除资源或失去执行权限后仍能运行。恢复源缺失或校验失败时，报告原因，重新取得已验证包后再继续。
 
 ### 从原档案接续并核验保存
 
@@ -98,9 +102,9 @@ python3 scripts/gemini_runtime.py run --source . --workspace "../English-Task-Ru
 python -B tools/gemini_runtime.py run --source "../English-Gemini-Pack/learn-english-systematically-full-1.1.1-2026.12.04.1.zip" --workspace "../English-Task-Runtime" --timezone Asia/Shanghai --tool learning_archive -- inspect --manifest "../English-Learner-Copy/manifest.json" --checkpoint "../English-Learner-Copy/checkpoint.json" --events "../English-Learner-Copy/events" --expected-learner LEARNER_ID --out "../English-Learner-Copy/resume-bundle.json"
 ```
 
-两个入口均从同一份已授权学习档案接续。Chat 包仍按原规则教学和记录实际表现；需要程序核验时交给 Task 完整包。云盘读写、音频、程序执行和持久保存分别以宿主实际能力为准。不能读写档案时使用学习者提供的检查点，并输出未同步增量；不能执行工具时明确说明，不能把对话文本当成程序运行或云端保存证明。既有学习者不重新建档、不重做已完成的初测。
+两个入口设计上共用同一份已授权学习档案。当前先用已验收的 Full Task 接续，Chat 资料读取通过后再使用 Chat 入口。云盘读写、音频、程序执行和持久保存分别以宿主实际能力为准。不能读写档案时使用学习者提供的检查点，并输出未同步增量；不能执行工具时明确说明，不能把对话文本当成程序运行或云端保存证明。既有学习者不重新建档、不重做已完成的初测。
 
-本地打包、工作副本重建和 Windows / Linux CI 分别验证其对应范围，真实 Gemini 会话中的资源读取、执行和外部档案访问仍需实测。本版具体验收见[部署恢复发布记录](releases/2026.12.04.1.md)。当次测试成功不构成平台永久保存任务环境的保证。官方入口操作见 [Gemini Skills 管理说明](https://support.google.com/gemini/answer/17094296)。
+本地打包和工作副本重建已完成相应验收，Full Task 的资源读取与程序执行也已实测；普通 Chat 的读取复测未通过，真实档案云端读写及 Windows / Linux CI 仍待完成。本版具体验收见[部署恢复发布记录](releases/2026.12.04.1.md)。当次测试成功不构成平台永久保存任务环境的保证。官方入口操作见 [Gemini Skills 管理说明](https://support.google.com/gemini/answer/17094296)。
 
 ## 维护一个独立发布版本
 
