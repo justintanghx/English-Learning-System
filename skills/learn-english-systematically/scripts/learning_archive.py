@@ -20,6 +20,7 @@ NEXT_BLOCK_LABELS = {
     "baseline_language_support_24": "语言运用初测（24题）",
     "baseline_reading_20": "阅读初测（20题）",
     "baseline_listening_20": "听力初测（20题）",
+    "baseline_speaking_writing_5": "口语与写作初测（3项口语、2项写作）",
     "baseline_speaking_3": "口语初测（3项）",
     "baseline_writing_2": "写作初测（2项）",
 }
@@ -403,7 +404,7 @@ def _diagnostic_event(state, record, forms):
     diagnostic.setdefault("source_event_ids", []).append(record["event_id"])
     state["status"] = "diagnosing"
     label = NEXT_BLOCK_LABELS.get(next_block, "已保存的下一项诊断任务")
-    state["next_actions"] = [f"继续{label}，从已保存的作答断点接续；先确认是否还有尚未保存的回答。"]
+    state["next_actions"] = [f"继续{label}，核对已保存作答后，从下一项未答项目直接接续；仅在发现可能遗漏的回答时向学习者确认。"]
 
 
 def _delta_event(state, record):

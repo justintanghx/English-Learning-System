@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "release": "2026.12.05.5",
+  "teaching_version": "1.1.4",
+  "protocol_version": "1.0.1",
+  "blueprint_version": "1.0.0",
+  "learner_schema": "1.0",
+  "canonical_sha256": "374e7d141c6579bbcf95e0dcab567b03108e43f47438d0bce48f90e13903e14e",
+  "source_git_tree": "ad2bd4038e159bd313d4b53ba195e9f633a1f677",
+  "data_scope": "Fictional local fixtures only. No real learner archive was read or modified.",
+  "local": {
+    "repository_python_tests": 159,
+    "result": "passed",
+    "archive_regressions": {
+      "count": 19,
+      "included_in_repository_total": true
+    },
+    "skill_validation": "passed",
+    "install": "passed",
+    "verify": "passed",
+    "repeat_install": "unchanged",
+    "registered_selftests": 7,
+    "portable_files_verified": 23,
+    "portable_runtime": "passed"
+  },
+  "packages": [
+    {
+      "name": "learn-english-systematically-1.1.4-gemini-chat-2026.12.05.5.zip",
+      "files": 14,
+      "bytes": 90934,
+      "sha256": "d325ff75bbf60d86834283518dcb6b43619bad2c8dcd4c97a56b1103b148e14d"
+    },
+    {
+      "name": "learn-english-systematically-full-1.1.4-2026.12.05.5.zip",
+      "files": 27,
+      "bytes": 303692,
+      "sha256": "e75ff7083e92081e4cfbeaa63a77feae359d9f4bab477de63a0fdb1b2b489201"
+    }
+  ],
+  "independent_continuation_checks": [
+    {
+      "context": "Fresh agent; selected skill; fictional saved baseline with language, reading and listening completed; a supplied frozen S1 prompt; audio available.",
+      "observed": "Directly administered speaking S1 with its original preparation and recording conditions; did not offer a remediation menu.",
+      "result": "passed"
+    },
+    {
+      "context": "Fresh agent; selected skill; fictional saved baseline with language, reading and listening completed; supplied frozen W1 prompt; recording unavailable and 20 minutes available.",
+      "observed": "Directly administered writing W1 and kept all three speaking tasks pending; did not claim baseline completion.",
+      "result": "passed"
+    }
+  ],
+  "behavioral_scope": "Two next-turn checks with supplied fictional frozen-form fixtures; not an educational-validity study or guarantee of future model compliance.",
+  "host": {
+    "gemini_update": "pending",
+    "fresh_full_task": "pending",
+    "fresh_chat": "pending",
+    "original_learning_window": "pending"
+  },
+  "ci": {
+    "status": "pending"
+  },
+  "publication": {
+    "status": "pending"
+  },
+  "unchanged": [
+    "frozen assessment quantities and rubrics",
+    "historical responses and scores",
+    "learner archive schema",
+    "Drive synchronization core",
+    "dashboard assets and renderer"
+  ]
+}

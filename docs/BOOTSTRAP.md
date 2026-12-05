@@ -1,8 +1,8 @@
 # 安装、验收、发布和回滚
 
-**本页对应部署 `2026.12.05.4` 与教学技能 `1.1.3`。** 当前包由 21 个正式源文件生成：Full 27 文件（完整性清单列出 26 个资源，清单自身另计）、Chat 14 文件。正式发布状态、固定提交、包指纹与实际验收范围见[本轮记录](releases/2026.12.05.4.md)；面向新使用者的入口见[分享与跨 AI 使用](USE_WITH_AI.md)。
+**本页对应部署 `2026.12.05.5` 与教学技能 `1.1.4`。** 当前包由 21 个正式源文件生成：Full 27 文件（完整性清单列出 26 个资源，清单自身另计）、Chat 14 文件。本版明确教师默认推进剩余初测的责任，保留 1.1.3 的独立测评质量审查与报告功能。正式发布状态、固定提交、包指纹与实际验收范围见[本轮记录](releases/2026.12.05.5.md)；面向新使用者的入口见[分享与跨 AI 使用](USE_WITH_AI.md)。
 
-**本轮已通过 216 项本地测试、Gemini 原技能更新及无附件新会话验收。** Full 完成原字节核验、runtime、质量工具、报告和错误绑定拒绝检查；Chat 实际读取六份指定资料。CI 与正式发布状态集中登记在[本轮记录](releases/2026.12.05.4.md)。固定发行入口为 [v2026.12.05.4](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.05.4)，使用前核对该 Release 的实际发布状态与对应提交。
+**216 项本地测试、Gemini 原技能更新及无附件新会话验收属于部署 2026.12.05.4 的历史结果。** 当时 Full 完成原字节核验、runtime、质量工具、报告和错误绑定拒绝检查，Chat 实际读取六份指定资料，详见[2026.12.05.4 记录](releases/2026.12.05.4.md)。这些结果不表示新版已经通过验收；本版测试、宿主、CI 与正式发布状态集中登记在[2026.12.05.5 记录](releases/2026.12.05.5.md)。固定发行入口为 [v2026.12.05.5](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.05.5)，使用前核对该 Release 的实际发布状态与对应提交。
 
 本仓库可单独克隆，也可从选定的固定正式 Release 下载 ZIP 后解压。仓库仍为私有时，先取得只读授权。下列仓库命令在仓库根目录运行。Git 用于获取版本，安装器只读当前检出内容，支持 Windows、macOS 和 Linux 的 Python 3。建议使用 Python 3.12；Windows 可用 `py -3.12`，macOS 和 Linux 可用 `python3` 代替下文的 `python`。
 
@@ -37,12 +37,18 @@ Codex、Antigravity 和 Gemini CLI 在同一个项目目录可共用同一份安
 
 ## Gemini 网页端：Chat 与 Task
 
-Gemini 网页端与 Gemini CLI 分别部署。网页端使用同一份教学源生成两个适配包：Chat 提供教学资料，Full 在 Task 中提供完整程序工具。教学版本 **1.1.3** 与部署版本 **2026.12.05.4** 同时写入入口及 ZIP 文件名，新增测评质量审查，不更改原目标、评分或复习规则。
+Gemini 网页端与 Gemini CLI 分别部署。网页端使用同一份教学源生成两个适配包：Chat 提供教学资料，Full 在 Task 中提供完整程序工具。教学版本 **1.1.4** 与部署版本 **2026.12.05.5** 同时写入入口及 ZIP 文件名。本版调整教师接续初测的默认行为，保留 1.1.3 的测评质量审查，不更改原目标、评分、复习规则或档案格式。
 
 | 使用场景 | 技能名称 | 包的内容与边界 |
 | --- | --- | --- |
 | 日常对话教学、分块测评、反馈、复习及质量审查资料阅读 | `learn-english-systematically` | Chat 共 14 个 Markdown / JSON 文件，包含教学手册、测评蓝图、题型锚样、质量审查手册和虚构示例、原始入口、同步与环境恢复说明；不附带执行脚本。 |
 | 档案校验与恢复、进度计算、排程、质量检查、HTML 报告和导出 | `learn-english-systematically-full` | Full 共 27 文件，包含 21 个正式源文件及部署适配资源；完整性清单逐项记录另外 26 个文件。使用 Python 的功能须在 Task 实际执行。 |
+
+### 教师如何默认推进初测
+
+恢复档案并核对已答小块后，教师按既定蓝图和断点组织剩余初测。每个小块完成时，简要说明当前完成情况，接着给出下一可行小块的说明或题目，并等待学习者作答；不把决定下一项常规初测的责任反复交给学习者。学习者要求暂停、明确提出其他安排，或出现真实技术阻塞时，再调整推进方式。
+
+缺少可用音频时，说明听力或口语证据尚缺哪些条件，并先推进当前能够有效完成的其他诊断。文字材料不能充当真实听力，未测项目不能记为零分或已完成，也不因一个模态受阻而重做已完成小块。正式目标确认、原测评条件和评分规则继续沿用既有协议。
 
 ### 生成当前包并替换原技能
 
@@ -54,16 +60,16 @@ python -B tools/package_gemini.py --source skills/learn-english-systematically -
 
 生成以下两个包：
 
-- `learn-english-systematically-1.1.3-gemini-chat-2026.12.05.4.zip`
-- `learn-english-systematically-full-1.1.3-2026.12.05.4.zip`
+- `learn-english-systematically-1.1.4-gemini-chat-2026.12.05.5.zip`
+- `learn-english-systematically-full-1.1.4-2026.12.05.5.zip`
 
 打包器只读取明确列出的 **21 个正式文件**，再加入本版部署组件；仅忽略 `scripts/__pycache__/` 下已知脚本对应的正常 Python `.pyc` 缓存。缺文件、其他额外文件、链接文件或已存在的输出包都会使打包停止，不把学习者档案或工作区资料带入技能。两包都把正式 `SKILL.md` 原始字节保存在 `references/release-entry.md`，教学参考资料与素材保留源字节。ZIP 使用固定成员顺序与元数据，可在同一运行环境重复生成相同字节。
 
-在 Gemini 的 Customize → Skills 中打开对应原技能，选择 Replace skill，上传相应 ZIP 并保存；若此入口返回通用更新错误，可使用平台提供的 Edit with Gemini 在 Task 中读取对应 ZIP 并更新原技能，再回管理页面核对保存和启用状态。保留原技能名称，完整工具在 Task 选择 `-full`。GitHub 发布不会替账号内技能更新，旧包也不会自动增加质量检查工具。
+在 Gemini 的 Customize → Skills 中打开对应原技能，选择 Replace skill，上传相应 ZIP 并保存；若此入口返回通用更新错误，可使用平台提供的 Edit with Gemini 在 Task 中读取对应 ZIP 并更新原技能，再回管理页面核对保存和启用状态。保留原技能名称，完整工具在 Task 选择 `-full`。GitHub 发布不会替账号内技能更新，旧包也不会自动获得本版教师推进规则。
 
-替换后分别在无附件的新 Task 和新普通 Chat 中核对入口版本与实际资源。Full 核对 27 文件、26 个清单资源和 21 个教学源，再实际执行允许的工具；Chat 实际读取当前需要的指定资料，说明不能执行 Python。仅复述版本号、管理页显示文件数量或旧窗口仍能对话，均不足以证明新版完整可用。具体结果登记在[本轮验收](releases/2026.12.05.4.md)，账号实测不自动转移到其他使用者。
+替换后分别在无附件的新 Task 和新普通 Chat 中核对入口版本与实际资源。Full 核对 27 文件、26 个清单资源和 21 个教学源，再实际执行允许的工具；Chat 实际读取当前需要的指定资料，说明不能执行 Python。还须用虚构材料检查小块结束后的默认接续、主动暂停和缺少音频时的安排。仅复述版本号、管理页显示文件数量或旧窗口仍能对话，均不足以证明新版完整可用。实际结果登记在[2026.12.05.5 验收记录](releases/2026.12.05.5.md)，以该记录为准；账号实测不自动转移到其他使用者。
 
-本轮维护账号已通过 `Edit with Gemini` 更新原有 Full 和 Chat，管理页核对了保存、启用、版本与文件数。随后无附件 Full Task 从已安装资源核对全部 26 项资源及 21 项教学源，实际运行质量审查与报告；无附件 Chat 读取了六份指定资料并正确说明接续和保存边界。匿名记录见 [`QUALITY_HOST_2026-12-05.json`](validation/QUALITY_HOST_2026-12-05.json)。这些检查未访问私人学习档案，不替代每次学习结束后的保存核验。
+历史部署 **2026.12.05.4 / 教学 1.1.3** 在维护账号通过 `Edit with Gemini` 更新原有 Full 和 Chat，管理页核对了保存、启用、版本与文件数。其无附件 Full Task 核对全部 26 项资源及 21 项教学源并运行质量审查与报告，无附件 Chat 读取了六份指定资料。匿名记录见 [`QUALITY_HOST_2026-12-05.json`](validation/QUALITY_HOST_2026-12-05.json)。这些检查未访问私人学习档案，不证明 1.1.4 的新接续行为已经通过宿主验收，也不替代每次学习结束后的保存核验。
 
 ### Task 启动检查与工作环境恢复
 
@@ -72,8 +78,8 @@ Full 入口在执行工具前使用 `scripts/gemini_runtime.py`。`prepare` 核�
 工作目录须与源分离，使用空目录或该启动器已标识为自有的目录。个人档案、质量审查和报告输出放在独立授权的位置，不放进源包或运行目录。以下路径与前述打包输出对应；检查点须为已取得的原始文件副本，时区使用档案中的实际值：
 
 ```text
-python -B tools/gemini_runtime.py prepare --source "../English-Gemini-Pack/learn-english-systematically-full-1.1.3-2026.12.05.4.zip" --workspace "../English-Task-Runtime" --timezone Asia/Shanghai
-python -B tools/gemini_runtime.py run --source "../English-Gemini-Pack/learn-english-systematically-full-1.1.3-2026.12.05.4.zip" --workspace "../English-Task-Runtime" --timezone Asia/Shanghai --tool learning_engine -- validate "../English-Learner-Copy/checkpoint.json"
+python -B tools/gemini_runtime.py prepare --source "../English-Gemini-Pack/learn-english-systematically-full-1.1.4-2026.12.05.5.zip" --workspace "../English-Task-Runtime" --timezone Asia/Shanghai
+python -B tools/gemini_runtime.py run --source "../English-Gemini-Pack/learn-english-systematically-full-1.1.4-2026.12.05.5.zip" --workspace "../English-Task-Runtime" --timezone Asia/Shanghai --tool learning_engine -- validate "../English-Learner-Copy/checkpoint.json"
 ```
 
 在 Gemini Task 中，若当前目录为完整的 Full 包目录，可从包内运行：
@@ -100,11 +106,11 @@ python3 scripts/gemini_runtime.py run --source . --workspace "../English-Task-Ru
 1. 读取授权学习空间的最新 `manifest.json`、它指向的原始检查点、全部未合并事件及本次需要的证据。核对学习者、协议、修订与原文件哈希；如 `START_HERE.md` 或 manifest 的 `quality_reviews` 指向独立质量索引，同时读取适用记录，核对原卷及其绑定的历史检查点。
 2. 通过 `run --tool learning_archive -- inspect ...` 核对原件，按协议处理可恢复增量；需要 `restore` 时输出新的检查点。未支持或有冲突的事件保留待核对。已有学习者不重新建档、不重做已完成初测。
 3. 核对原目标、已答小块、下一步、已确认的审查结论与本次未同步增量后继续。程序生成的候选文件仍为 `pending_sync`，不因临时任务目录里有文件就报告云端已保存。
-4. 保存前读取唯一同步配置。`publisher_mode=apps_script` 且 `enabled=true` 时，宿主只提交不可变增量及请求，由既有私有脚本发布原 manifest，不绕过队列直写。上一轮完整虚构链路验收与唯一的 15 分钟触发器记录见[2026.12.05.3](releases/2026.12.05.3.md)；本轮不改桥接核心或重做该验收。其他配置按[交接协议](../skills/learn-english-systematically/references/cloud-handoff.md)核对实际能力。
+4. 保存前读取该学习者的唯一同步配置。`publisher_mode=apps_script` 且 `enabled=true` 时，宿主只提交不可变增量及请求，由已配置的私有脚本发布原 manifest，不绕过队列直写。维护账号的完整虚构链路验收与当时唯一的 15 分钟触发器记录见[2026.12.05.3](releases/2026.12.05.3.md)；本版不改桥接核心，历史结果不作为本版新的同步验收。其他学习者须自行授权并核验自己的配置，按[交接协议](../skills/learn-english-systematically/references/cloud-handoff.md)确认实际能力。
 5. 上传原字节已经读回、但匹配成功回执尚未出现时，说明“记录已上传，等待归档”。成功回执、原 manifest 和当前检查点都匹配后，才报告本次归档完成。队列是异步处理，15 分钟周期不保证精确执行或实时刷新。
 6. 主指针读回后使用独立核验回执；渲染时以 `--verification-receipt` 核对检查点原始字节，独立展示最近保存核验。质量摘要使用下节的独立参数，不能替代云端保存回执。报告与资料镜像另行生成和核对派生视图修订。
 
-运行恢复程序不连接云盘，也不自动同步学习档案。缺少连接器或权限时，交付待同步记录并说明实际保存位置。仅留在临时任务磁盘、未外存或交付的作答，不能从技能源码重建。[官方 Drive MCP](../tools/drive-mcp-adapter/README.md)仍为可选未连接路径，不是既有队列的依赖；本轮不反复尝试该接入，也没有新增收费服务。
+运行恢复程序不连接云盘，也不自动同步学习档案。缺少连接器或权限时，交付待同步记录并说明实际保存位置。仅留在临时任务磁盘、未外存或交付的作答，不能从技能源码重建。[官方 Drive MCP](../tools/drive-mcp-adapter/README.md)是可选路径，不是私有队列的依赖；维护账号的历史验收没有接通它，本版也不新增该接入或收费服务。公开教学包不携带维护者的云盘权限、同步配置或触发器；其他学习者须核验自己的连接与额度。
 
 ### 独立检查测评质量并生成摘要
 
@@ -158,7 +164,7 @@ GitHub 对旧仓库网页及 Git 地址提供重定向；建议将已有本地�
 git remote set-url origin https://github.com/justintanghx/English-Learning-System.git
 ```
 
-这条命令只更新所处克隆的远程地址；已有克隆的本地目录可以继续叫 `Personal-Skills` 或 `English-Learning-Hub`，安装器按自身所在路径读取资源。其他电脑、AI 平台内已导入的技能和个人学习档案仍独立存在。本仓不会远程替它们更新。Google Drive 学习目录、manifest 中的路径和学习断点无需因仓库更名而迁移。历史更名本身无需重装 Gemini 技能；更新到本页的 1.1.3 / 2026.12.05.4 则须替换对应新包并重新验收。
+这条命令只更新所处克隆的远程地址；已有克隆的本地目录可以继续叫 `Personal-Skills` 或 `English-Learning-Hub`，安装器按自身所在路径读取资源。其他电脑、AI 平台内已导入的技能和个人学习档案仍独立存在。本仓不会远程替它们更新。Google Drive 学习目录、manifest 中的路径和学习断点无需因仓库更名而迁移。历史更名本身无需重装 Gemini 技能；更新到本页的 1.1.4 / 2026.12.05.5 则须替换对应新包并重新验收。
 
 不要另建占用 `Personal-Skills` 或 `English-Learning-Hub` 旧名称的仓库，以免对应旧地址重定向失效。GitHub Pages 与以仓库名引用的 Actions 有另外的更名限制，见 [GitHub 官方说明](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository)。
 
@@ -168,11 +174,11 @@ git remote set-url origin https://github.com/justintanghx/English-Learning-Syste
 
 学习档案按学习者的独立 learner ID 和授权位置读取。开始前恢复 manifest、其指向的不可变检查点、未合并学习事件及当前测试断点；若私人入口或 manifest 指向独立质量索引，同时恢复适用于本次任务的审查记录。只读取仪表板、便利镜像或对话摘要不足以确认最新学习进度。
 
-教学技能 1.1.3 保持主档 1.0、协议 1.0.1 和蓝图 1.0.0。原始作答、已封存目标、试卷、历史评分与复习历史继续沿用，不因升级重做初测。`learning_archive.py` 核验本地档案与事件，支持既有协议内的无冲突追加增量；质量工具另外核对原卷、记录与审查证据，两者不承担未知格式的自动迁移。
+教学技能 1.1.4 保持主档 1.0、协议 1.0.1 和蓝图 1.0.0，并保留 1.1.3 的质量审查功能。原始作答、已封存目标、试卷、历史评分与复习历史继续沿用，不因升级重做初测；新增的默认推进规则从当前未完成断点生效。`learning_archive.py` 核验本地档案与事件，支持既有协议内的无冲突追加增量；质量工具另外核对原卷、记录与审查证据，两者不承担未知格式的自动迁移。
 
 新建专项目标通过 `required_assessment_domains` 显式冻结必测范围；旧目标缺该字段时仍按旧五域规则执行，不会因升级自动免测。质量审查发现的问题独立记录，已确认的漏判或歧义应影响后续解释和有针对性的练习，不能覆盖封存记录，也不能在下一窗口被忽略。历史审查绑定其原检查点，生成新修订报告时须重新核对适用性，不能直接挪用旧绑定。
 
-升级前后核对目标版本、原作答、评分、复习历史和下一步。安装成功、质量检查通过、云端归档成功分别报告，具体边界见[本轮记录](releases/2026.12.05.4.md)；[1.1.1 历史记录](VALIDATION_1.1.1.md)及[上一轮同步验收](releases/2026.12.05.3.md)继续保留。
+升级前后核对目标版本、原作答、评分、复习历史和下一步。安装成功、质量检查通过、云端归档成功分别报告，具体边界见[本轮记录](releases/2026.12.05.5.md)；[1.1.1 历史记录](VALIDATION_1.1.1.md)、[2026.12.05.4 质量与运行验收](releases/2026.12.05.4.md)及[2026.12.05.3 同步验收](releases/2026.12.05.3.md)继续保留。
 
 ## 权限
 

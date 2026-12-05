@@ -95,6 +95,43 @@ class ArchiveTests(unittest.TestCase):
         self.assertNotIn("总体目标待设定", page)
         self.assertNotIn("fictional answer", page)
 
+    def test_completed_listening_resumes_combined_block_without_rescoring(self):
+        self.intent["next_block"] = "baseline_listening_20"
+        self.block.update(id="fictional-listening", domain="listening",
+                          score={"correct": 13, "total": 20, "ratio": 0.65},
+                          next_block="baseline_speaking_writing_5",
+                          responses=[{"item_id": f"listening-{i + 1}", "response": f"fictional response {i + 1}",
+                                      "score": int(i < 13), "max_score": 1, "valid": True}
+                                     for i in range(20)])
+        write_json(self.events / "intent.json", self.intent)
+        write_json(self.events / "block.json", self.block)
+        form, _ = archive.read_object(self.root / "form.json")
+        form["domain"] = "listening"
+        form_hash = write_json(self.root / "form.json", form)
+        write_json(self.index_path, {"fictional-form": {"path": "form.json", "sha256": form_hash,
+                                                       "file_id": "fictional-form-file"}})
+        original = {p: p.read_bytes() for p in self.root.rglob("*.json")}
+
+        state, report = self.restore()
+
+        self.assertEqual(state["status"], "diagnosing")
+        self.assertEqual(state["diagnostic"]["next_block"], "baseline_speaking_writing_5")
+        saved_block = state["diagnostic"]["blocks"][0]
+        self.assertEqual(saved_block["responses"], self.block["responses"])
+        self.assertEqual(saved_block["score"], self.block["score"])
+        self.assertEqual(state["event_history"][1]["event"], self.block)
+        self.assertIn("口语与写作初测（3项口语、2项写作）", state["next_actions"][0])
+        self.assertIn("下一项未答项目直接接续", state["next_actions"][0])
+        self.assertNotIn("已保存的下一项诊断任务", state["next_actions"][0])
+        self.assertEqual(state["goal_versions"], [])
+        self.assertIsNone(state["active_goal_id"])
+        self.assertEqual(state["assessments"], [])
+        self.assertEqual((state["schema_version"], state["protocol_version"]), ("1.0", "1.0.1"))
+        self.assertEqual(state["sync"]["status"], "pending_sync")
+        self.assertFalse(report["cloud_write_performed"])
+        self.assertFalse(engine.validate(state))
+        self.assertEqual(original, {p: p.read_bytes() for p in original})
+
     def test_missing_legacy_hash_is_explicit_and_never_fabricated(self):
         with self.assertRaisesRegex(ValueError, "explicit option"):
             archive.restore_archive(self.inspect(), forms=archive.checked_index(self.index_path, "form_id"))
