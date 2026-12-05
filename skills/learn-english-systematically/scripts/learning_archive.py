@@ -10,7 +10,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from learning_engine import canonical, digest, instant, now, validate, write_new_output
+from learning_engine import canonical, digest, instant, now, number, validate, write_new_output
 
 
 APPEND_FIELDS = ("goal_versions", "observations", "assessments", "sessions", "learning_items")
@@ -83,6 +83,149 @@ def checked_index(index_path, identity_key):
     return result
 
 
+def _response_index(event):
+    responses = event.get("responses")
+    if not isinstance(responses, list) or not responses:
+        raise ValueError("nonempty original responses are required")
+    result = {}
+    for response in responses:
+        if not isinstance(response, dict):
+            raise ValueError("responses must be objects")
+        identity = response.get("item_id")
+        if not isinstance(identity, str) or not identity.strip() or identity in result:
+            raise ValueError("response item IDs must be nonempty and unique")
+        maximum = response.get("max_score")
+        if not number(maximum, 0) or maximum == 0 or not number(response.get("score"), 0, maximum):
+            raise ValueError("responses must retain valid recorded scores")
+        result[identity] = response
+    return result
+
+
+def _check_partial_completion(partial, completed, state, checkpoint_hash, completed_id):
+    """Verify preservation, not answer correctness or a new assessment result."""
+    if partial.get("kind") != "baseline_block_partial" or completed.get("kind") != "baseline_block_completed":
+        raise ValueError("only an explicit partial-to-completed diagnostic pair is supported")
+    for field in ("learner_id", "protocol_version", "reserved_goal_id", "form_id", "domain"):
+        value = partial.get(field)
+        if not isinstance(value, str) or not value.strip() or value != completed.get(field):
+            raise ValueError(f"partial/completed {field} differs or is missing")
+    if partial["learner_id"] != state["learner_id"] or partial["protocol_version"] != state["protocol_version"]:
+        raise ValueError("partial/completed identity or protocol differs from the checkpoint")
+    conditions = partial.get("conditions")
+    if not isinstance(conditions, dict) or not conditions or canonical(conditions) != canonical(completed.get("conditions")):
+        raise ValueError("partial/completed conditions differ or are missing")
+    for field in ("goal_id", "form_sha256"):
+        if field in partial and (not isinstance(partial[field], str) or not partial[field] or
+                                 partial[field] != completed.get(field)):
+            raise ValueError(f"partial/completed {field} differs")
+    if "goal_id" in completed and completed["goal_id"] != partial.get("goal_id"):
+        raise ValueError("partial/completed goal_id differs")
+    if (type(partial.get("base_revision")) is not int or type(completed.get("base_revision")) is not int or
+            not 0 <= partial["base_revision"] <= completed["base_revision"]):
+        raise ValueError("partial/completed base revisions are inconsistent")
+    if instant(partial.get("occurred_at")) > instant(completed.get("occurred_at")):
+        raise ValueError("completion predates the partial event")
+    if completed_id in state["event_ids"]:
+        blocks = state.get("diagnostic", {}).get("blocks", [])
+        matching = [b for b in blocks if isinstance(b, dict) and b.get("event_id") == completed_id]
+        expected = {"event_id": completed_id, **completed}
+        if (len(matching) != 1 or
+                canonical({k: v for k, v in matching[0].items() if k != "verified_form_source"}) != canonical(expected)):
+            raise ValueError("applied completion does not match its checkpoint diagnostic block")
+    elif (completed["base_revision"] != state["revision"] or
+          completed.get("base_checkpoint_sha256") != checkpoint_hash):
+        raise ValueError("pending completion is not based on this exact checkpoint")
+    earlier, final = _response_index(partial), _response_index(completed)
+    if len(earlier) >= len(final) or any(
+            identity not in final or canonical(response) != canonical(final[identity])
+            for identity, response in earlier.items()):
+        raise ValueError("completion does not preserve every partial response field exactly")
+    score, partial_score = completed.get("score"), partial.get("partial_score")
+    if not isinstance(score, dict) or not isinstance(partial_score, dict):
+        raise ValueError("partial and completed recorded score summaries are required")
+    expected_scores = ((score.get("correct"), sum(r["score"] for r in final.values())),
+                       (score.get("total"), sum(r["max_score"] for r in final.values())),
+                       (partial_score.get("correct"), sum(r["score"] for r in earlier.values())))
+    if any(not number(value, 0) or abs(value - expected) > 1e-9 for value, expected in expected_scores):
+        raise ValueError("recorded score summaries disagree with preserved responses")
+    if "ratio" in score and (not number(score["ratio"], 0, 1) or
+                             abs(score["ratio"] - score["correct"] / score["total"]) > 1e-4):
+        raise ValueError("completed score ratio disagrees with its recorded totals")
+    if (type(partial_score.get("answered")) is not int or partial_score["answered"] != len(earlier) or
+            type(partial_score.get("total_in_form")) is not int or partial_score["total_in_form"] != len(final)):
+        raise ValueError("partial response counts disagree with the completion")
+    if "next_items" in partial:
+        remaining = partial["next_items"]
+        if (not isinstance(remaining, list) or any(not isinstance(i, str) for i in remaining) or
+                len(remaining) != len(set(remaining)) or set(remaining) != set(final) - set(earlier)):
+            raise ValueError("partial resume cursor differs from the completed remainder")
+
+
+def _superseded_partials(state, seen, history_by_id, checkpoint_hash):
+    """Keep verified supersessions separate from applied events, with their sources."""
+    preserved = {}
+    restores = state.get("restoration_history", [])
+    if not isinstance(restores, list) or any(not isinstance(r, dict) for r in restores):
+        raise ValueError("restoration_history must be an object array")
+    for restoration in restores:
+        records = restoration.get("superseded_events", [])
+        if not isinstance(records, list):
+            raise ValueError("Stored superseded_events must be an object array")
+        for record in records:
+            if (not isinstance(record, dict) or not isinstance(record.get("event"), dict) or
+                    record.get("content_sha256") != digest(record["event"]) or
+                    record.get("event_id") != event_id(record["event"]) or
+                    not isinstance(record.get("source"), dict)):
+                raise ValueError("Stored superseded event identity, content hash or source is invalid")
+            identity = record["event_id"]
+            if identity in preserved and canonical(preserved[identity]) != canonical(record):
+                raise ValueError("Conflicting stored supersessions; preserve all sources")
+            preserved[identity] = record
+    known = dict(preserved)
+    for records in (history_by_id, seen):
+        for identity, record in records.items():
+            if identity in known and known[identity]["content_sha256"] != record["content_sha256"]:
+                raise ValueError(f"Superseded event content changed: {identity}")
+            known[identity] = record
+    claims, blockers = {}, []
+    for identity, record in known.items():
+        event = record["event"]
+        if "supersedes_partial_event_id" not in event:
+            continue
+        target = event["supersedes_partial_event_id"]
+        if not isinstance(target, str) or not target.strip() or target == identity:
+            blockers.append(f"{identity}: invalid explicit partial supersession reference")
+        else:
+            claims.setdefault(target, []).append(record)
+    superseded = []
+    for target, claimants in claims.items():
+        if len(claimants) != 1:
+            blockers.append(f"{target}: multiple completion events claim the same partial; reconcile all sources")
+            continue
+        completion = claimants[0]
+        try:
+            if target not in known:
+                raise ValueError("the original partial event source is unavailable")
+            if target in state["event_ids"]:
+                raise ValueError("the partial was already applied; reconcile it without rewriting history")
+            if not isinstance(known[target].get("source"), dict) or not isinstance(completion.get("source"), dict):
+                raise ValueError("both original event sources are required")
+            _check_partial_completion(known[target]["event"], completion["event"], state,
+                                      checkpoint_hash, completion["event_id"])
+            old = preserved.get(target)
+            if old and (old.get("superseded_by_event_id") != completion["event_id"] or
+                        old.get("superseded_by_content_sha256") != completion["content_sha256"]):
+                raise ValueError("the preserved supersession claim conflicts with this completion")
+        except (ValueError, TypeError, KeyError) as error:
+            blockers.append(f"{target}: invalid partial supersession: {error}")
+            continue
+        superseded.append({**copy.deepcopy(known[target]),
+                           "superseded_by_event_id": completion["event_id"],
+                           "superseded_by_content_sha256": completion["content_sha256"],
+                           "superseding_source": copy.deepcopy(completion["source"])})
+    return superseded, blockers
+
+
 def inspect_archive(manifest_path, checkpoint_path, events_dir, expected_learner,
                     *, event_index=None):
     manifest, manifest_raw = read_object(manifest_path)
@@ -148,8 +291,10 @@ def inspect_archive(manifest_path, checkpoint_path, events_dir, expected_learner
     if last is not None and last not in state["event_ids"]:
         raise ValueError("Manifest last_event_id is not in the checkpoint")
     missing = [identity for identity in state["event_ids"] if identity not in seen and identity not in history_by_id]
-    pending = [record for identity, record in seen.items() if identity not in state["event_ids"]]
-    blockers = []
+    superseded, blockers = _superseded_partials(state, seen, history_by_id, checkpoint_hash)
+    superseded_ids = {record["event_id"] for record in superseded}
+    pending = [record for identity, record in seen.items()
+               if identity not in state["event_ids"] and identity not in superseded_ids]
     for record in pending:
         e, identity = record["event"], record["event_id"]
         if e.get("protocol_version") != state["protocol_version"]:
@@ -173,7 +318,8 @@ def inspect_archive(manifest_path, checkpoint_path, events_dir, expected_learner
     return {"archive_format": "1.0", "verified_at": now(), "learner_id": expected_learner,
             "revision": state["revision"], "manifest_sha256": raw_hash(manifest_raw),
             "checkpoint_sha256": checkpoint_hash, "checkpoint": state,
-            "manifest": manifest, "pending_events": pending, "duplicate_event_ids": duplicate_ids,
+            "manifest": manifest, "pending_events": pending, "superseded_events": superseded,
+            "duplicate_event_ids": duplicate_ids,
             "legacy_applied_without_sources": missing, "blockers": blockers, "warnings": warnings,
             "source_event_ids": list(seen),
             "applied_event_sources": [r for identity, r in seen.items()
@@ -307,8 +453,11 @@ def restore_archive(bundle, *, forms=None, allow_legacy_missing_hash=False):
     if bundle["blockers"]:
         raise ValueError("; ".join(bundle["blockers"]))
     before = bundle["checkpoint"]
+    superseded = bundle.get("superseded_events", [])
     if not bundle["pending_events"]:
-        return copy.deepcopy(before), {"changed": False, "applied_event_ids": [], "warnings": bundle["warnings"]}
+        return copy.deepcopy(before), {"changed": False, "applied_event_ids": [], "warnings": bundle["warnings"],
+                                       "superseded_event_ids": [r["event_id"] for r in superseded],
+                                       "cloud_write_performed": False}
     result = copy.deepcopy(before)
     warnings = list(bundle["warnings"])
     history = result.setdefault("event_history", [])
@@ -342,6 +491,11 @@ def restore_archive(bundle, *, forms=None, allow_legacy_missing_hash=False):
                    "source_manifest_sha256": bundle["manifest_sha256"], "created_at": result["updated_at"],
                    "applied_event_ids": [r["event_id"] for r in bundle["pending_events"]],
                    "warnings": warnings, "previous_sync": copy.deepcopy(before["sync"])}
+    previously_preserved = {r["event_id"] for entry in before.get("restoration_history", [])
+                            for r in entry.get("superseded_events", [])}
+    new_superseded = [r for r in superseded if r["event_id"] not in previously_preserved]
+    if new_superseded:
+        restoration["superseded_events"] = copy.deepcopy(new_superseded)
     restores = result.setdefault("restoration_history", [])
     if not isinstance(restores, list):
         raise ValueError("Existing restoration_history extension is incompatible")
@@ -349,7 +503,11 @@ def restore_archive(bundle, *, forms=None, allow_legacy_missing_hash=False):
     errors = validate(result)
     if errors:
         raise ValueError("Recovered candidate is invalid: " + "; ".join(errors))
-    return result, {"changed": True, **restoration, "cloud_write_performed": False}
+    summary = {"changed": True, **restoration, "cloud_write_performed": False,
+               "superseded_event_ids": [r["event_id"] for r in superseded]}
+    # The checkpoint retains the evidence; the CLI summary must not print answers.
+    summary.pop("superseded_events", None)
+    return result, summary
 
 
 def publish_manifest(previous, checkpoint_path, *, file_id, url=None, observed_manifest_sha256):
@@ -373,6 +531,11 @@ def publish_manifest(previous, checkpoint_path, *, file_id, url=None, observed_m
         result["current_checkpoint"]["url"] = url
     result.update(revision=state["revision"], written_at=now(), status=state["status"],
                   last_event_id=state["event_ids"][-1] if state["event_ids"] else None)
+    if "derived_views" in result:
+        if not isinstance(result["derived_views"], dict):
+            raise ValueError("Existing derived_views must be an object")
+        result["derived_views"]["status"] = "pending_refresh"
+        result["derived_views"]["target_checkpoint_revision"] = state["revision"]
     return result
 
 
@@ -395,7 +558,8 @@ def main():
                              event_index=args.event_index)
     if args.command == "inspect":
         output = bundle
-        summary = {"pending_events": len(bundle["pending_events"]), "blockers": bundle["blockers"],
+        summary = {"pending_events": len(bundle["pending_events"]),
+                   "superseded_events": len(bundle["superseded_events"]), "blockers": bundle["blockers"],
                    "revision": bundle["revision"], "cloud_write_performed": False}
     else:
         output, summary = restore_archive(bundle, forms=checked_index(args.evidence_index, "form_id"),

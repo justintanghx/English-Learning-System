@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-05",
+  "deployment": "2026.12.05.3",
+  "teaching_version": "1.1.2",
+  "canonical_sha256": "3597dc830fb8354ba7f7f8d227c48db653958791ed306fe236436d0349998f47",
+  "local_tests": {
+    "existing_regression": 115,
+    "apps_script_offline": 28,
+    "drive_mcp_offline": 23,
+    "total": 166,
+    "status": "passed"
+  },
+  "lifecycle": {
+    "install": "passed",
+    "verify": "passed",
+    "repeat": "unchanged",
+    "registered_selftests": 7,
+    "portable_files_verified": 20,
+    "portable_runtime": "passed"
+  },
+  "packages": [
+    {
+      "name": "learn-english-systematically-1.1.2-gemini-chat-2026.12.05.3.zip",
+      "bytes": 83199,
+      "files": 12,
+      "sha256": "063d91c4fbca752d0025c3fb907137600c5f4bf77375e1fb73c9ae98353dd969",
+      "integrity_manifest_sha256": null
+    },
+    {
+      "name": "learn-english-systematically-full-1.1.2-2026.12.05.3.zip",
+      "bytes": 285355,
+      "files": 24,
+      "sha256": "a6a1b3facde9cd8336e62dfe2ff906814d25763c3752230ab2c6c48772481a51",
+      "integrity_manifest_sha256": "af39206a1e3a8e3d135f8a556d96e15ea41ee32277cf72ae289f6fd5bcc0e182"
+    }
+  ],
+  "cloud_mcp_acceptance": "not_performed",
+  "apps_script_cloud_acceptance": "not_performed",
+  "real_learner_writes_this_verification": false,
+  "paid_services_enabled": false
+}

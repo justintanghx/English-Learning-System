@@ -745,9 +745,65 @@ def metrics(state, goal_id=None):
             "current_assessment": assessment_source(current)}
 
 
-def render(state, out, *, replace=False, source=None):
+def verification_context(receipt_path, state, checkpoint_path):
+    """Bind a prior cloud-readback receipt to these exact checkpoint bytes.
+
+    This validates the supplied evidence's scope, not a live cloud connection.
+    A caller must obtain receipts from its authorized archive, not learner text.
+    """
+    if checkpoint_path is None:
+        raise ValueError("A verification receipt requires the original checkpoint file")
+
+    def unique_pairs(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"Duplicate verification receipt key: {key}")
+            result[key] = value
+        return result
+
+    receipt = json.loads(Path(receipt_path).read_text(encoding="utf-8"), object_pairs_hook=unique_pairs,
+                         parse_constant=lambda text: (_ for _ in ()).throw(
+                             ValueError(f"Invalid verification receipt number: {text}")))
+    if not isinstance(receipt, dict):
+        raise ValueError("Verification receipt must be a JSON object")
+    if receipt.get("scope") != "archive_pointer" or receipt.get("status") != "verified":
+        raise ValueError("Verification receipt must describe a verified archive pointer")
+    if receipt.get("learner_id") != state["learner_id"]:
+        raise ValueError("Verification receipt belongs to a different learner")
+    if type(receipt.get("revision")) is not int or receipt["revision"] != state["revision"]:
+        raise ValueError("Verification receipt describes a different checkpoint revision")
+    for key in ("manifest_file_id", "checkpoint_file_id", "provider"):
+        if not isinstance(receipt.get(key), str) or not receipt[key].strip():
+            raise ValueError(f"Verification receipt requires {key}")
+    selected_manifest = state.get("sync", {}).get("manifest_file_id")
+    if selected_manifest and receipt["manifest_file_id"] != selected_manifest:
+        raise ValueError("Verification receipt describes a different archive manifest")
+    expected_last = state["event_ids"][-1] if state["event_ids"] else None
+    if receipt.get("last_event_id") != expected_last:
+        raise ValueError("Verification receipt describes a different last applied event")
+    instant(receipt.get("verified_at"))
+    raw = Path(checkpoint_path).read_bytes()
+    if json.loads(raw.decode("utf-8")) != state:
+        raise ValueError("Checkpoint file changed after it was loaded")
+    checksum = receipt.get("checkpoint_sha256")
+    if not isinstance(checksum, str) or not re.fullmatch(r"[0-9a-f]{64}", checksum):
+        raise ValueError("Verification receipt requires a SHA-256 checkpoint byte hash")
+    if checksum != hashlib.sha256(raw).hexdigest():
+        raise ValueError("Verification receipt checkpoint byte hash differs")
+    derived = receipt.get("derived_views", "unknown")
+    if derived not in ("current", "stale", "unknown"):
+        derived = "unknown"
+    return {"verified": True, "revision": receipt["revision"],
+            "manifest_revision": receipt["revision"], "verified_at": receipt["verified_at"],
+            "checkpoint_sha256": checksum, "derived_views": derived}
+
+
+def render(state, out, *, replace=False, source=None, verification_receipt=None):
     goals = [metrics(state, goal["id"]) for goal in state["goal_versions"]] or [metrics(state)]
-    write_new_output(out, render_page(state, goals), source=source, replace=replace)
+    context = verification_context(verification_receipt, state, source) if verification_receipt else None
+    write_new_output(out, render_page(state, goals, verification_receipt=context),
+                     source=source, replace=replace)
 
 
 def main():
@@ -764,6 +820,7 @@ def main():
             c.add_argument("--out", required=True)
         if cmd == "render":
             c.add_argument("--replace", action="store_true", help="Explicitly replace an existing dashboard atomically")
+            c.add_argument("--verification-receipt", help="Bind a prior cloud-readback receipt to these exact checkpoint bytes")
     args = p.parse_args()
     if args.command == "init":
         result = new_state(args.name, args.timezone)
@@ -789,7 +846,8 @@ def main():
     elif args.command == "metrics":
         print(json.dumps(metrics(state), ensure_ascii=False, indent=2))
     elif args.command == "render":
-        render(state, args.out, replace=args.replace, source=args.state)
+        render(state, args.out, replace=args.replace, source=args.state,
+               verification_receipt=args.verification_receipt)
         print(json.dumps({"rendered": args.out, "runtime_warnings": runtime_warnings(state)}, ensure_ascii=False))
 
 

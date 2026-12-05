@@ -1,6 +1,7 @@
-"""Render an offline progress snapshot using native HTML controls."""
+"""Render a self-contained, evidence-led learning snapshot without changing it."""
 from datetime import datetime
 from html import escape
+from math import isfinite
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from runtime_checks import check_timezone
@@ -13,6 +14,14 @@ SYNC = {"verified": "已核验", "pending_sync": "待同步", "offline": "离线
 MATERIALS = {"word": "生词", "phrase": "短语", "sentence": "重点句", "article": "文章", "error": "易错点"}
 ASSESSMENTS = {"baseline": "初测", "stage": "阶段测", "final": "终测"}
 DOMAINS = {**SKILLS, "language": "语言支撑"}
+DIAGNOSTIC_DOMAINS = ("language", "reading", "listening", "speaking", "writing")
+BREAKDOWNS = {
+    "easier": "基础题", "core": "核心题", "stretch": "拓展题",
+    "gist": "主旨理解", "explicit_detail": "明确信息", "reference_or_cohesion": "指代与衔接",
+    "inference_or_intent": "推断与意图", "action_or_synthesis": "行动与整合",
+    "contextual_vocabulary": "语境词汇", "collocations_chunks": "搭配与语块",
+    "grammar": "语法运用", "pragmatics": "语用判断",
+}
 
 
 def safe(value):
@@ -20,20 +29,38 @@ def safe(value):
 
 
 def number(value):
-    return f"{value:g}" if value is not None else "待测"
+    return f"{value:g}" if numeric(value) else "待测"
+
+
+def numeric(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value)
+
+
+def score_values(score):
+    """Accept only bounded observed scores; never turn missing evidence into zero."""
+    if not isinstance(score, dict):
+        return None
+    correct, total = score.get("correct"), score.get("total")
+    if not numeric(correct) or not numeric(total) or total <= 0 or not 0 <= correct <= total:
+        return None
+    return correct, total, 100 * correct / total
+
+
+def percentage(value):
+    return f"{value:.1f}".rstrip("0").rstrip(".") if numeric(value) else "待测"
 
 
 def bar(value):
-    if value is None:
+    if not numeric(value):
         return "—"
-    return f'<progress value="{value:g}" max="100"></progress> {value:g}%'
+    return f'<progress value="{max(0, min(100, value)):g}" max="100"></progress> {value:g}%'
 
 
 def table(headers, rows):
     head = "".join(f'<th scope="col">{safe(h)}</th>' for h in headers)
     # Cells are escaped at point of interpolation; a few contain generated progress elements.
     body = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in row) + "</tr>" for row in rows)
-    return "<table><thead><tr>" + head + "</tr></thead><tbody>" + body + "</tbody></table>"
+    return '<div class="table-scroll"><table><thead><tr>' + head + "</tr></thead><tbody>" + body + "</tbody></table></div>"
 
 
 def bullets(values):
@@ -64,8 +91,8 @@ def trend(points, tz):
             for p, t in zip(points, times):
                 coords.append(f"{10 + (t-times[0])*460/span:.1f},{114-p['mastery_pct']:.1f}")
             chart = ('<svg class="plot" viewBox="0 0 480 128" role="img" aria-label="本目标的确认达成率，纵轴零到百分之一百">'
-                     '<path d="M10 14V114H470" fill="none" stroke="#a8bbb1"/>'
-                     '<polyline fill="none" stroke="#24735a" stroke-width="3" points="' +
+                     '<path d="M10 14V114H470" fill="none" stroke="currentColor" opacity=".25"/>'
+                     '<polyline fill="none" stroke="var(--cyan)" stroke-width="3" points="' +
                      " ".join(coords) + '"/></svg>')
     return chart + "<details><summary>各次记录与精确数值</summary>" + data + "</details>"
 
@@ -82,8 +109,13 @@ def goal_view(g, active, tz):
     if not gid:
         return "<h2>总体目标待设定</h2><p>听、说、读、写均待测。设定目标后开始初测。</p>"
     opened = " open" if active else ""
-    parts = [f'<details name="goals"{opened}><summary>{safe(g["goal_title"])} · {safe(gid)}',
+    parts = [f'<details class="goal-panel" name="goals"{opened}><summary>{safe(g["goal_title"])} · {safe(gid)}',
              " · 当前目标" if active else " · 历史目标", "</summary>",
+             '<div class="goal-metrics">' + "".join(
+                 '<div class="metric-card"><span>' + label + '</span><strong>' +
+                 (percentage(g[key]) + '%' if numeric(g[key]) else '待测') + '</strong></div>'
+                 for key, label in (("mastery_pct", "已验证目标达成率"), ("coverage_pct", "有效证据覆盖"),
+                                    ("course_pct", "课程单元完成率"))) + '</div>',
              table(("进度指标", "当前值"), [
                  ("已验证目标达成率", bar(g["mastery_pct"])),
                  ("具有有效证据的目标比例", bar(g["coverage_pct"])),
@@ -131,61 +163,286 @@ def goal_view(g, active, tz):
     return "".join(parts)
 
 
-def diagnostic_view(diagnostic, tz):
-    """Show saved initial-test evidence without inventing a frozen course."""
-    parts = ["<h2>初测进行中</h2>"]
-    intent = diagnostic.get("goal_intent", {})
-    if isinstance(intent, dict) and intent.get("summary"):
-        parts.append("<p>学习目标意向　" + safe(intent["summary"]) + "</p>")
-    parts.append("<p>已完成的诊断记录继续保留；正式课程目标、阶段和单元将在诊断后冻结。</p>")
-    rows = []
+def canonical_domain(block):
+    domain = block.get("domain", "")
+    return "language" if domain == "language_support" else domain if isinstance(domain, str) else ""
+
+
+def diagnostic_blocks(diagnostic):
     blocks = diagnostic.get("blocks", [])
-    for block in blocks if isinstance(blocks, list) else []:
-        if not isinstance(block, dict):
+    return [b for b in blocks if isinstance(b, dict)] if isinstance(blocks, list) else []
+
+
+def latest_blocks(blocks):
+    """Choose saved completion records, keeping every original in the source table."""
+    superseded = {b["supersedes_partial_event_id"] for b in blocks
+                  if isinstance(b.get("supersedes_partial_event_id"), str)}
+    current = {}
+    for block in blocks:
+        identifier = block.get("event_id", block.get("id"))
+        if (block.get("kind") != "baseline_block_completed" or
+                (isinstance(identifier, str) and identifier in superseded)):
             continue
-        score = block.get("score", {})
-        score = score if isinstance(score, dict) else {}
-        domain = block.get("domain", "")
-        label = {**DOMAINS, "language_support": "语言支撑"}.get(domain, "诊断小块")
-        recorded = (safe(score.get("correct")) + " / " + safe(score.get("total"))) if "correct" in score and "total" in score else "见原始记录"
-        rows.append((safe(label), recorded, date(block.get("occurred_at"), tz), safe(block.get("form_id", ""))))
-    if rows:
-        parts.extend(("<h3>已保存的初测小块</h3>", table(("项目", "原记录结果", "作答时间", "试卷编号"), rows),
-                      "<p>以上沿用已保存结果，不代表全部初测完成，也不据此推定听说能力。</p>"))
-    return "".join(parts)
+        domain = canonical_domain(block)
+        if domain not in DIAGNOSTIC_DOMAINS:
+            continue
+        prior = current.get(domain)
+        if prior is None or block_time(block) >= block_time(prior):
+            current[domain] = block
+    return current
 
 
-def render_page(state, goals):
-    tz = state["profile"].get("timezone", "UTC")
+def block_time(block):
+    try:
+        return datetime.fromisoformat(block.get("occurred_at", "").replace("Z", "+00:00")).timestamp()
+    except (AttributeError, ValueError, TypeError, OverflowError):
+        return float("-inf")
+
+
+def score_ring(values, label, pending=False):
+    if values is None:
+        return ('<div class="ring-empty"><strong>' + ('待测' if pending else '待核对') +
+                '</strong><span>' + ('尚无完整初测记录' if pending else '记录未提供可展示的完整分数') + '</span></div>')
+    correct, total, pct = values
+    description = f"{label}，{correct:g} / {total:g}，{percentage(pct)}%"
+    return ('<div class="score-ring"><svg viewBox="0 0 220 220" role="img" aria-label="' + safe(description) + '">'
+            '<circle class="ring-orbit" cx="110" cy="110" r="103"/>'
+            '<circle class="ring-track" cx="110" cy="110" r="86"/>'
+            f'<circle class="ring-value" cx="110" cy="110" r="86" pathLength="100" '
+            f'stroke-dasharray="{pct:.5f} {100-pct:.5f}" transform="rotate(-90 110 110)"/>'
+            '</svg><div class="ring-label" aria-hidden="true"><span>本次得分率</span>'
+            f'<strong>{percentage(pct)}<small>%</small></strong><span>{correct:g} / {total:g}</span></div></div>')
+
+
+def domain_cards(current):
+    cards = []
+    for domain in DIAGNOSTIC_DOMAINS:
+        block = current.get(domain)
+        values = score_values(block.get("score")) if block else None
+        label = DOMAINS[domain]
+        status = "已完成" if block else "待测"
+        if values:
+            correct, total, pct = values
+            result = f'<strong>{percentage(pct)}<small>%</small></strong><span>{correct:g} / {total:g}</span>'
+            meter = f'<progress value="{pct:.5f}" max="100" aria-label="{label}本次得分率"></progress>'
+        else:
+            result = '<strong class="untested">' + ("分数待核对" if block else "待测") + '</strong><span>' + (
+                "已保存完成记录" if block else "尚无完整初测记录") + '</span>'
+            meter = '<div class="empty-meter" aria-hidden="true"></div>'
+        cards.append(f'<article class="domain-card {"completed" if block else "not-tested"}">'
+                     f'<div class="domain-top"><h3>{label}</h3><span class="domain-state">{status}</span></div>'
+                     '<div class="domain-score">' + result + '</div>' + meter + '</article>')
+    return '<div class="domain-grid">' + ''.join(cards) + '</div>'
+
+
+def breakdown_chart(mapping, title, subtitle):
+    if not isinstance(mapping, dict) or not mapping:
+        return ''
+    rows, available = [], []
+    for key, score in mapping.items():
+        values = score_values(score)
+        label = BREAKDOWNS.get(key, key)
+        if values:
+            correct, total, pct = values
+            available.append((label, correct, total, pct))
+            rows.append('<div class="chart-row"><div class="chart-label"><span>' + safe(label) + '</span>'
+                        f'<span><b>{correct:g} / {total:g}</b> <em>{percentage(pct)}%</em></span></div>'
+                        f'<progress value="{pct:.5f}" max="100" aria-label="' + safe(label) + '得分率"></progress></div>')
+        else:
+            rows.append('<div class="chart-row"><div class="chart-label"><span>' + safe(label) + '</span>'
+                        '<span>分数待核对</span></div></div>')
+    observation = ''
+    if len(available) > 1:
+        high = max(value[3] for value in available)
+        low = min(value[3] for value in available)
+        if high != low:
+            def describe_extreme(pct):
+                return '、'.join('<b>' + safe(label) + f'</b>（{correct:g}/{total:g}）'
+                                for label, correct, total, value in available if value == pct)
+            observation = ('<p class="chart-observation">本次样本最高：' + describe_extreme(high) +
+                           '；最低：' + describe_extreme(low) + '。</p>')
+    return ('<section class="chart-card"><h4>' + safe(title) + '</h4><p class="chart-subtitle">' + safe(subtitle) +
+            '</p><div class="chart-bars">' + ''.join(rows) + '</div>' + observation + '</section>')
+
+
+def response_evidence(block, index):
+    responses = block.get("responses", [])
+    responses = [r for r in responses if isinstance(r, dict)] if isinstance(responses, list) else []
+    if not responses:
+        return '<p class="empty-note">该完成记录未附逐题评分；请以原始试卷与证据为准。</p>'
+    cards, counts = [], {"correct": 0, "incorrect": 0, "partial": 0, "unknown": 0, "guessed": 0}
+    for position, response in enumerate(responses, 1):
+        scored, maximum = response.get("score"), response.get("max_score")
+        valid = response.get("valid")
+        known = (valid is True and numeric(scored) and numeric(maximum) and maximum > 0 and
+                 0 <= scored <= maximum)
+        outcome = ("correct" if scored == maximum else "incorrect" if scored == 0 else "partial") if known else "unknown"
+        counts[outcome] += 1
+        note = response.get("note")
+        note = note if isinstance(note, str) else ''
+        negative_guess = any(term in note.lower() for term in ("没有猜", "不是猜", "未猜", "not guess", "didn't guess", "no guess"))
+        guessed = response.get("guessed") is True or (not negative_guess and ("猜" in note or "guess" in note.lower()))
+        counts["guessed"] += int(guessed)
+        labels = {"correct": "得分", "incorrect": "未得分", "partial": "部分得分", "unknown": "待核对"}
+        marks = {"correct": "✓", "incorrect": "×", "partial": "◐", "unknown": "?"}
+        identifier = response.get("item_id") or f"题目 {position}"
+        result = f'{scored:g} / {maximum:g}' if known else '评分待核对'
+        details = '<p><b>评分记录</b>　' + labels[outcome] + ' · ' + result + '</p>'
+        if "critical_fact_pass" in response:
+            fact = response["critical_fact_pass"]
+            details += '<p><b>关键事实检查</b>　' + ("通过" if fact is True else "未通过" if fact is False else "待核对") + '</p>'
+        if note:
+            details += '<p><b>作答时备注</b>　' + safe(note) + '</p>'
+        if guessed:
+            details += '<p class="evidence-caution">记录包含猜测标记；该提示不改变原评分。</p>'
+        details += '<p class="muted">原始答案保留在学习档案中，本报告展示评分与备注。</p>'
+        cards.append(f'<details class="item-card {outcome}" data-outcome="{outcome}" data-guessed="{str(guessed).lower()}">'
+                     '<summary><span class="item-mark" aria-hidden="true">' + marks[outcome] + '</span>'
+                     '<span class="item-name">' + safe(identifier) + '</span>'
+                     '<span class="item-result">' + labels[outcome] + (' · 猜测' if guessed else '') + '</span></summary>'
+                     '<div class="item-detail">' + details + '</div></details>')
+    filters = ''.join(f'<button type="button" data-filter="{value}" aria-pressed="{str(value == "all").lower()}">{label}</button>'
+                      for value, label in (("all", "全部题目"), ("incorrect", "未得分"), ("guessed", "有猜测标记")))
+    summary = f'全部 {len(responses)} 题 · 得分 {counts["correct"]} · 未得分 {counts["incorrect"]}'
+    if counts["partial"]:
+        summary += f' · 部分得分 {counts["partial"]}'
+    if counts["unknown"]:
+        summary += f' · 待核对 {counts["unknown"]}'
+    if counts["guessed"]:
+        summary += f' · 有猜测标记 {counts["guessed"]}'
+    return (f'<section class="item-evidence" aria-labelledby="items-{index}"><div class="section-line">'
+            f'<div><h4 id="items-{index}">逐题证据</h4><p class="muted">点击题目查看原评分与备注；筛选只改变展示。</p></div>'
+            '<div class="item-filters js-only" role="group" aria-label="筛选题目">' + filters + '</div></div>'
+            '<p class="evidence-count" aria-live="polite">' + summary + '</p><div class="item-grid">' + ''.join(cards) +
+            '</div><p class="filter-empty" hidden>当前筛选下没有题目。</p></section>')
+
+
+def diagnostic_view(diagnostic, tz):
+    """Render observed initial-test evidence, without inventing a goal or ability level."""
+    blocks = diagnostic_blocks(diagnostic)
+    current = latest_blocks(blocks)
+    newest = max(current.values(), key=block_time) if current else None
+    newest_label = DOMAINS.get(canonical_domain(newest), "诊断") if newest else "初测"
+    intent = diagnostic.get("goal_intent", {})
+    intent = intent if isinstance(intent, dict) else {}
+    next_domain = next((d for d in DIAGNOSTIC_DOMAINS if d not in current), None)
+    next_block = str(diagnostic.get("next_block", ""))
+    for domain in DIAGNOSTIC_DOMAINS:
+        if domain in next_block and domain not in current:
+            next_domain = domain
+            break
+    headline = newest_label + "初测已完成" if newest else "从第一份证据开始"
+    parts = ['<section class="hero"><div class="hero-copy"><p class="eyebrow"><span class="signal-dot"></span> INITIAL ASSESSMENT</p>',
+             '<h2>初测进行中</h2><p class="hero-headline">' + safe(headline) + '</p>']
+    if intent.get("summary"):
+        parts.append('<p class="goal-intent"><span>学习目标意向</span>' + safe(intent["summary"]) + '</p>')
+    parts.append('<p class="hero-note">已完成的诊断记录继续保留；正式课程目标、阶段和单元将在诊断后冻结。</p>')
+    parts.append('<div class="hero-stats"><div><span>初测领域完成数</span><strong>' + str(len(current)) +
+                 ' <small>/ 5</small></strong></div><div><span>下一项</span><strong class="text-stat">' +
+                 safe(DOMAINS.get(next_domain, "核对诊断完整性")) + '</strong></div><div><span>正式课程</span>'
+                 '<strong class="text-stat">待冻结</strong></div></div></div>')
+    parts.append('<div class="hero-visual"><p class="visual-label">' + safe(newest_label) + (' · 最近完成' if newest else ' · 等待记录') + '</p>' +
+                 score_ring(score_values(newest.get("score")) if newest else None, newest_label, pending=newest is None) +
+                 '<p class="visual-foot">单次初测结果<br>不代表总体目标达成率</p></div></section>')
+    parts.extend(('<section class="section-block" aria-labelledby="domain-title"><div class="section-heading">'
+                  '<div><p class="eyebrow">ASSESSMENT MAP</p><h2 id="domain-title">初测全景</h2></div>'
+                  '<p>待测保留为空；已有分数按原记录呈现。</p></div>', domain_cards(current),
+                  '<p class="section-note">以上为初测领域的完成记录，不是课程完成率。尚未测评的能力不按零分处理。</p></section>'))
+    for index, block in enumerate(sorted(current.values(), key=block_time, reverse=True)):
+        label = DOMAINS[canonical_domain(block)]
+        values = score_values(block.get("score"))
+        score_text = f'{values[0]:g} / {values[1]:g}' if values else '分数待核对'
+        parts.append('<section class="section-block evidence-panel"><div class="section-heading"><div>'
+                     '<p class="eyebrow">EVIDENCE PROFILE</p><h2>' + label + ' · 本次诊断</h2></div>'
+                     '<div class="section-score"><strong>' + score_text + '</strong><span>' +
+                     date(block.get("occurred_at"), tz) + '</span></div></div><div class="chart-grid">')
+        charts = (breakdown_chart(block.get("breakdown_by_function"), "阅读功能", "按已保存的阅读功能分组 · 分母为本次题数") +
+                  breakdown_chart(block.get("breakdown_by_construct"), "语言分项", "按已保存的语言构念分组 · 分母为本次题数") +
+                  breakdown_chart(block.get("breakdown_by_stratum"), "难度分层", "按原试卷分层展示 · 不换算能力等级"))
+        parts.append(charts or '<p class="empty-note">该记录未附分项分解，保留原始总分。</p>')
+        parts.append('</div><p class="section-note">分项反映本次样本表现。不同分项的题数与难度可能不同，单次结果不用于推断持续提升。</p>')
+        responses = block.get("responses", [])
+        fact_checks = [r["critical_fact_pass"] for r in responses if isinstance(r, dict) and
+                       r.get("valid") is True and isinstance(r.get("critical_fact_pass"), bool)] if isinstance(responses, list) else []
+        if fact_checks:
+            parts.append('<p class="section-note">本次关键事实检查样本：' + str(sum(fact_checks)) + ' / ' + str(len(fact_checks)) +
+                         ' 通过。仅统计附有检查标记的题目，不代表总体目标达成。</p>')
+        parts.append(response_evidence(block, index))
+        parts.append('</section>')
+    if blocks:
+        rows = []
+        for block in blocks:
+            score = block.get("score", {})
+            score = score if isinstance(score, dict) else {}
+            recorded = (safe(score["correct"]) + ' / ' + safe(score["total"])) if 'correct' in score and 'total' in score else '见原始记录'
+            label = DOMAINS.get(canonical_domain(block), "诊断小块")
+            rows.append((safe(label), recorded, date(block.get("occurred_at"), tz), safe(block.get("form_id", ""))))
+        parts.extend(('<details class="source-records"><summary>已保存的初测小块 · 原始记录索引</summary>',
+                      table(("项目", "原记录结果", "作答时间", "试卷编号"), rows),
+                      '<p class="muted">以上沿用已保存结果，不代表全部初测完成，也不据此推定听说能力。</p></details>'))
+    return ''.join(parts)
+
+
+def save_status(state, tz, verification_receipt):
+    """A caller-verified receipt is current evidence; checkpoint sync fields are history.
+
+    The engine must validate identity, revision and the original checkpoint byte hash
+    before passing a receipt. This presentation layer never declares its own network
+    verification and never modifies the immutable checkpoint.
+    """
     sync = state["sync"]
     status = sync.get("status")
-    recorded_sync = SYNC.get(status, "待核实")
-    last_verified = sync.get("last_verified_at")
-    if status in ("verified", "synced"):
-        recorded_sync = "有同步记录"
-    verification = f"档案上次核验　{date(last_verified, tz)}" if last_verified else "尚无档案核验时间"
-    parts = [f'<p>{safe(state["profile"].get("display_name") or "学习者")} · {date(state["updated_at"], tz)}</p>',
-             f'<p class="muted">教学协议 {safe(state["protocol_version"])} · 存档 #{state["revision"]} · {recorded_sync} · {verification}</p>']
+    recorded = "有同步记录" if status in ("verified", "synced") else SYNC.get(status, "待核实")
+    old_time = date(sync.get("last_verified_at"), tz)
+    receipt = verification_receipt if isinstance(verification_receipt, dict) else {}
+    verified = (receipt.get("verified") is True and receipt.get("revision") == state["revision"] and
+                receipt.get("manifest_revision") == state["revision"] and bool(receipt.get("verified_at")) and
+                bool(receipt.get("checkpoint_sha256")))
+    historical = ('检查点生成时的保存状态：' + safe(recorded) + '；记录中的上次核验：' + old_time + '。')
+    if verified:
+        view_note = '本报告基于档案 #' + safe(state["revision"]) + ' 生成。'
+        return ('<aside class="save-banner verified"><div><span class="status-light" aria-hidden="true"></span>'
+                '<strong>档案指针 #' + safe(state["revision"]) + ' 已核验</strong><span>来源：独立回执</span></div>'
+                '<p>独立核验回执 · ' + date(receipt["verified_at"], tz) + ' · ' + view_note + '</p>'
+                '<details><summary>查看检查点中的历史保存记录</summary><p>' + historical +
+                '不可变检查点保留当时状态，当前结论来自与其原字节绑定的独立回执。</p></details></aside>')
+    return ('<aside class="save-banner"><div><span class="status-light" aria-hidden="true"></span>'
+            '<strong>检查点生成时的保存状态 · ' + safe(recorded) + '</strong><span>存档 #' + safe(state["revision"]) + '</span></div>'
+            '<p>记录中的上次核验：' + old_time + '。本报告未载入针对本版主档的独立发布回执。</p></aside>')
+
+
+def render_page(state, goals, verification_receipt=None):
+    tz = state["profile"].get("timezone", "UTC")
+    parts = ['<div class="snapshot-meta"><p><strong>' + safe(state["profile"].get("display_name") or "学习者") +
+             '</strong><span>学习档案快照</span></p><p>' + date(state["updated_at"], tz) +
+             '<span>教学协议 ' + safe(state["protocol_version"]) + '</span></p></div>',
+             save_status(state, tz, verification_receipt)]
     if check_timezone(tz)["status"] == "missing_data":
-        parts.append('<p>当前环境缺少时区数据。日期保留档案中的原始时区；复习排程需先补齐运行环境。</p>')
+        parts.append('<p class="runtime-note">当前环境缺少时区数据。日期保留档案中的原始时区；复习排程需先补齐运行环境。</p>')
     diagnostic = state.get("diagnostic")
     if not state.get("goal_versions") and isinstance(diagnostic, dict) and diagnostic:
         parts.append(diagnostic_view(diagnostic, tz))
     else:
+        parts.append('<section class="section-block"><div class="section-heading"><div><p class="eyebrow">GOAL &amp; EVIDENCE</p>'
+                     '<h2>目标与学习进展</h2></div><p>按已冻结目标与有效证据计算。</p></div>')
         for g in goals:
             parts.append(goal_view(g, g["goal_id"] == state["active_goal_id"], tz))
+        parts.append('</section>')
     if state["next_actions"]:
-        parts.extend(("<h2>下一步</h2>", bullets(state["next_actions"][:3])))
-    parts.append("<h2>个人学习资料</h2>")
+        parts.extend(('<section class="next-panel"><p class="eyebrow">NEXT SESSION</p><h2>下一步</h2>',
+                      bullets(state["next_actions"][:3]), '</section>'))
+    parts.append('<section class="section-block materials-panel"><div class="section-heading"><div>'
+                 '<p class="eyebrow">PERSONAL KNOWLEDGE</p><h2>个人学习资料</h2></div>'
+                 '<p>只统计已经归档的学习条目。</p></div><div class="material-grid">')
     for kind, label in MATERIALS.items():
         items = [item for item in state["learning_items"] if item.get("type") == kind]
-        parts.append(f"<details><summary>{label} · {len(items)} 条</summary>")
+        parts.append(f'<details class="material-card"><summary><span>{label}</span><strong>{len(items)} <small>条</small></strong></summary>')
         if items:
-            rows = [(safe(item.get("text") or item["id"]), safe(item.get("meaning") or "待补充"))
-                    for item in items]
+            rows = [(safe(item.get("text") or item["id"]), safe(item.get("meaning") or "待补充")) for item in items]
             parts.append(table(("学习内容", "释义或纠正说明"), rows))
         else:
-            parts.append("<p>尚无记录。</p>")
-        parts.append("</details>")
+            parts.append('<p class="empty-note">尚无记录，等待整理入库。</p>')
+        parts.append('</details>')
+    parts.append('</div><p class="section-note">条目为 0 表示尚未整理入库，不表示没有生词或已经掌握。</p></section>')
     template = Path(__file__).resolve().parent.parent / "assets" / "dashboard-template.html"
     return template.read_text(encoding="utf-8").replace("{{DASHBOARD_CONTENT}}", "\n".join(parts))
