@@ -125,7 +125,7 @@ python skills/learn-english-systematically/scripts/export_handoff.py "../English
 
 ## 分享链接、原仓写权限与许可
 
-分享时提供[仓库主页](https://github.com/justintanghx/English-Learning-System)、选定的固定 Release 和本指南。仓库仍为私有时，接收者需要合法的读取权限；仓库公开后，普通访问者可以按 GitHub 的功能查看、下载或 fork。**公开可读不会自动授予原仓库的写入权限。** 原仓库的写入和合并仍受其权限与实际规则约束；本文不表示已配置任何分支保护。
+分享时提供[仓库主页](https://github.com/justintanghx/English-Learning-System)、选定的固定 Release 和本指南。本仓库已公开，普通访问者可以按 GitHub 的功能查看、下载或 fork；如分享另行维护的私有副本，接收者须取得该副本的读取权限。**公开可读不会自动授予原仓库的写入权限。** 原仓库的写入和合并仍受其权限与实际规则约束；本文不表示已配置任何分支保护。
 
 fork 是别人控制的独立副本，修改 fork 不会直接改动 `justintanghx/English-Learning-System`。对方可以提出 Pull Request，经原仓库的授权合并流程才会纳入原仓库。公开源码无法阻止别人保存或修改自己的副本；本说明保护边界针对原仓库的写入权限，而非禁止复制的技术措施。参见 [GitHub 个人仓库权限](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/permission-levels-for-a-personal-account-repository)与 [fork 说明](https://docs.github.com/en/pull-requests/get-started/about-forks)。
 

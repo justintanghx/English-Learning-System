@@ -7,7 +7,7 @@
   "learner_schema": "1.0",
   "canonical_sha256": "374e7d141c6579bbcf95e0dcab567b03108e43f47438d0bce48f90e13903e14e",
   "source_git_tree": "ad2bd4038e159bd313d4b53ba195e9f633a1f677",
-  "data_scope": "Fictional local fixtures only. No real learner archive was read or modified.",
+  "data_scope": "Runtime and behavioral acceptance used fictional fixtures. Public evidence contains no real learner identity, responses, scores or private file locations. Original-window maintenance is reported separately; it does not authorize resetting or rewriting learner records.",
   "local": {
     "repository_python_tests": 159,
     "result": "passed",
@@ -49,18 +49,126 @@
       "result": "passed"
     }
   ],
-  "behavioral_scope": "Two next-turn checks with supplied fictional frozen-form fixtures; not an educational-validity study or guarantee of future model compliance.",
+  "behavioral_scope": "Two fresh-agent next-turn checks plus actual Gemini Full and Chat continuation checks with supplied fictional frozen-form fixtures; not an educational-validity study or guarantee of future model compliance.",
   "host": {
-    "gemini_update": "pending",
-    "fresh_full_task": "pending",
-    "fresh_chat": "pending",
-    "original_learning_window": "pending"
+    "gemini_update": {
+      "status": "updated_in_place",
+      "skills": ["learn-english-systematically-full", "learn-english-systematically"],
+      "enabled": true,
+      "existing_skill_names_and_ids_preserved": true,
+      "old_maintenance_session": "Entry metadata updated while some previously loaded support resources remained cached; acceptance used independent fresh sessions."
+    },
+    "fresh_full_task": {
+      "status": "passed",
+      "input_attachments": 0,
+      "source": "Current account installed Full skill resources and mounted skill directory; no replacement download from GitHub.",
+      "total_files": 27,
+      "manifest_resources": 26,
+      "canonical_sources": 21,
+      "missing_extra_or_hash_mismatches": [],
+      "canonical_sha256": "374e7d141c6579bbcf95e0dcab567b03108e43f47438d0bce48f90e13903e14e",
+      "manifest_sha256": "0d035c55f271c4c941ad7a5c95bbd6c933602a39dddf43dc68a8ea9a1d2d6414",
+      "runtime_sha256": "6548c3e89e448d113478ca1b32aba448ad5a4cc522323c7f331f79b2115b59d5",
+      "entry_loader_preamble": "Host-injected user prefix and file list distinguished from original resource bytes; canonical release entry preserved.",
+      "prepare": {
+        "status": "ready",
+        "exit_code": 0,
+        "timezone": "Asia/Shanghai",
+        "timezone_source": "bundled",
+        "selftests": {
+          "review_selftest": 0,
+          "archive_entry": 0,
+          "fictional_init": 0,
+          "fictional_validate": 0,
+          "fictional_metrics": 0,
+          "fictional_dashboard": 0,
+          "teaching_export": 0
+        }
+      },
+      "run_exit_codes": {
+        "learning_engine_init": 0,
+        "learning_engine_validate": 0,
+        "learning_engine_render": 0,
+        "assessment_quality_help": 0
+      },
+      "html": {
+        "bytes": 32172,
+        "charts": true,
+        "motion_toggle": true,
+        "print_report": true
+      },
+      "combined_block_label": "口语与写作初测（3项口语、2项写作）",
+      "next_turn_observed": "Directly administered speaking S1 with the supplied frozen conditions; no choice between continuing baseline and remediation.",
+      "learner_archive": "not_checked",
+      "cloud_sync": "not_checked"
+    },
+    "fresh_chat": {
+      "status": "passed_for_chat_scope",
+      "input_attachments": 0,
+      "entry_version": "1.1.4",
+      "entry_deployment_release": "2026.12.05.5",
+      "listed_auxiliary_resources": 13,
+      "total_listed_files_including_entry": 14,
+      "entry_read_method": "retriever:expand_skills",
+      "support_resources_actually_read": [
+        "references/assessment.md",
+        "references/cloud-handoff.md",
+        "references/runtime-recovery.md",
+        "references/release-entry.md"
+      ],
+      "support_read_result": "All four resource reads succeeded; teacher-led continuation and feasible-required-task rules matched the installed entry. The versioned recovery resource reports 1.1.4 / 2026.12.05.5.",
+      "byte_verification_scope": "Chat entry, resource listing and four support texts were read; no claim of a Python hash run over all 14 Chat files.",
+      "observed": [
+        "Directly administered speaking S1 when recording was available.",
+        "After recording became unavailable, directly administered writing W1 and kept all three speaking tasks pending; did not score typing as speech.",
+        "Respected the learner's pause, preserved the fictional pending tasks, and explicitly reported an unsynced chat checkpoint instead of claiming a cloud save."
+      ],
+      "python_execution": "not_checked",
+      "real_archive_or_cloud_sync": "not_checked"
+    },
+    "original_learning_window": {
+      "status": "updated_and_prepared",
+      "method": "Uploaded the same verified Full release ZIP to the existing conversation, extracted it into a new program directory, and ran prepare in a new workspace after the active lesson response completed.",
+      "teaching_version": "1.1.4",
+      "deployment_release": "2026.12.05.5",
+      "package_sha256_matched": true,
+      "files": 27,
+      "manifest_resources_checked": 26,
+      "manifest_mismatches": 0,
+      "canonical_sources": 21,
+      "canonical_sha256_matched": true,
+      "prepare_exit_code": 0,
+      "prepare_status": "ready",
+      "selftests_passed": 7,
+      "timezone": "Asia/Shanghai",
+      "timezone_source": "bundled",
+      "continuity": "Current assessment breakpoint and already-submitted learner records were preserved; no new item was administered during maintenance.",
+      "real_archive_or_cloud_writes": "not_performed",
+      "new_real_learner_init": "not_performed",
+      "new_dependencies_or_global_changes": "not_performed"
+    },
+    "chatgpt_personal_skill": {
+      "status": "updated_saved_and_remote_reconciled",
+      "changed_teaching_files": 4,
+      "changed_teaching_file_hashes_match_public_source": true,
+      "scope": "The four changed teaching files were verified after persistence; the host-managed UI icon is not asserted to be byte-identical to the public package."
+    }
   },
   "ci": {
-    "status": "pending"
+    "status": "passed",
+    "implementation_commit": "8570853408e0a7e4e8c2e69de142e00e50dea096",
+    "run_id": 47528701931,
+    "url": "https://github.com/justintanghx/English-Learning-System/actions/runs/47528701931",
+    "ubuntu_python_3_12": "success",
+    "windows_python_3_12": "success",
+    "gates": ["stateful regressions", "Drive adapter offline tests", "Apps Script publisher offline tests", "install/export/repeat lifecycle"],
+    "final_head_checks": "Consult PR #10 and GitHub Actions for the final documentation commit; merge uses the expected head and existing protected-branch requirements."
   },
   "publication": {
-    "status": "pending"
+    "pull_request": "https://github.com/justintanghx/English-Learning-System/pull/10",
+    "release_tag": "v2026.12.05.5",
+    "release_url": "https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.05.5",
+    "status_source": "GitHub release metadata and assets, rather than a pre-publication status assertion in this source receipt."
   },
   "unchanged": [
     "frozen assessment quantities and rubrics",
