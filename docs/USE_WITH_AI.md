@@ -1,0 +1,103 @@
+# 分享与跨 AI 使用
+
+**核验日期：2026-12-05。** 本指南对应英语教学技能 **1.1.1**；Gemini 部署 **2026.12.04.1** 仍为候选。平台功能可能随账号、工作区设置和产品入口变化，官方文档支持某项能力不等于本仓已在该入口完成实测。
+
+本系统的教学协议、测评资料和 Python 工具可以带到不同 AI。完整使用需要该 AI 读取必要资源、执行工具，并读写学习者自己的持久档案。仅在聊天中提供资料时，可以按教学方法学习，程序计算和自动保存须另行确认。
+
+## 先选择版本和入口
+
+1. 从[正式发行列表](https://github.com/justintanghx/English-Learning-System/releases)选择已正式发布的版本。核验日的固定入口是 [v2026.12.03.5](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.03.5)，对应提交 `a4f5fa0d3bc6d1f82f0cfb028b5cd90bdc7fcdb9`。下载后使用该版本自己的部署说明，并保留 tag 与提交记录；`main` 和 `releases/latest` 都会随维护变化。
+2. 按下表选择安装或资料使用方式。具有 Skill 入口的平台导入符合其要求的单项技能包；具备代码执行环境的 Agent 可用[仓库安装器](BOOTSTRAP.md)。不要把整个仓库 ZIP 当成所有平台通用的原生安装包。
+3. 第一次学习时确定自己的目标并建立私人档案；已有学习记录时恢复自己的档案。公开源码、安装 Skill 和取得私人档案权限分别处理。
+
+[`2026.12.04.1` 候选](releases/2026.12.04.1.md)已经记录 Gemini Full Task 的运行与恢复验收，但尚未正式发布，Windows / Linux CI 仍待完成。它的恢复组件不能视为已经包含在 `v2026.12.03.5` 中。
+
+<a id="compatibility"></a>
+
+## 各平台能使用到什么程度
+
+| 平台／入口 | 当前判断 | 使用方式与限制 |
+| --- | --- | --- |
+| **ChatGPT：有 Skills 入口** | **条件支持** | 官方支持上传 Skill；先确认自己账号的 Skills 入口、工作区权限及执行工具。导入完整单项技能后，分别验证资源读取、Python 和档案读写。本指南未新增该入口的端到端验收。 |
+| **ChatGPT：只有普通聊天／文件上传** | **教学资料可用，完整执行有条件** | 提供下述可携带协议和必要附件。文件可读取不代表脚本可执行，也不代表已安装 Skill 或能自动回写私人档案。 |
+| **Gemini Full Task** | **候选运行路径已实测** | `2026.12.04.1` Full 已在无附件新 Task 读取资源、运行工具，并在第二个空工作目录恢复。真实学习档案的云端读写未在该轮验证；详情见[宿主记录](releases/2026.12.04.1.md)。 |
+| **Gemini 普通 Chat** | **已安装，资料读取复测未通过** | 本候选的 Chat 资料包尚不能按完整可用交付；当前优先采用已验收的 Full Task 路径。Gemini Apps 与 Gemini CLI 的安装环境不同。 |
+| **Codex / Antigravity / Gemini CLI / Claude Code** | **仓库已有安装支持** | 安装器已配置官方发现目录，安装后运行 `verify` 和 `selftest`。当前设备的 Python、资源与私人档案权限仍需验证；本指南没有在四个平台逐个新增宿主验收。 |
+| **豆包普通聊天** | **附件可读时可使用教学资料；完整系统未实测** | 先验证该账号当前入口能否读取协议和所需附件，再开始教学。没有读取、执行和保存证据时，不承诺完整程序功能或自动接续。 |
+| **豆包 Skills／插件、桌面 CLI** | **平台已有接入能力，本仓待适配** | 官方提供 Skills 插件和仅桌面端可用的 CLI 连接器；本仓尚无豆包 `plugin.json`／`com.doubao/cli.json` 适配和宿主验收。接入需满足其包结构、分发与权限要求，GitHub 链接本身不完成安装。 |
+
+ChatGPT 的官方 Skills 说明按账号资格、产品入口和工作区设置提供功能；不能承诺每位使用者都有相同入口。豆包的普通聊天、插件和桌面 CLI 是不同入口，火山方舟模型 API 或其他编程产品的能力不能作为普通豆包聊天的验证证据。对应官方资料见文末。
+
+各平台的听力、口语训练仍取决于实际音频条件；同一份技能不保证不同模型的教学表达或语音评价完全相同。档案身份和保存结果必须按同一交接协议核验。
+
+## 当前已经验证的范围
+
+- 原教学技能 **1.1.1** 的本地回归、安装自测及 Windows / Linux 验证见[原版验收记录](VALIDATION_1.1.1.md)。这些结果不等于所有 AI 宿主均已验收。
+- Gemini 部署候选 **2026.12.04.1** 已记录 **85 项本地回归**与 Full Task 的资源、工具和工作副本恢复验收；普通 Chat 的资料读取复测未通过，真实档案云端读写和候选 Windows / Linux CI 仍待完成。以[候选记录](releases/2026.12.04.1.md)为准。
+- 本指南新增的是入口与能力说明，没有新增其他平台的实际安装、真实学习档案写回或永久环境保存验收。平台能运行一次，不构成它会永久保留临时工作区的保证。
+
+<a id="portable-pack"></a>
+
+## 只支持聊天附件时：导出教学包
+
+让有 Python 的环境在选定版本的仓库根目录执行，目标目录须尚不存在，且不能位于技能安装目录内：
+
+```text
+python skills/learn-english-systematically/scripts/export_handoff.py "../English-Teaching-Pack"
+```
+
+导出包含原教学资源，以及三个接续入口文件：
+
+| 文件 | 用途 |
+| --- | --- |
+| `START_HERE.md` | 告诉接收 AI 如何开始读取和恢复。 |
+| `SYSTEM_PROTOCOL.md` | 合并完整教学入口与六份参考手册。 |
+| `protocol-files.json` | 记录导出资源及指纹，供支持校验的环境核对。 |
+
+先提供 `START_HERE.md`、`SYSTEM_PROTOCOL.md` 和当前环节需要的原始附件；平台若不能解压 ZIP，就提供它可读取的单个文件，并确认读取结果。缺少的测评资源或脚本应明确报告，不以模型猜测代替。完整资料的分批提供仍须符合平台的文件和上下文限制。
+
+教学包**不包含个人学习档案**。分享给新学习者时提供教学包即可；自己换 AI 继续学习时，另行提供最新 manifest、其指向的检查点和未合并事件，或授权该 AI 读取自己的私人学习空间。技能文件不会自动传递网盘权限、录音或聊天历史。
+
+首次使用可发送：
+
+> 请先读取 START_HERE.md、SYSTEM_PROTOCOL.md 和当前任务需要的附件，告诉我实际读到了哪些资源、能否执行 Python、能否持久保存档案。我是新学习者，请先确认我的目标、时间和语音条件，并为我建立独立的私人档案。不能读取、执行或保存的部分请明确说明。
+
+已有档案时可发送：
+
+> 请按系统交接协议读取我授权的最新 manifest、检查点及未合并事件，核对 learner_id、目标、已完成题目和下一步，从原断点继续。课程结束后保存本次增量并读回核对；若不能回写，请交付可复制或下载的待同步记录。
+
+## 每个人独立保存学习进度
+
+每位学习者使用独立的 `learner_id` 和私人学习空间。不要把原作者或其他学习者的目标、作答、评分、录音、凭据及私人目录链接附在共享技能包中，也不要写入仓库、Issue 或 Pull Request。
+
+换 AI 接续时，保持同一学习者的档案身份，恢复 manifest、它指向的检查点及尚未合并的事件；不能因更换窗口或运行环境而替已有学习者重置目标、重新建档或重做已完成初测。多个 AI 轮流使用同一档案时，按单写者方式更新。
+
+课程结束后先保全新事件和检查点，再按协议更新 manifest 并读回核对。缺少连接器或权限时，交付可复制或下载的 `pending_sync` 增量，明确其实际保存位置。只有临时任务磁盘上的记录不能被称为已持久保存；环境清除后，未外存的作答不能从技能源码重建。详见[档案交接协议](../skills/learn-english-systematically/references/cloud-handoff.md)。
+
+<a id="sharing"></a>
+
+## 分享链接、原仓写权限与许可
+
+分享时提供[仓库主页](https://github.com/justintanghx/English-Learning-System)、选定的固定 Release 和本指南。仓库仍为私有时，接收者需要合法的读取权限；仓库公开后，普通访问者可以按 GitHub 的功能查看、下载或 fork。**公开可读不会自动授予原仓库的写入权限。** 原仓库的写入和合并仍受其权限与实际规则约束；本文不表示已配置任何分支保护。
+
+fork 是别人控制的独立副本，修改 fork 不会直接改动 `justintanghx/English-Learning-System`。对方可以提出 Pull Request，经原仓库的授权合并流程才会纳入原仓库。公开源码无法阻止别人保存或修改自己的副本；本说明保护边界针对原仓库的写入权限，而非禁止复制的技术措施。参见 [GitHub 个人仓库权限](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/permission-levels-for-a-personal-account-repository)与 [fork 说明](https://docs.github.com/en/pull-requests/get-started/about-forks)。
+
+核验时本仓尚无统一的 `LICENSE`。公开源码不等于已经授予 MIT 等开源许可；本指南不新增这类授权，也不替第三方材料改写许可。GitHub 平台内的查看与 fork 权利按其条款处理，其他使用、修改或再分发范围以适用许可或作者另行授权为准。详见 [GitHub 许可说明](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository)。
+
+使用现有平台、Python 和自己的档案空间即可开始，不必为分享源码另建付费服务。各 AI 的账号资格、免费额度、执行功能及第三方服务费用由平台决定，本指南不承诺所有平台的完整功能均免费，也不要求购买新的订阅。
+
+## 官方说明
+
+以下一手文档于 **2026-12-05** 核对；用于说明平台能力和发现目录，实际入口以使用者当前账号为准。
+
+| 平台 | 官方文档 |
+| --- | --- |
+| ChatGPT | [Skills 管理与账号范围](https://help.openai.com/en/articles/20001066-skills-in-chatgpt) · [文件上传](https://help.openai.com/en/articles/8555545-uploading-files-and-audio-to-chatgpt) |
+| Gemini Apps | [Skills 管理](https://support.google.com/gemini/answer/17094296?hl=en) |
+| Codex | [Skill 创建与发现目录](https://learn.chatgpt.com/docs/build-skills) |
+| Antigravity | [Skills](https://antigravity.google/docs/skills) |
+| Gemini CLI | [Agent Skills](https://geminicli.com/docs/cli/skills/) |
+| Claude Code | [Skills](https://code.claude.com/docs/en/skills) |
+| 豆包 | [插件、Skills 与 CLI 连接器](https://open.doubao.com/document/plugin-docs-center/getting-started/what-is-plugin) |
+
+[返回首页](../README.md) · [安装与更新](BOOTSTRAP.md) · [Gemini 候选验收](releases/2026.12.04.1.md)

@@ -12,6 +12,7 @@
 <p align="center">
   <a href="#start"><strong>开始学习</strong></a> &nbsp; · &nbsp;
   <a href="docs/BOOTSTRAP.md"><strong>安装与更新</strong></a> &nbsp; · &nbsp;
+  <a href="docs/USE_WITH_AI.md"><strong>分享与跨 AI 使用</strong></a> &nbsp; · &nbsp;
   <a href="https://github.com/justintanghx/English-Learning-System/releases/latest"><strong>正式版本</strong></a> &nbsp; · &nbsp;
   <a href="docs/VALIDATION_1.1.1.md"><strong>查看验收</strong></a>
 </p>
@@ -65,14 +66,19 @@
 
 ## 04 / 带到你常用的 AI
 
+**教学系统可以跨 AI 使用，完整功能取决于平台的资源读取、Python 执行与私人档案读写能力。** [分享与跨 AI 使用指南](docs/USE_WITH_AI.md)列出账号入口、安装方式和实际验收边界；每位学习者建立自己的私人档案，分享系统时不分享个人进度。
+
 | 使用方式 | 从这里开始 |
 | --- | --- |
-| **ChatGPT 等聊天产品** | 按平台支持的方式导入完整单项技能；更新已安装副本时保留同一份学习档案。 |
+| **ChatGPT** | 有 Skills 入口时按账号与工作区支持的方式导入单项技能；只有文件上传时使用可携带教学包。完整执行与保存能力另行核验。 |
 | **Gemini 网页端** | 当前推荐在 Task 中选择已通过本轮运行验收的 Full 技能；Chat 教学资料包已安装，资源读取复测仍未通过。[生成、替换与续学](docs/BOOTSTRAP.md#gemini-apps) |
 | **Codex / Antigravity / Gemini CLI / Claude Code** | 使用仓库安装器，安装后运行 `verify` 与 `selftest`。[部署说明](docs/BOOTSTRAP.md) |
-| **只支持文件附件的 AI** | 导出可携带教学包，让 AI 先读取 `START_HERE.md`，再恢复学习检查点。 |
+| **豆包** | 官方已提供 Skills／插件和桌面 CLI 接入路径；本仓尚未完成豆包插件包装与宿主验收。普通聊天能读取附件时可先使用教学资料。[能力与条件](docs/USE_WITH_AI.md#compatibility) |
+| **只支持文件附件的 AI** | 导出可携带教学包，让 AI 先读取 `START_HERE.md`；接续已有学习时另行提供自己的档案。上传全仓 ZIP 不等于原生安装。 |
 
 GitHub 发布不会自动替另一平台更新已安装的技能。脚本执行、语音与云盘读写能力，以实际使用平台为准。
+
+分享给新使用者时，优先提供[固定正式版 v2026.12.03.5](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.03.5)及其部署说明；也可从[正式发行列表](https://github.com/justintanghx/English-Learning-System/releases)选择之后已验收的版本，并记录其 tag 与提交。下述 `2026.12.04.1` 仍为候选，不能当作已正式发布的版本。
 
 Gemini 部署候选 **2026.12.04.1** 与教学技能 **1.1.1** 分别标识。候选 Task 入口在工具运行前核对包内资源，复用或恢复独立工作副本和所需时区数据，并重新执行 7 项自检；再读取原学习档案，核对目标、断点与未同步增量。环境恢复和学习进展保存分别核验，临时电脑上的文件不能代替已读回确认的持久档案。
 
@@ -81,18 +87,18 @@ Gemini 部署候选 **2026.12.04.1** 与教学技能 **1.1.1** 分别标识。�
 <details>
 <summary><strong>让当前 AI 完成安装</strong></summary>
 
-给当前 AI 本仓的读取权限，然后发送：
+让当前 AI 能读取本仓；仓库仍为私有时，先提供必要的只读授权，然后发送：
 
-> 请从私有仓库 `justintanghx/English-Learning-System` 的正式版本读取部署说明，安装 `english` 组合，使用当前用户范围。先运行 verify，告诉我实际识别到的技能和版本，再运行 selftest。如果我已有学习档案，请读取最新 manifest、其指向的检查点及未合并事件，核对学员身份后从断点续学。首次学习则先和我确定目标。
+> 请从仓库 `justintanghx/English-Learning-System` 的固定正式版本读取部署说明，先确认当前平台支持的安装与执行方式。支持仓库安装器时，安装 `english` 组合，使用当前用户范围，运行 verify 并报告实际技能和版本，再运行 selftest；其他平台按其 Skill 导入或教学资料方式使用。如果我已有学习档案，请读取最新 manifest、其指向的检查点及未合并事件，核对学员身份后从断点续学。首次学习则先和我确定目标，并建立独立的私人档案。
 
-纯聊天产品若没有代码执行或安装器环境，使用该产品的技能导入功能。Gemini 网页端按[部署说明](docs/BOOTSTRAP.md#gemini-apps)生成对应包并更新原技能；本轮 Full 已通过 Edit with Gemini 完成更新，操作与核对步骤见该说明。两个包的根层都直接包含 `SKILL.md`，当前日常学习和工具调用均优先使用 Full Task。
+纯聊天产品若有技能导入入口，可按其要求导入；只有文件上传时使用可携带教学包。Gemini 网页端按[部署说明](docs/BOOTSTRAP.md#gemini-apps)生成对应包并更新原技能；本轮 Full 已通过 Edit with Gemini 完成更新，操作与核对步骤见该说明。两个包的根层都直接包含 `SKILL.md`，当前日常学习和工具调用均优先使用 Full Task。
 
 </details>
 
 <details>
 <summary><strong>手动安装与校验</strong></summary>
 
-使用已授权 Git 客户端克隆本仓，或从 [Releases](https://github.com/justintanghx/English-Learning-System/releases) 下载固定版本 ZIP 并解压。建议 Python 3.12；Windows 或缺少 IANA 时区数据的环境需安装 `tzdata`。
+使用 Git 客户端克隆本仓，或从 [Releases](https://github.com/justintanghx/English-Learning-System/releases) 下载固定版本 ZIP 并解压；仓库仍为私有时，先授权读取。建议 Python 3.12；Windows 或缺少 IANA 时区数据的环境需安装 `tzdata`。
 
 以下以 Antigravity 当前用户范围为例，在仓库根目录执行：
 
@@ -115,7 +121,7 @@ python tools/skillhub.py selftest --agent antigravity --profile english
 python skills/learn-english-systematically/scripts/export_handoff.py "../English-Teaching-Pack"
 ```
 
-将完整教学包及最新学习检查点交给新 AI。教学包不自动包含你的个人学习档案。
+分享给新学习者时只提供教学包。自己换 AI 接续时，另行提供最新 manifest、其指向的检查点及未合并事件，或授权读取自己的私人学习空间。教学包不自动包含个人档案，也不传递云盘权限。具体步骤见[跨 AI 使用指南](docs/USE_WITH_AI.md#portable-pack)。
 
 </details>
 

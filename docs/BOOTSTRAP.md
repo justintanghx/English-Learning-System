@@ -1,10 +1,12 @@
 # 安装、验收、发布和回滚
 
-本仓库可单独克隆，也可从私有仓库页面下载固定版本的 ZIP 后解压。下列命令在本仓库根目录运行。Git 用于获取版本，安装器只读当前检出内容，支持 Windows、macOS 和 Linux 的 Python 3。建议使用已实测的 Python 3.12，Windows 也可用 `py -3.12` 代替 `python`，macOS 和 Linux 可用 `python3`。
+本仓库可单独克隆，也可从仓库的固定正式 Release 下载 ZIP 后解压。仓库仍为私有时，先取得只读授权。下列命令在本仓库根目录运行。Git 用于获取版本，安装器只读当前检出内容，支持 Windows、macOS 和 Linux 的 Python 3。建议使用已实测的 Python 3.12，Windows 也可用 `py -3.12` 代替 `python`，macOS 和 Linux 可用 `python3`。
+
+面向新使用者的入口见[分享与跨 AI 使用](USE_WITH_AI.md)。截至 2026-12-05，固定正式版为 [v2026.12.03.5](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.03.5)；本页的 Gemini 部署 `2026.12.04.1` 仍为候选，状态见[候选记录](releases/2026.12.04.1.md)。
 
 ## 在另一台电脑或另一款 AI 上使用
 
-1. 给该 AI 当前所需的仓库读取权限。在 GitHub 使用限定到单仓的只读授权，或在该电脑已授权的 Git 客户端克隆。AI 客户端若有独立云端环境，在实际执行任务的环境中部署。每个代码仓库和每个项目资料目录的授权分别管理。
+1. 确认该 AI 能读取选定版本。仓库仍为私有时，在 GitHub 使用限定到单仓的只读授权，或通过已授权的 Git 客户端克隆。AI 客户端若有独立云端环境，在实际执行任务的环境中部署。每个代码仓库和每个项目资料目录的授权分别管理。
 2. 打开实际要使用的项目或学习文件夹。先运行 `python tools/skillhub.py list`。在下列命令中替换 `AGENT`、`PROFILE` 和项目路径。脚本从自己的仓库定位资源，所以也可在别处用脚本绝对路径运行。
 3. 先安装，再验收。每台新设备、每个新运行环境或技能版本变化后可重跑。重复安装同一版本会显示 `unchanged`。在目标工作区打开新对话，请 AI 显示实际识别到的技能名，再从该技能的 `SKILL.md` 开始。使用组合时，从项目输入依次运行目录里规定的技能，用上一阶段交付物继续。
 
@@ -23,7 +25,7 @@ python tools/skillhub.py selftest --agent AGENT --profile PROFILE --project "项
 
 Codex、Antigravity 和 Gemini CLI 在同一个项目目录可共用同一份安装。Claude Code 在该项目下使用自己的发现目录。去掉 `--project` 会改为安装到当前设备的用户目录，适合希望各项目共同可见的技能。日常区分个人和工作时，优先指定项目目录。可重复给出 `--profile` 或 `--skill`；顺序按组合后单项保留，重复项执行一次。去掉 `--apply` 可预览位置及版本。
 
-纯聊天产品如支持导入技能，可把完整的单项技能目录按产品要求导入。只支持附件时，可让 AI 从目录中的 `SKILL.md` 阅读必要资源。涉及脚本、Office 文件、语音或云端档案的任务，还需要当前 AI 提供相应能力。打开网页链接、登录同一个账户、下载文件到个人电脑，分别不会替另一款 AI 的远端执行环境完成部署。
+纯聊天产品如支持导入技能，可把完整的单项技能目录按产品要求导入。只支持附件时，使用[可携带教学包](USE_WITH_AI.md#portable-pack)，让 AI 从 `START_HERE.md` 阅读完整协议和必要资源；上传整个仓库 ZIP 不等于原生安装。涉及脚本、Office 文件、语音或云端档案的任务，还需要当前 AI 提供相应能力。打开网页链接、登录同一个账户、下载文件到个人电脑，分别不会替另一款 AI 的远端执行环境完成部署。
 
 英语技能 1.1.1 新增时区检查和复习自测。直接使用原版安装器时，Windows 或没有系统 IANA 数据库的 Python 环境先运行 `python -m pip install tzdata`，再执行 selftest；该依赖只提供时区数据，不修改系统时区。下方的 Gemini 部署版另附离线时区数据和运行恢复入口。运行中的语音、云盘读写和文件权限须在实际宿主验证；本地 Python 自测不能替代这些能力检查。
 
@@ -128,7 +130,7 @@ git worktree add --detach "../previous-release" PREVIOUS_COMMIT
 
 ## 仓库更名与既有安装
 
-仓库规范名称为 `justintanghx/English-Learning-System`，历史名称为 `justintanghx/Personal-Skills` 和 `justintanghx/English-Learning-Hub`，GitHub 仓库 ID 保持 `1478894447`，仍为私有仓库。更名发布 `2026.12.03.5` 保留英语技能 `1.1.1` 的全部 18 个文件及原 SHA-256；`personal` 作用域和安装组合 `english` 也保持不变。
+仓库规范名称为 `justintanghx/English-Learning-System`，历史名称为 `justintanghx/Personal-Skills` 和 `justintanghx/English-Learning-Hub`，GitHub 仓库 ID 保持 `1478894447`。更名发布 `2026.12.03.5` 保留英语技能 `1.1.1` 的全部 18 个文件及原 SHA-256；`personal` 作用域和安装组合 `english` 也保持不变。
 
 新版安装器仅接受目录明确列出的历史仓名，不接受通配符或其他仓库。旧安装凭据未记录 repository ID 时，按明确历史名称和原技能指纹核验；已记录的 ID 若冲突则拒绝。相同技能版本重复安装保持 `unchanged`，旧凭据也保留原字节；真正更新技能时才记录新仓名和稳定 ID。不要手工修改凭据来绕过本地改动检查。
 
@@ -154,6 +156,8 @@ git remote set-url origin https://github.com/justintanghx/English-Learning-Syste
 
 ## 权限
 
-新 AI 的日常使用只需对本仓的读取权限。维护者另行授权本仓写入。可在 GitHub App 的 **Only select repositories** 中选择仓库，或为每个工作环境配单仓只读凭据。给同一应用勾选多个仓库时，该应用能读取相应各仓。项目文件、档案或云盘的权限单独授予。仓库内的安装器无需账户令牌，模板内的原始外部链接继续遵循原服务的访问权限。
+新 AI 的日常使用只需读取本仓，维护者另行授权本仓写入。仓库公开时，普通访问者不会因此获得原仓库的写入权限；自己的 fork 与原仓库分别管理。仓库仍为私有时，可在 GitHub App 的 **Only select repositories** 中选择仓库，或为每个工作环境配单仓只读凭据。给同一应用勾选多个仓库时，该应用能读取相应各仓。
+
+每位学习者使用独立 `learner_id` 和私人学习空间，项目文件、档案或云盘的权限单独授予。分享教学包时不附带真实学习档案或凭据。仓库内的安装器无需账户令牌，模板内的原始外部链接继续遵循原服务的访问权限。原仓写权限、fork 与当前许可状态见[分享边界](USE_WITH_AI.md#sharing)。
 
 [GitHub 单仓部署密钥](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys) · [GitHub 精细授权](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
