@@ -2,7 +2,7 @@
   "date": "2026-12-05",
   "deployment": "2026.12.05.3",
   "source_commit": "ef2202fc69b6dec7059b0be6800da781151bd102",
-  "evidence_source": "Observed account update and two independent Gemini conversation results; no private URLs included",
+  "evidence_source": "Observed account update, independent Gemini resource and private archive read-only checks, private Apps Script activation, coordinated bootstrap maintenance and fictional browser QA; no private identities or URLs included",
   "ci": {
     "run_id": 47489395991,
     "status": "success",
@@ -10,8 +10,16 @@
     "ubuntu_job": 145578415355
   },
   "gemini_account_skills": {
-    "full": {"saved": true, "enabled": true, "files": 24},
-    "chat": {"saved": true, "enabled": true, "files": 12}
+    "full": {
+      "saved": true,
+      "enabled": true,
+      "files": 24
+    },
+    "chat": {
+      "saved": true,
+      "enabled": true,
+      "files": 12
+    }
   },
   "full_new_task": {
     "attachment": false,
@@ -20,11 +28,19 @@
     "manifest_entries_verified": 23,
     "integrity_manifest_sha256": "af39206a1e3a8e3d135f8a556d96e15ea41ee32277cf72ae289f6fd5bcc0e182",
     "canonical_sha256": "3597dc830fb8354ba7f7f8d227c48db653958791ed306fe236436d0349998f47",
-    "commands": {"prepare": 0, "init": 0, "validate": 0, "render": 0},
+    "commands": {
+      "prepare": 0,
+      "init": 0,
+      "validate": 0,
+      "render": 0
+    },
     "uncached_selftests_passed": 7,
     "fictional_html_bytes": 31687,
-    "html_controls_present": ["motion-toggle", "print-report"],
-    "browser_visual_acceptance": "not_performed",
+    "html_controls_present": [
+      "motion-toggle",
+      "print-report"
+    ],
+    "browser_visual_acceptance": "not_performed_in_this_task_see_separate_browser_qa",
     "learner_archive": "not_checked",
     "cloud_sync": "not_checked",
     "network_used": false,
@@ -34,25 +50,217 @@
     "attachment": false,
     "mode": "Chat",
     "resource_read_acceptance": "passed",
-    "resources_read": ["SKILL.md", "references/drive-sync.md", "references/runtime-recovery.md", "references/assessment.md"],
+    "resources_read": [
+      "SKILL.md",
+      "references/drive-sync.md",
+      "references/runtime-recovery.md",
+      "references/assessment.md"
+    ],
     "all_resources_byte_hash_acceptance": "not_performed",
     "python_execution": "not_performed",
     "drive_access": "not_performed"
   },
+  "full_authorized_archive_readonly_acceptance": {
+    "status": "passed",
+    "actual_tools_used": [
+      "drive:search_files",
+      "drive:get_file_metadata",
+      "drive:download_file_content"
+    ],
+    "raw_sync_config_sha256_verified": true,
+    "raw_manifest_and_checkpoint_sha256_verified": true,
+    "learner_protocol_schema_revision_verified": true,
+    "unique_sync_config_verified": true,
+    "configured_direct_child_directories_verified": true,
+    "production_writes": false
+  },
+  "gemini_final_handoff_acceptance": {
+    "status": "passed",
+    "actual_tool_used": "drive:download_file_content",
+    "fresh_files": [
+      "START_HERE",
+      "manifest",
+      "sync-config"
+    ],
+    "all_three_raw_byte_hashes_verified": true,
+    "existing_checkpoint_pointer_preserved": true,
+    "queue_only_rule_confirmed": true,
+    "no_direct_write_fallback_confirmed": true,
+    "frozen_records_preservation_confirmed": true,
+    "matching_success_receipt_requirement_confirmed": true,
+    "production_writes": false
+  },
+  "gemini_existing_drive_tool_inventory": {
+    "inspection_tool": "retriever:expand_tools",
+    "complete_inventory_and_parameters_inspected": true,
+    "update_file_properties": [
+      "fileId",
+      "parentId",
+      "title"
+    ],
+    "create_file_properties": [
+      "base64_content",
+      "explanation",
+      "mime_type",
+      "parent_id",
+      "text_content",
+      "title",
+      "waitForPreviousTools"
+    ],
+    "upload_file_revision_available": false,
+    "update_content_or_etag_parameters_available": false,
+    "fictional_same_id_write_probe": "not_attempted_capability_absent",
+    "chosen_save_path": "private_apps_script_queue"
+  },
   "apps_script_cloud": {
     "private_project_created": true,
     "source_saved_and_read_back": true,
-    "oauth": "pending_identity_verification_and_consent",
-    "fictional_cloud_test": "not_performed",
-    "production_configuration": "not_created",
-    "trigger": "not_installed"
+    "oauth": "granted",
+    "oauth_permissions": [
+      "Drive file access",
+      "script trigger management"
+    ],
+    "public_web_app_deployed": false,
+    "fictional_cloud_test": {
+      "status": "fictional_cloud_smoke_test_verified",
+      "first_run": {
+        "revision": 2,
+        "writes": 1,
+        "status": "verified"
+      },
+      "repeat_run": {
+        "revision": 2,
+        "writes": 0,
+        "status": "idle_or_pending"
+      },
+      "fixed_manifest_id_preserved": true,
+      "immutable_evidence_preserved": true,
+      "existing_receipt_preserved_on_repeat": true,
+      "production_configuration_changed_by_sandbox": false
+    },
+    "production_configuration": {
+      "created": true,
+      "initial_activation_verified": true,
+      "enabled": true,
+      "publisher_mode": "apps_script",
+      "write_transport": "driveapp_single_writer",
+      "private_route_copy_enabled": true,
+      "latest_archive_reread_before_activation": true,
+      "learner_identity_and_checkpoint_hash_verified": true,
+      "disabled_phase_diagnosis": {
+        "status": "configuration_verified",
+        "content_write_tested": false,
+        "trigger_count": 0
+      },
+      "initial_enabled_manual_run": {
+        "status": "idle_or_pending",
+        "writes": 0,
+        "results": []
+      },
+      "post_maintenance_reactivation": "verified",
+      "post_maintenance_enabled_manual_run": {
+        "status": "idle_or_pending",
+        "writes": 0,
+        "results": []
+      }
+    },
+    "trigger": {
+      "status": "reinstalled_after_maintenance_and_ui_verified",
+      "initial_installation_and_ui_verification": "passed",
+      "count_after_removal_verified": 0,
+      "current_count_verified": 1,
+      "handler": "runEnglishSyncOnce",
+      "type": "time_driven_minutes_timer",
+      "interval_minutes": 15,
+      "scheduled_execution": "not_yet_observed"
+    },
+    "first_real_learner_queue_publication": "not_yet_observed"
   },
   "official_mcp_cloud": {
     "connection": "not_created",
-    "oauth_configuration_page": "unavailable_in_current_browser",
-    "same_id_and_etag_probe": "not_performed"
+    "gemini_connection_confirmation_page": "reached_with_official_endpoint",
+    "security_consent": "user_approved",
+    "connect_action_attempted": true,
+    "automatic_registration": "not_supported_as_reported_by_gemini",
+    "required_configuration": [
+      "OAuth client ID",
+      "OAuth client secret"
+    ],
+    "current_blocker": "oauth_client_registration_and_configuration_required",
+    "earlier_cloud_oauth_configuration_page": "unavailable_in_browser_during_earlier_attempt",
+    "same_id_and_etag_probe": "not_performed",
+    "release_component": "optional_not_enabled"
   },
-  "real_learner_writes_this_verification": false,
+  "browser_qa": {
+    "status": "passed_for_recorded_scope",
+    "data": "fictional_existing_test_fixture",
+    "html_bytes": 47091,
+    "html_sha256": "00c906f66980629184b9e94f554da3b5a9403ebe59ca3773e17b71681013ebd0",
+    "publicly_published": false,
+    "viewport_method": "real_iframe_css_width_in_desktop_browser",
+    "viewports": [
+      {
+        "iframe_css_width": 1280,
+        "client_width": 1263,
+        "scroll_width": 1263,
+        "global_horizontal_overflow": false
+      },
+      {
+        "iframe_css_width": 390,
+        "client_width": 373,
+        "scroll_width": 373,
+        "global_horizontal_overflow": false
+      },
+      {
+        "iframe_css_width": 360,
+        "client_width": 343,
+        "scroll_width": 343,
+        "global_horizontal_overflow": false
+      }
+    ],
+    "screenshots_inspected": [
+      "header",
+      "score_chart",
+      "evidence_region",
+      "expanded_item_details"
+    ],
+    "motion_toggle_label_and_pressed_state": "passed",
+    "filters": {
+      "incorrect": "8/20",
+      "guessed": "1/20",
+      "all_restored": 20
+    },
+    "item_details_expand": "passed",
+    "print_control_present": true,
+    "print_pdf_acceptance": "not_performed",
+    "physical_mobile_device_acceptance": "not_performed"
+  },
+  "production_configuration_created": true,
+  "production_bootstrap_maintenance": {
+    "status": "content_maintenance_and_reactivation_verified",
+    "route_disabled_and_script_paused": true,
+    "trigger_removal_verified_zero": true,
+    "start_here_updated_same_file_id": true,
+    "prior_bytes_backed_up_to_private_journal": true,
+    "manifest_changed_fields_scope": [
+      "bootstrap file hash",
+      "sync configuration locator",
+      "maintenance metadata",
+      "derived view metadata"
+    ],
+    "independent_raw_byte_verification_receipt_created": true,
+    "previous_receipts_preserved": true,
+    "protocol_events_answers_and_scores_preserved": true
+  },
+  "production_manifest_written": true,
+  "production_learning_pointer_changed": false,
+  "production_revision_changed": false,
+  "production_checkpoint_written": false,
+  "production_learning_event_created": false,
   "paid_services_enabled": false,
-  "formal_release": "not_published"
+  "formal_release": {
+    "tag": "v2026.12.05.3",
+    "status_authority": "GitHub Release publication state and tag target",
+    "note": "This record describes acceptance scope; publication and fixed commit must be verified against GitHub."
+  }
 }
