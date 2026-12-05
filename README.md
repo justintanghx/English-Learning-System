@@ -1,115 +1,261 @@
 <p align="center">
-  <img src="docs/visuals/hero.svg" width="100%" alt="English Learning System：以现实目标为方向，连接听、说、读、写的个人英语学习系统。">
+  <img src="docs/visuals/hero.svg" width="100%" alt="English Learning System：从真实目标出发，连接听、说、读、写与长期学习档案。">
 </p>
 
-<h1 align="center">从真实目标出发，让英语持续进阶。</h1>
+<h1 align="center">English Learning System</h1>
 
 <p align="center">
-  目标、测评、课程、复习与学习档案，组成一条可以接续的学习路径。<br>
-  每次练习有依据，每次反馈有去处，下次上课接得上。
+  <strong>从真实任务出发，让语言能力持续生长。</strong><br>
+  From meaningful tasks to lasting language capability.
 </p>
 
 <p align="center">
-  <a href="#start"><strong>开始学习</strong></a> &nbsp; · &nbsp;
-  <a href="docs/BOOTSTRAP.md"><strong>安装与更新</strong></a> &nbsp; · &nbsp;
-  <a href="docs/USE_WITH_AI.md"><strong>分享与跨 AI 使用</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/justintanghx/English-Learning-System/releases/latest"><strong>正式版本</strong></a> &nbsp; · &nbsp;
-  <a href="docs/releases/2026.12.05.4.md"><strong>查看版本验收</strong></a>
+  研究支持的教学设计 · 可追溯的能力证据 · 可接续的私人学习档案<br>
+  Research-informed teaching · Traceable evidence · Portable learning continuity
 </p>
 
-<p align="center"><sub>教学技能 1.1.3 &nbsp; / &nbsp; 英语专用仓库 &nbsp; / &nbsp; 个人学习档案独立保存</sub></p>
+<p align="center">
+  <a href="#chinese"><strong>中文介绍</strong></a> &nbsp; · &nbsp;
+  <a href="#english"><strong>English</strong></a> &nbsp; · &nbsp;
+  <a href="#architecture"><strong>实现方式 / Architecture</strong></a> &nbsp; · &nbsp;
+  <a href="#start"><strong>开始学习 / Get started</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.05.5"><strong>正式版本 / Release</strong></a>
+</p>
 
-**本页对应部署版本 `2026.12.05.4`，新增可追溯的测评质量审查与报告摘要。** 审查与原学习档案分别保存，继续沿用原有教学协议、评分规则和学习断点。账号连接和私人部署需分别配置，更新仓库不会自动更新其他 AI 中的技能。
+<p align="center"><sub>Teaching skill 1.1.4 &nbsp; / &nbsp; Deployment 2026.12.05.5 &nbsp; / &nbsp; Personal learning records stay separate</sub></p>
 
-**本轮已通过 216 项本地测试、Gemini 原技能更新及无附件新会话验收。** Full 实际运行质量检查与报告，并拒绝错误检查点绑定；Chat 实际读取新版教学和审查资料。报告通过静态与渲染检查，本轮未重新完成桌面、窄屏及打印的浏览器实测。CI、正式发布状态、固定提交与包指纹见[本轮发布与验收记录](docs/releases/2026.12.05.4.md)。
+---
+
+<a id="chinese"></a>
+
+## 中文 / 把学习目标转化为一条可以执行、验证与接续的路径
+
+**English Learning System 是一套面向 AI Agent 的个性化英语学习系统。** 它把需求分析、初始诊断、课程规划、听说读写训练、反馈、间隔复习与阶段验证连接起来，让 AI 能依据同一套教学协议持续组织学习。
+
+项目由三部分共同构成：**可阅读的教学规范、可执行的程序工具，以及独立保存的个人学习档案。** 教学规范说明如何教、如何评；程序处理记录校验、指标计算、复习调度与报告生成；个人档案保存目标、原始表现和下一步。完整执行需要宿主具备相应工具与授权，具体条件见[跨 AI 使用](#portability)。
+
+### 同一套方法，每个人自己的学习路径
+
+使用同一正式版本的学习者，共享教学原则、测评蓝图、评分与证据规则，以及相应安装包中的实现代码。个性化发生在目标、材料和教学安排上。
+
+| 共享的系统基础 | 随学习者调整的内容 |
+| --- | --- |
+| 从实际任务出发，明确成功标准 | 日常交流、学术学习、职业沟通等具体场景与目标 |
+| 先诊断，再确定课程起点与阶段 | 已有能力、优先短板、阶段内容与单元数量 |
+| 输入、输出、语言形式与流利度训练相结合 | 材料难度、练习比重、支架程度与每次学习时长 |
+| 保留首答、提示、纠正和延迟表现 | 个人词汇、短语、重点句、易错点与复习安排 |
+| 用独立表现、保持与迁移证据判断进展 | 每个人的目标达成情况与下一步任务 |
+
+不同 AI 的语言生成与语义判断可能不同；同一套协议和代码提供共同的流程与计算规则，不承诺各平台产生完全相同的回答或学习结果。每位学习者建立自己的身份与私人档案，其他人不会继承仓库维护者的目标、答案或云盘权限。
+
+### 教学设计：以真实运用为方向，以实际表现为依据
+
+系统借鉴国际语言教育与学习科学中的成熟框架和研究成果，并将其落实为可执行的教学要求。[^cefr][^nation][^explicit][^retrieval][^spacing][^feedback][^scaffolding]
+
+| 教育理念 | 在系统中的具体落实 |
+| --- | --- |
+| **CEFR 行动导向理念** | 把“提高英语”转为可观察的沟通任务，例如读懂安排、澄清条件、说明变化和完成回复；用描述语帮助明确情境、支持条件与成果。[^cefr] |
+| **Nation 四类语言活动框架** | 在一个阶段内统筹意义导向输入、意义导向输出、语言形式学习和流利度发展；流利度练习使用相对熟悉的语言。[^nation] |
+| **交际任务与显式教学相结合** | 围绕任务提供简短、必要的词汇、搭配、语法或发音说明，通过示例、引导练习和独立表达推进学习。[^explicit] |
+| **主动提取** | 先尝试回忆或表达，再揭示提示与答案；区分“认得”“能够主动使用”和“接受帮助后完成”。[^retrieval] |
+| **间隔练习与延迟验证** | 把复习分布在时间中，分别观察即时表现、延迟保持和新情境中的运用。[^spacing] |
+| **纠错反馈与再次尝试** | 保留原始回答，提供自我修正机会，再用新的相近任务检查改善；根据准确性或流利度目标调整反馈时机。[^feedback] |
+| **支架渐退与认知负荷管理** | 初期提供例子、关键词和句框，随表现改善逐步撤除帮助，使学习者承担更多独立理解与表达。[^scaffolding] |
+
+四类活动的分配以课程整体为单位调整；每节课各占 25%、固定复习天数或某个通过比例，都不是普适的教育学常数。项目中的题量、门槛和调度间隔是明确、可版本化的设计规则。
+
+**证据定位：研究支持具体方法，整套产品的学习效果仍需独立验证。** 本系统参考 CEFR 描述语开展教学诊断与目标验收，目前不提供 CEFR 认证，也不把内部测验百分比直接换算成 CEFR 等级，也不声称能够预测 IELTS 或 TOEFL 考试分数。AI 个人辅导亦不能替代行动导向学习中的全部真实社会互动。
+
+[教学方法与研究边界](skills/learn-english-systematically/references/pedagogy.md) · [课程编排](skills/learn-english-systematically/references/curriculum.md) · [测评规则](skills/learn-english-systematically/references/assessment.md) · [记忆与反馈](skills/learn-english-systematically/references/memory-and-feedback.md)
+
+### 学习如何形成闭环
+
+<p align="center">
+  <img src="docs/visuals/learning-loop.gif" width="100%" alt="学习闭环概念动效：目标、诊断、练习、复习和迁移依次连接。">
+</p>
+
+<p align="center"><sub>学习过程示意，不代表个人成绩或实时进度。Concept illustration, not learner data. <a href="docs/visuals/learning-loop-still.png">静态版本 / Still image</a></sub></p>
+
+| 环节 | 系统组织的学习活动 | 留下的依据 |
+| --- | --- | --- |
+| **需求与诊断** | 确认使用场景、时间和音频条件，分块完成必要初测 | 目标意向、原始回答、作答条件与待补证据 |
+| **目标与课程** | 诊断后确定正式目标、能力要点、有限的阶段与单元 | 目标版本、课程结构与验收标准 |
+| **学习与练习** | 从理解和示例进入引导练习，再逐步独立完成任务 | 首答、帮助程度、反馈、作品与学习材料 |
+| **保持与迁移** | 主动回忆、间隔复练，并在新材料、新情境中验证 | 复习历史、延迟表现与迁移证据 |
+| **阶段验证与接续** | 按已确定规则评估成果，记录下一步并保存 | 分项结果、学习断点和可恢复的档案 |
+
+**教师负责推进，学习者保有选择权。** 每个测评小块结束后，AI 应核对已交作答与断点，说明安排并直接呈现下一项可进行的任务。仍有可完成的必需初测时，默认继续初测；音频不可用时先安排其他可进行的诊断。学习者可暂停、调整时间或主动提出专项问题，实际阻碍与返回断点须被记录。
+
+### 让进展看得见，也说得清
+
+个人 HTML 报告由已保存的学习档案生成，结合图表、表格、动态展示和可展开明细，解释“完成了什么、哪里已有证据、哪里还需要练习”。报告保留动效开关、减少动效偏好、无 JavaScript 静态阅读和打印样式；展示生成时的快照，需重新生成才反映新进展。
+
+| 展示内容 | 所表达的含义 |
+| --- | --- |
+| **目标、课程与下一步** | 当前目标、阶段位置与待完成事项 |
+| **分项成绩与趋势** | 最近有效测评结果；趋势比较需要相应可比条件 |
+| **掌握与证据覆盖** | 已有合格证据的能力要点，以及尚未验证的部分 |
+| **个人学习资料** | 已记录的生词、短语、重点句、文章与易错点 |
+| **档案与审查状态** | 保存、待同步及与当前检查点匹配的质量摘要 |
+
+课程完成率、测验正确率、目标达成与长期保持分别呈现。未测能力保留未知状态；卡片展示实际记录，系统不为填满界面而编造学习内容。
+
+[测评质量审查](skills/learn-english-systematically/references/assessment-quality.md)为结论增加可核对的依据：工具检查结构、蓝图覆盖、算术、原卷与检查点字节绑定及必要证据字段；审查者仍须实际阅读或听音，判断题意、替代答案和评分解释。听力与口语判断需要相应真实音频证据。审查结果另行保存，不改写已封存的试题、原始作答和历史分数。
+
+---
+
+<a id="english"></a>
+
+## English / A coherent path from learning goals to demonstrated ability
+
+**English Learning System is a personalized English learning system for AI agents.** It connects needs analysis, initial diagnosis, curriculum planning, language practice, feedback, review and progress assessment through a shared teaching protocol.
+
+The implementation brings together **teaching specifications, executable tools and a separate private learning record**. The specifications define instruction and assessment. The tools validate records, calculate progress indicators, schedule reviews and generate reports. The private record preserves the learner's goals, original responses and next step. Full operation depends on the host's execution capabilities and the learner's permissions.
+
+### A shared foundation, an individual curriculum
+
+Learners using the same official release share its teaching principles, assessment blueprints, scoring and evidence rules, and the code included in their deployment package. Their goals, starting points, materials, practice priorities, level of support and review schedules remain individual.
+
+A learner preparing for workplace communication and a learner preparing for everyday conversation therefore follow a common instructional framework while working on different tasks. Records belong to each learner. Sharing the system does not share another person's answers, credentials or cloud access.
+
+Different AI models may generate different explanations and make different semantic judgments. Common specifications and code establish shared procedures and calculations; they do not guarantee identical AI outputs or learning outcomes across platforms.
+
+### Teaching principles and their implementation
+
+The system draws on established language-education frameworks and research on learning and memory. Each principle has a concrete instructional role.
+
+| Foundation | What it means in practice |
+| --- | --- |
+| **The CEFR's action-oriented approach** | Define observable communication outcomes in meaningful situations, using descriptors to clarify context, support and expected performance. Individual AI practice covers only part of the framework's broader social and collaborative dimension. [^cefr] |
+| **Nation's Four Strands** | Plan meaning-focused input, meaning-focused output, language-focused learning and fluency development across a course; use familiar language for fluency practice. [^nation] |
+| **Communicative tasks with explicit instruction** | Connect meaningful tasks with focused explanations, examples, guided practice and increasingly independent production. Research on explicit instruction supports this component, rather than validating the entire curriculum. [^explicit] |
+| **Retrieval practice** | Ask learners to recall or produce language before revealing help. Keep recognition, independent recall and supported performance distinct. Evidence from vocabulary learning does not establish an equivalent gain in every communicative skill. [^retrieval] |
+| **Spaced practice** | Distribute review over time and observe delayed retention as well as immediate performance. Suitable spacing depends on the learning target and retention period. [^spacing] |
+| **Corrective feedback** | Preserve the initial response, invite self-correction and check improvement through another task. Feedback timing and form depend on the activity and learner. [^feedback] |
+| **Scaffold fading** | Offer models, cues and sentence frames when needed, then reduce support as the learner becomes more capable. [^scaffolding] |
+
+These principles inform a practical sequence: establish needs and collect baseline evidence; define the formal goal and curriculum; teach through input, examples, practice and independent production; revisit learning through retrieval and spaced review; evaluate retention and transfer; save the next step for continuity.
+
+**Research-informed methods and product-level validation are distinct.** The complete system has not yet undergone independent outcome validation. Course allocations, item counts, passing thresholds and review intervals are explicit design choices, not universal scientific constants. A prescribed 25% split in every lesson is not required.
+
+**The tutor owns the default sequence; the learner retains agency.** After each assessment block, the AI should reconcile submitted responses and the saved breakpoint, explain the next step and present the next feasible task. Remaining feasible diagnostic components take priority over optional remediation. If audio is unavailable, proceed with other feasible components. Respect pauses, time limits and explicit learner requests, recording any obstruction and the point of return.
+
+Assessment is criterion-based and references CEFR descriptors. It does not award CEFR certification, provide an externally calibrated proficiency conversion or claim to predict IELTS or TOEFL scores. Practice success, independent performance, delayed retention and transfer to unfamiliar situations remain separate evidence.
+
+### A learning record that can explain progress
+
+The personal HTML dashboard combines charts, tables, motion and expandable details. It presents the current goal and next step, valid assessment results, evidence coverage, learning materials, and archive or review status. Course completion, test accuracy and goal attainment are shown separately. Unknown abilities remain unknown, and material cards reflect recorded learning content.
+
+Reports support a motion toggle, reduced-motion preferences, static reading without JavaScript and print styles. Each report is a generated snapshot; it must be regenerated to show later changes.
+
+Assessment-quality tools check record structure, blueprint coverage, arithmetic, original-file hashes, checkpoint binding and required evidence fields. Reviewers must still examine the actual items, responses and, where relevant, audio. Software checks cannot establish semantic correctness, genuine independence or psychometric validity. Reviews are stored separately from original answers and historical scores.
+
+### Continuity across sessions
+
+Teaching resources and learner records have separate lifecycles. A new session reads the learner's archive entry point, current checkpoint, unmerged events and applicable quality reviews before resuming. Changing AI hosts requires access to those resources and a check of the new host's capabilities.
+
+The repository supplies recovery and synchronization components; installation alone does not grant cloud permissions or create a working backup. Successful saving requires verification of the written record or a matching synchronization receipt. The architecture and deployment options below make these responsibilities explicit.
+
+---
+
+<a id="architecture"></a>
+
+## 实现方式 / How the system works
+
+完整执行模式由 AI 教学协调、Python 工具与已授权的私人档案共同工作。纯对话模式使用教学资料，程序执行和自动存档能力须另行确认。
+
+In full execution mode, the AI tutor coordinates instruction, Python tools process structured records, and authorized storage preserves continuity. A text-only deployment uses the teaching materials; execution and automatic saving require additional capabilities.
+
+```mermaid
+flowchart TB
+  P["教学协议 / Teaching protocol"] --> A["AI 教学协调 / AI tutor"]
+  G["个人目标与表现 / Goals and performance"] --> A
+  A <--> T["Python 工具 / Executable tools"]
+  A <-->|"授权读写 / Authorized access"| D["私人档案 / Private archive"]
+  T --> R["指标与报告 / Metrics and reports"]
+  R --> A
+```
+
+| 组成 / Component | 实现职责 / Responsibility |
+| --- | --- |
+| [教学入口与规范 / Teaching specifications](skills/learn-english-systematically/SKILL.md) | Markdown 教学协议、JSON 测评蓝图与示例，定义教学和评估要求。 / Markdown protocols and JSON blueprints define instruction and assessment. |
+| [学习引擎 / Learning engine](skills/learn-english-systematically/scripts/learning_engine.py) | 校验结构、计算分项指标，并调用报告渲染。 / Validate learner data, calculate indicators and invoke report rendering. |
+| [复习调度 / Review scheduler](skills/learn-english-systematically/scripts/review_scheduler.py) | 根据已有尝试记录与显式规则安排复习。 / Schedule review from recorded attempts and explicit rules. |
+| [档案工具 / Archive tools](skills/learn-english-systematically/scripts/learning_archive.py) | 检查事件和检查点，支持现有协议内的恢复与无冲突追加。 / Validate events and checkpoints; support recovery and conflict-free appends within the supported protocol. |
+| [质量审查 / Assessment quality](skills/learn-english-systematically/scripts/assessment_quality.py) | 检查原卷、记录与审查证据的结构和绑定关系。 / Check the structure and binding of forms, records and review evidence. |
+| [可视化 / Dashboard](skills/learn-english-systematically/scripts/learning_dashboard.py) | 从结构化档案生成可离线阅读的 HTML 报告。 / Generate an offline-readable HTML report from structured records. |
+| [部署与运行 / Deployment and runtime](tools/gemini_runtime.py) | 核对固定版本、文件集合与哈希，准备工作副本并运行自检。 / Verify release resources and hashes, prepare a working copy and run self-checks. |
+
+### 存档与同步 / Persistence and synchronization
+
+学习记录采用独立学员身份、追加事件、版本化检查点与可恢复的 `manifest.json` 指针。更新技能和迁移档案分别验证；已封存目标、试卷、原始作答、评分规则和学习断点继续保留。多个 AI 接续时采用单写者更新方式。
+
+Learner identity, append-only events, versioned checkpoints and a recoverable `manifest.json` pointer support continuity. Skill upgrades and record migrations are verified separately. Frozen goals, forms, original responses, scoring rules and breakpoints are preserved, with a single writer coordinating updates.
+
+可按宿主能力选择[私有 Apps Script 队列同步器](tools/apps-script-sync/README.md)或[Drive API / MCP 适配器](tools/drive-mcp-adapter/README.md)。队列方案由宿主提交增量、同步器发布到原档案并生成回执；它是异步流程，收到匹配的成功回执前仍应报告待同步。直接接口须实际验证内容读写能力。两条路径均需学习者自己的授权与配置，公开仓库不携带私人连接。
+
+Depending on host capabilities, use the private Apps Script queue or the Drive API / MCP adapter linked above. Queue submissions are asynchronous and remain pending until a matching success receipt is verified. Direct integrations require actual content-read/write checks. Both paths require the learner's own authorization and configuration.
+
+[档案交接 / Handoff](skills/learn-english-systematically/references/cloud-handoff.md) · [数据约定 / Data contract](skills/learn-english-systematically/references/data-contract.md)
+
+<a id="portability"></a>
+
+## 跨 AI 使用 / Portability and capability boundaries
+
+正式教学源包含 **21 个文件**。Gemini 的两种部署包来自同一份教学源，功能取决于包内容和宿主实际能力。
+
+The canonical teaching source contains **21 files**. Gemini's two deployment packages derive from that source, with capabilities determined by their contents and the host environment.
+
+| 部署方式 / Deployment | 包含内容与条件 / Contents and requirements |
+| --- | --- |
+| **Gemini Full · 27 files** | 完整教学资源、Python 工具与运行适配。程序功能须在支持执行的 Task 中运行，并另行核验音频与档案权限。 / Full resources, Python tools and runtime support; requires an execution-capable Task and separate checks for audio and archive access. |
+| **Gemini Chat · 14 files** | 教学与审查资料，不含 Python 执行脚本。适用于对话引导与资料阅读，不能据此声称已完成程序校验或自动同步。 / Teaching and review materials without Python scripts; supports conversational guidance and reading, without implying executable validation or automatic synchronization. |
+| **CLI / Agent installation** | 安装器提供 Codex、Antigravity、Gemini CLI、Claude Code 的部署路径，安装后运行 `verify` 与 `selftest`；适配路径不等于每个平台、账号均已实测。 / Installer targets are available for these agents; verify the actual installation and environment. |
+| **ChatGPT、豆包及其他 AI / Other hosts** | 按宿主实际开放的技能或附件入口使用；逐项核验读取、执行、音频和存档能力。 / Use the skill or attachment mechanisms actually available, then verify reading, execution, audio and persistence capabilities. |
+
+完整性检查用于发现缺失、意外改动与版本不匹配，不能替代可信来源或宿主验收。当前 Gemini Full 运行入口支持六个工具入口，并在每次 `prepare` 与 `run` 时实际执行七项自检。具体安装、打包和已验收范围见[部署说明](docs/BOOTSTRAP.md)与[跨 AI 指南](docs/USE_WITH_AI.md)。
+
+Integrity checks detect missing, changed or mismatched resources; they do not replace a trusted source or host verification. The current Full runtime exposes six tool entry points and performs seven self-checks on each `prepare` and `run`. See the deployment and cross-AI guides for procedures and recorded validation scope.
+
+GitHub 发布不会自动更新已导入其他平台的技能。分享时使用[固定正式版本](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.05.5)，只分享教学资源；个人进展和权限另行管理。所选 AI 与云服务的账号条件、额度和费用由各自平台决定。
+
+A GitHub release does not automatically update skills already imported into another platform. Share a fixed official release and keep learner records and permissions separate. Account availability, quotas and any charges depend on the chosen AI and storage providers.
 
 ---
 
 <a id="start"></a>
 
-## 01 / 开始今天的学习
+## 开始学习 / Get started
 
-把技能安装到你使用的 AI，授权它读取自己的学习档案，然后选一句开始。正式技能名为 **`learn-english-systematically`**，安装组合为 **`english`**。
+正式技能名为 **`learn-english-systematically`**，安装组合为 **`english`**。先按[安装与更新说明](docs/BOOTSTRAP.md)选择适合宿主的方式，再让 AI 读取自己的私人档案；首次学习则建立新档案。
 
-| 你现在的情况 | 直接对 AI 说 |
+The skill is **`learn-english-systematically`**, with the **`english`** installation profile. Follow the installation guide, then provide authorized access to your existing private record or establish a new one.
+
+| 情况 / Situation | 可以直接对 AI 说 / Suggested prompt |
 | --- | --- |
-| **第一次开始** | 我的目标是在生活和工作会议中自然表达。先确认我每周能投入的时间和语音条件，再从第一小组初测开始，每次等我回答。 |
-| **继续上次课程** | 用系统英语学习读取我的最新档案、未合并记录和适用的私人质量审查，核对上次停在哪里，然后开始今天的第一项练习。 |
-| **换电脑或换 AI** | 使用同一份学习档案，恢复目标、已完成题目、适用的审查结论和下一步，从上次未完成的地方接着教。 |
-
-## 02 / 让学习形成闭环
-
-<p align="center">
-  <img src="docs/visuals/learning-loop.gif" width="100%" alt="学习闭环概念动效：光点依次经过目标、测评、练习、复习和迁移，表示每次学习与下一次相连。">
-</p>
-
-<p align="center"><sub>学习过程示意，不代表个人成绩或实时进度。<a href="docs/visuals/learning-loop-still.png">查看静态版本</a></sub></p>
-
-| 系统环节 | 学习时发生什么 |
-| --- | --- |
-| **目标与能力证据** | 从真实使用场景确定目标，通过必要的测评了解当前表现，按证据安排起点。 |
-| **听说读写训练** | 围绕目标组织输入、理解和表达任务；需要听辨或口头表达的部分使用实际语音条件验证。 |
-| **反馈与间隔复习** | 将本次错误、提示和表现写入学习记录，安排后续回忆、复练与迁移。 |
-| **阶段测评与调整** | 按既定协议检查阶段成果，区分最近有效分项成绩与尚未完成的测评，再调整后续课程。 |
-
-[教学入口](skills/learn-english-systematically/SKILL.md) · [教学方法](skills/learn-english-systematically/references/pedagogy.md) · [课程编排](skills/learn-english-systematically/references/curriculum.md) · [测评规则](skills/learn-english-systematically/references/assessment.md)
-
-### 让测评结论有可核对的依据
-
-教学技能 **1.1.3** 增加独立的[测评质量审查](skills/learn-english-systematically/references/assessment-quality.md)。工具检查试卷结构、蓝图覆盖、原记录算术、原卷与检查点的原始字节绑定，以及审查时间和证据是否齐备。听力需要真实音频检查；口语和写作需要四维量表、适用锚样与二次评分证据。
-
-这些检查帮助发现需要复核的地方。题意是否成立、替代答案是否合理、评分解释是否有证据，仍由审查者实际阅读、作答或听音后判断；程序不自动完成语义裁决，也不据此修改旧题、答案、分数或掌握门槛。旧卷缺少审查记录时，保留未知条件，按具体问题补证据或安排有针对性的任务，不要求重做全部初测。
-
-私人报告可附上与当前检查点严格匹配的质量摘要，只显示审查状态、日期和安全的汇总信息。质量摘要不输出原作答、答案键或私人证据链接。原有动态图表、动效开关、无 JavaScript 静态阅读、减少动效偏好及打印样式继续保留；报告展示的是生成时的档案，不会自行实时刷新。
-
-## 03 / 换一个窗口，也接得上
-
-**教学规则和个人进展分别保存。** 本仓提供可安装、可核验的技能；你的目标、作答、评分、复习历史和下一步，保存在你指定并授权的学习档案中。
-
-| 接续需要什么 | 读取哪里 |
-| --- | --- |
-| 教学方法、测评蓝图、量表与复习规则 | 本仓已发布的完整技能目录。 |
-| 学员身份、当前目标、学习断点与新记录 | 最新 `manifest.json`、其指向的检查点，以及尚未合并的学习事件。 |
-| 已审查的歧义、漏判与证据限制 | 私人 `START_HERE.md` 或 manifest 指向的独立质量索引及适用审查记录；核对原卷和绑定的检查点。 |
-| 本次课程结束后的保存结果 | 新记录写回同一档案后，重新读取核对，再报告实际保存状态。 |
-
-更新时保留原始作答、已封存目标、试卷与历史评分；独立审查不覆盖主档。多个 AI 轮流接续时，按单写者方式更新。已启用[私有 Apps Script 队列](tools/apps-script-sync/README.md)时，宿主提交增量，由唯一发布者更新原 manifest，并核验匹配回执。该方案的独立虚构完整链路已在[上一轮验收](docs/releases/2026.12.05.3.md)通过；本轮沿用既有桥接核心和唯一的 15 分钟生产触发器，不重复声称已完成新的云端端到端验收。归档为异步过程，未核验成功回执时仍说明等待归档。
-
-[档案交接与恢复](skills/learn-english-systematically/references/cloud-handoff.md) · [数据约定](skills/learn-english-systematically/references/data-contract.md)
-
-## 04 / 带到你常用的 AI
-
-**教学系统可以跨 AI 使用，完整功能取决于平台的资源读取、Python 执行与私人档案读写能力。** [分享与跨 AI 使用指南](docs/USE_WITH_AI.md)列出账号入口、安装方式和实际验收边界；每位学习者建立自己的私人档案，分享系统时只分享教学资源。
-
-| 使用方式 | 从这里开始 |
-| --- | --- |
-| **ChatGPT** | 有 Skills 入口时按账号与工作区支持的方式导入单项技能；只有文件上传时使用可携带教学包。完整执行与保存能力另行核验。 |
-| **Gemini 网页端** | 本版 Full 27 文件与 Chat 14 文件已在维护账号更新启用，并通过无附件新会话验收。Full 实际执行质量工具与报告；Chat 读取教学与审查资料。其他账号仍须自行安装并授权私人档案。[本轮验收](docs/releases/2026.12.05.4.md) · [生成、替换与续学](docs/BOOTSTRAP.md#gemini-apps) |
-| **Codex / Antigravity / Gemini CLI / Claude Code** | 使用仓库安装器，安装后运行 `verify` 与 `selftest`。[部署说明](docs/BOOTSTRAP.md) |
-| **豆包** | 平台入口与本仓适配状态见[能力与条件](docs/USE_WITH_AI.md#compatibility)；普通聊天能读取附件时可先使用教学资料。 |
-| **只支持文件附件的 AI** | 导出可携带教学包，让 AI 先读取 `START_HERE.md`；接续已有学习时另行提供自己的档案。上传全仓 ZIP 不等于原生安装。 |
-
-Gemini 部署版本 **2026.12.05.4** 与教学技能 **1.1.3** 分别标识。Full 在执行允许的六个工具入口前核对包内资源、准备独立工作副本和时区数据；每次 `prepare` 与 `run` 重新运行 **7 项自检**。随后读取原学习档案、未同步增量与适用质量索引。程序可运行不等于已取得语音或云盘权限。
-
-[官方 Drive MCP 接入](tools/drive-mcp-adapter/README.md)仍是可选且未连接的路径，现有私有队列方案不依赖它。本轮没有引入新的收费服务。GitHub 发布不会自动替另一平台更新技能；分享时选择[固定发行 v2026.12.05.4](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.05.4)，核对正式发布状态与对应提交。其他版本见[发行列表](https://github.com/justintanghx/English-Learning-System/releases)。
+| **第一次开始 / First session** | 我的目标是在生活和工作中自然沟通。请确认时间和语音条件，分块进行初测，每次等我回答。 / My goal is to communicate confidently in everyday life and at work. Confirm my availability and audio setup, then guide me through the baseline in small blocks, waiting for each response. |
+| **继续学习 / Resume** | 读取我的最新档案、未合并记录和适用审查，核对上次断点，然后带我完成下一项任务。 / Read my latest record, unmerged events and applicable reviews; verify the breakpoint and guide me into the next task. |
+| **更换 AI / Change host** | 用同一份私人档案恢复目标和进展，先检查本平台能力，再从已保存断点继续。 / Restore my goals and progress from the same private archive, check this host's capabilities and resume from the saved breakpoint. |
 
 <details>
-<summary><strong>让当前 AI 完成安装</strong></summary>
+<summary><strong>让 AI 完成安装 / Ask your AI to install</strong></summary>
 
-让当前 AI 能读取本仓；仓库仍为私有时，先提供必要的只读授权，然后发送：
+> 请从 `justintanghx/English-Learning-System` 的固定正式版本读取部署说明，确认当前平台支持的安装与执行方式。支持安装器时，按当前用户范围安装 `english` 组合，执行 `verify` 和 `selftest` 并报告实际结果；其他平台按其技能或教学资料入口使用。如果已有档案，读取最新 manifest、检查点、未合并事件和适用质量审查，核对学员身份后续学。首次学习则确认目标并建立独立私人档案。
 
-> 请从仓库 `justintanghx/English-Learning-System` 的固定正式版本读取部署说明，先确认当前平台支持的安装与执行方式。支持仓库安装器时，安装 `english` 组合，使用当前用户范围，运行 verify 并报告实际技能和版本，再运行 selftest；其他平台按其 Skill 导入或教学资料方式使用。如果我已有学习档案，请读取最新 manifest、其指向的检查点、未合并事件及私人入口指向的适用质量审查，核对学员身份后从断点续学。首次学习则先和我确定目标，并建立独立的私人档案。
+> Read the deployment guide from a fixed official release of `justintanghx/English-Learning-System`. Check this host's capabilities. Where supported, install the `english` profile for the current user, run `verify` and `selftest`, and report the actual results. Otherwise use the host's skill or teaching-material entry point. For an existing learner, verify identity and read the manifest, checkpoint, unmerged events and applicable reviews before resuming. For a new learner, establish goals and a separate private archive.
 
-纯聊天产品若有技能导入入口，可按其要求导入；只有文件上传时使用可携带教学包。Gemini 网页端按[部署说明](docs/BOOTSTRAP.md#gemini-apps)生成对应包并更新原技能，再核对实际入口和资源。两个包的根层都直接包含 `SKILL.md`；需要程序工具时使用 Full Task，并以该包本轮宿主验收为准。
+Gemini 网页端按[专用说明](docs/BOOTSTRAP.md#gemini-apps)选择 Full 或 Chat，更新后核对实际入口与资源。上传全仓 ZIP 不等于原生安装。
+
+For Gemini web, follow the dedicated guide for Full or Chat and verify the installed entry point and resources. Uploading the entire repository ZIP does not itself establish a native skill installation.
 
 </details>
 
 <details>
-<summary><strong>手动安装与校验</strong></summary>
+<summary><strong>手动安装与校验 / Manual installation</strong></summary>
 
-使用 Git 客户端克隆本仓，或从 [Releases](https://github.com/justintanghx/English-Learning-System/releases) 下载固定版本 ZIP 并解压；仓库仍为私有时，先授权读取。建议 Python 3.12；Windows 或缺少 IANA 时区数据的环境需安装 `tzdata`。
+克隆本仓，或下载并解压[固定版本](https://github.com/justintanghx/English-Learning-System/releases)。建议 Python 3.12；Windows 或缺少 IANA 时区数据的环境需安装 `tzdata`。以下以 Antigravity 当前用户范围为例，在仓库根目录执行：
 
-以下以 Antigravity 当前用户范围为例，在仓库根目录执行：
+Clone the repository or extract a fixed release. Python 3.12 is recommended; install `tzdata` on Windows or where IANA time-zone data is unavailable. From the repository root, this example installs for the current Antigravity user:
 
 ```powershell
 python tools/skillhub.py install --agent antigravity --profile english --apply
@@ -117,37 +263,75 @@ python tools/skillhub.py verify --agent antigravity --profile english
 python tools/skillhub.py selftest --agent antigravity --profile english
 ```
 
-如果只为一个个人学习文件夹部署，在以上三条命令中都加上 `--project "E:\Learning\English"`，并将路径换成自己的目录。其他环境的参数见[部署说明](docs/BOOTSTRAP.md)。
+仅为一个项目部署时，在三条命令中都加 `--project "E:\Learning\English"`，并替换为自己的目录。其他宿主参数见[部署说明](docs/BOOTSTRAP.md)。
+
+For a project-specific installation, add `--project "E:\Learning\English"` to all three commands, replacing the path with your own. See the deployment guide for other targets.
 
 </details>
 
 <details>
-<summary><strong>导出可携带的教学包</strong></summary>
+<summary><strong>导出教学包 / Export a portable teaching pack</strong></summary>
 
-在仓库根目录运行，目标须为尚未创建的目录：
+在仓库根目录执行；目标须为尚未创建的目录。Run from the repository root; the destination must not already exist.
 
 ```text
 python skills/learn-english-systematically/scripts/export_handoff.py "../English-Teaching-Pack"
 ```
 
-分享给新学习者时只提供教学包。自己换 AI 接续时，另行提供最新 manifest、其指向的检查点、未合并事件及适用质量索引，或授权读取自己的私人学习空间。教学包不自动包含个人档案，也不传递云盘权限。具体步骤见[跨 AI 使用指南](docs/USE_WITH_AI.md#portable-pack)。
+新学习者只接收教学包。自己换 AI 时，另行提供或授权读取私人档案。教学包不自动包含个人进展，也不传递云盘权限。详见[可携带教学包](docs/USE_WITH_AI.md#portable-pack)。
+
+Share only the teaching pack with a new learner. To continue your own learning elsewhere, separately supply or authorize access to your private archive. The pack does not automatically contain progress or transfer cloud permissions.
 
 </details>
 
-## 05 / 版本与可信记录
+<a id="versions"></a>
 
-| 版本对象 | 当前版本 | 说明 |
+## 版本与验证 / Versions and verification
+
+| 版本对象 / Layer | 当前版本 / Version | 范围 / Scope |
 | --- | --- | --- |
-| 仓库 / Gemini 部署版本 | **2026.12.05.4** | 打包、运行入口和报告加入独立测评质量审查；Full 27 文件，Chat 14 文件。 |
-| 英语教学技能 | **1.1.3** | 21 个正式源文件；新增质量检查工具、审查手册与虚构示例。 |
-| 教学协议 / 测评蓝图 / 档案结构 | **1.0.1 / 1.0.0 / 1.0** | 沿用现有规则和兼容范围，不更改旧题、原评分或掌握门槛。 |
+| 仓库与 Gemini 部署 / Deployment | **2026.12.05.5** | Full 27 files · Chat 14 files |
+| 英语教学技能 / Teaching skill | **1.1.4** | 21 canonical source files |
+| 教学协议 / Teaching protocol | **1.0.1** | 教学与证据规则 / Instruction and evidence rules |
+| 测评蓝图 / Assessment blueprint | **1.0.0** | 测评结构 / Assessment structure |
+| 档案结构 / Learner schema | **1.0** | 独立的私人学习记录 / Separate private learner records |
 
-本版源文件和资源指纹已经改变，验收结论须绑定本版具体提交与包。历史安装、同步及报告验收保留在原记录；软件通过检查不等于题目已完成教育测量校准，也不代表所有 AI 账号具有同样能力。
+本版明确教师负责默认接续，补齐口语与写作组合初测的交接标签，并更新中英文项目介绍。当前代码、安装包、宿主与 CI 的实际验收范围集中登记在[2026.12.05.5 发布记录](docs/releases/2026.12.05.5.md)。
 
-[本轮测评质量更新](docs/releases/2026.12.05.4.md) · [历史完整同步验收](docs/releases/2026.12.05.3.md) · [历史保存与报告更新](docs/releases/2026.12.05.2.md) · [1.1.1 验收记录](docs/VALIDATION_1.1.1.md) · [自动验证](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml)
+This release clarifies tutor-led continuation, adds the combined speaking-and-writing diagnostic label and expands the bilingual project introduction. The release record documents the actual validation scope for code, packages, hosts and CI.
+
+[上一版 2026.12.05.4](docs/releases/2026.12.05.4.md)记录的 216 项本地测试与 Gemini 账号验收保留为历史证据；其他账号仍须独立配置与核验。软件验证与教育效果验证分别看待。
+
+The preceding release's 216 local tests and Gemini account checks remain historical evidence. Other accounts require their own configuration and verification. Software checks and educational outcome validation are separate.
+
+[当前发布记录 / Release record](docs/releases/2026.12.05.5.md) · [历史完整同步验收 / Sync validation](docs/releases/2026.12.05.3.md) · [历史报告更新 / Report update](docs/releases/2026.12.05.2.md) · [自动验证 / CI](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml) · [更新与回滚 / Update and rollback](docs/BOOTSTRAP.md)
+
+<a id="research"></a>
+
+## 教学依据 / Selected educational foundations
+
+以下来源支持相应框架或方法；应用到本项目的具体设计仍需根据学习记录与研究持续检验。
+
+These sources support the relevant frameworks or methods. Their application in this system remains subject to ongoing evaluation.
+
+[^cefr]: Council of Europe. [The action-oriented approach](https://www.coe.int/en/web/common-european-framework-reference-languages/the-action-oriented-approach). Official CEFR guidance on meaningful scenarios, learner agency and communicative activity.
+
+[^nation]: Nation, P. (2007). [The Four Strands](https://www.wgtn.ac.nz/lals/resources/paul-nations-resources/paul-nations-publications/publications/documents/2007-Four-strands.pdf). *Innovation in Language Learning and Teaching, 1*(1), 2–13. [DOI: 10.2167/illt039.0](https://doi.org/10.2167/illt039.0).
+
+[^explicit]: Spada, N., & Tomita, Y. (2010). [Interactions Between Type of Instruction and Type of Language Feature: A Meta-Analysis](https://doi.org/10.1111/j.1467-9922.2010.00562.x). *Language Learning, 60*(2), 263–308.
+
+[^retrieval]: Karpicke, J. D., & Roediger, H. L., III. (2008). [The Critical Importance of Retrieval for Learning](https://doi.org/10.1126/science.1152408). *Science, 319*(5865), 966–968.
+
+[^spacing]: Kim, S. K., & Webb, S. (2022). [The Effects of Spaced Practice on Second Language Learning: A Meta-Analysis](https://doi.org/10.1111/lang.12479). *Language Learning, 72*(1), 269–319.
+
+[^feedback]: Lyster, R., & Saito, K. (2010). [Oral Feedback in Classroom SLA: A Meta-Analysis](https://doi.org/10.1017/S0272263109990520). *Studies in Second Language Acquisition, 32*(2), 265–302.
+
+[^scaffolding]: Sweller, J., van Merriënboer, J. J. G., & Paas, F. (2019). [Cognitive Architecture and Instructional Design: 20 Years Later](https://doi.org/10.1007/s10648-019-09465-5). *Educational Psychology Review, 31*, 261–292.
 
 ---
 
-**专注学习，按需维护。** 本仓只收录英语相关技能、教学资源与工具。后续维护由真实的续学、记录或教学问题触发；每位学习者的目标、答案、成绩、录音、审查证据和凭据保存在其独立授权的位置。
+**专注英语，依据实际需要维护。** 本仓收录英语教学技能、资源与工具。个人目标、答案、成绩、录音、审查证据与凭据保存在学习者独立授权的位置。
 
-<p align="center"><sub><a href="catalog.json">技能目录</a> &nbsp; · &nbsp; <a href="docs/BOOTSTRAP.md">更新与回滚</a> &nbsp; · &nbsp; <a href="docs/UPGRADE_ASSESSMENT.md">历史升级评估</a></sub></p>
+**Focused on English, maintained around real learning needs.** This repository contains teaching skills, resources and tools. Personal goals, answers, scores, recordings, review evidence and credentials remain in each learner's separately authorized storage.
+
+<p align="center"><sub><a href="catalog.json">技能目录 / Catalog</a> &nbsp; · &nbsp; <a href="docs/USE_WITH_AI.md">分享与使用 / Sharing guide</a> &nbsp; · &nbsp; <a href="docs/UPGRADE_ASSESSMENT.md">历史升级评估 / Upgrade history</a></sub></p>

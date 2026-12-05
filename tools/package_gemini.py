@@ -19,8 +19,8 @@ import zlib
 
 
 NAME = "learn-english-systematically"
-DEPLOYMENT_RELEASE = "2026.12.05.4"
-CANONICAL_SHA256 = "2f97d424de13b50f535fca1a5c0adbcd7750eff70db973d973c23a711d4a5785"
+DEPLOYMENT_RELEASE = "2026.12.05.5"
+CANONICAL_SHA256 = "374e7d141c6579bbcf95e0dcab567b03108e43f47438d0bce48f90e13903e14e"
 TOOLS_ROOT = Path(__file__).resolve().parent
 TEACHING_FILES = (
     "assets/assessment-blueprint.json",
