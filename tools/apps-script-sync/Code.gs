@@ -518,3 +518,52 @@ function runEnglishSyncSandboxTest() {
     console.log(JSON.stringify(result)); return result;
   } finally { lock.releaseLock(); }
 }
+
+// Generic host-to-queue acceptance after the fixed revision-2 smoke test.
+// Production configuration is read only to enforce disjoint resources. Neither
+// configuration is changed, and only the sandbox store reaches the publisher.
+function englishSyncSandboxQueueConfig_() {
+  var properties = PropertiesService.getScriptProperties();
+  var sandboxRaw = properties.getProperty('ENGLISH_SYNC_SANDBOX_CONFIG');
+  var productionRaw = properties.getProperty('ENGLISH_SYNC_CONFIG');
+  EnglishSync.requireThat(!!sandboxRaw, 'sandbox_configuration_required');
+  EnglishSync.requireThat(!!productionRaw, 'production_configuration_required');
+  var c = EnglishSync.config(sandboxRaw), production = EnglishSync.config(productionRaw);
+  EnglishSync.requireThat(/^FICTIONAL-SYNC-TEST-[A-Za-z0-9_-]+$/.test(c.learner_id), 'sandbox_identity_required');
+  EnglishSync.requireThat(c.learner_id !== production.learner_id, 'sandbox_identity_must_differ');
+  var fields = ['hub_folder_id', 'manifest_file_id', 'checkpoints_folder_id', 'events_folder_id', 'inbox_folder_id', 'receipts_folder_id', 'journal_folder_id'];
+  var productionIds = fields.map(function (key) { return production[key]; });
+  fields.forEach(function (key) { EnglishSync.requireThat(productionIds.indexOf(c[key]) < 0, 'sandbox_resource_overlap'); });
+  return c;
+}
+function runEnglishSyncSandboxQueueOnce() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) return {status: 'busy', writes: 0};
+  try {
+    var c = englishSyncSandboxQueueConfig_();
+    var result = EnglishSync.process(c, englishSyncStore_(c), Date.now);
+    console.log(JSON.stringify({scope: 'fictional_sandbox', execution: result})); return result;
+  } finally { lock.releaseLock(); }
+}
+function installEnglishSyncSandboxOnceTrigger() {
+  var lock = LockService.getScriptLock(); lock.waitLock(1000);
+  try {
+    var c = englishSyncSandboxQueueConfig_();
+    EnglishSync.requireThat(c.enabled && c.publisher_mode === 'apps_script', 'publisher_inactive');
+    englishSyncStore_(c).verifyConfiguration(c);
+    var existing = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'runEnglishSyncSandboxQueueOnce'; });
+    EnglishSync.requireThat(existing.length <= 1, 'duplicate_sandbox_triggers');
+    if (!existing.length) ScriptApp.newTrigger('runEnglishSyncSandboxQueueOnce').timeBased().after(60000).create();
+    return {status: existing.length ? 'unchanged' : 'installed', handler: 'runEnglishSyncSandboxQueueOnce', minimum_delay_ms: 60000, production_triggers_changed: false};
+  } finally { lock.releaseLock(); }
+}
+function removeEnglishSyncSandboxTriggers() {
+  var lock = LockService.getScriptLock(); lock.waitLock(1000);
+  try {
+    var n = 0;
+    ScriptApp.getProjectTriggers().forEach(function (t) {
+      if (t.getHandlerFunction() === 'runEnglishSyncSandboxQueueOnce') { ScriptApp.deleteTrigger(t); n++; }
+    });
+    return {status: 'removed', count: n, production_triggers_changed: false};
+  } finally { lock.releaseLock(); }
+}
