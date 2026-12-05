@@ -54,8 +54,8 @@ class Store {
   }
   named(prefix) { return [...this.files.values()].filter(r => r.name.startsWith(prefix)); }
 }
-function fixture() {
-  const c = {config_version: '1', enabled: true, publisher_mode: 'apps_script', write_transport: 'driveapp_single_writer', trigger_interval_minutes: 15, learner_id: 'FICTIONAL-LEARNER', protocol_version: '1.0.1', schema_version: '1.0', hub_folder_id: 'hub-folder', manifest_file_id: 'manifest-file', checkpoints_folder_id: 'checkpoints-folder', events_folder_id: 'events-folder', inbox_folder_id: 'inbox-folder', receipts_folder_id: 'receipts-folder', journal_folder_id: 'journal-folder'};
+function fixture(learnerId = 'FICTIONAL-LEARNER') {
+  const c = {config_version: '1', enabled: true, publisher_mode: 'apps_script', write_transport: 'driveapp_single_writer', trigger_interval_minutes: 15, learner_id: learnerId, protocol_version: '1.0.1', schema_version: '1.0', hub_folder_id: 'hub-folder', manifest_file_id: 'manifest-file', checkpoints_folder_id: 'checkpoints-folder', events_folder_id: 'events-folder', inbox_folder_id: 'inbox-folder', receipts_folder_id: 'receipts-folder', journal_folder_id: 'journal-folder'};
   const s = new Store(c);
   const base = {learner_id: c.learner_id, protocol_version: c.protocol_version, schema_version: c.schema_version, revision: 1, status: 'diagnosing', event_ids: ['event-fictional-before'], sync: {manifest_file_id: c.manifest_file_id, status: 'pending_sync'}, fictional_note: 'Storage fixture only; no teaching or assessment.', goal_versions: [{id: 'goal-fictional', intent: 'fictional preservation test'}], sessions: [{id: 'session-fictional', responses: [{item_id: 'item-fictional', response: 'ORIGINAL', score: 1}]}], observations: [], assessments: [], learning_items: [], event_history: [{event_id: 'event-fictional-before', event: {note: 'retain this evidence'}}], restoration_history: [{base_revision: 0, note: 'retain prior provenance'}], profile: {display_name: 'Fictional', custom: {must_survive: true}}, baseline_at: {reading: '2025-12-31T12:00:00Z'}, diagnostic: {next_block: 'fictional-next', goal_intent: {intent: 'fictional'}, blocks: [{responses: ['ORIGINAL']}]}, custom_extension: {prior_records: [{value: 'ORIGINAL'}]}};
   const baseRecord = s.put('checkpoint-base', c.checkpoints_folder_id, 'state-r0001-fictional.json', base);
@@ -249,5 +249,123 @@ test('manifest writer is guarded, has no network client and no public web endpoi
   assert(!/function\s+do(?:Get|Post)\s*\(/.test(source)); assert(!/UrlFetchApp|script\.external_request/.test(source));
   const scopes = JSON.parse(fs.readFileSync(path.join(__dirname, 'appsscript.json'))).oauthScopes;
   assert.equal(scopes.length, 2); assert(!scopes.some(s => s.includes('external_request')));
+});
+
+// Host wrappers use the same real publishing core and an isolated fake store.
+// Production configuration and every trigger are observed for unintended edits.
+const resourceFields = ['hub_folder_id', 'manifest_file_id', 'checkpoints_folder_id', 'events_folder_id', 'inbox_folder_id', 'receipts_folder_id', 'journal_folder_id'];
+function sandboxHost() {
+  const f = fixture('FICTIONAL-SYNC-TEST-HOST');
+  const production = {...f.c, learner_id: 'FICTIONAL-PRODUCTION-CONFIG-ONLY'};
+  resourceFields.forEach(key => { production[key] = 'production-' + f.c[key]; });
+  const state = {properties: {ENGLISH_SYNC_CONFIG: json(production), ENGLISH_SYNC_SANDBOX_CONFIG: json(f.c)}, propertyReads: [], propertyWrites: [], storeRequests: [], triggers: [], created: [], deleted: [], held: false, releases: 0, busy: false};
+  const trigger = handler => ({getHandlerFunction: () => handler});
+  state.triggers.push(trigger('runEnglishSyncOnce'), trigger('unrelatedTask'));
+  const lock = {
+    tryLock(ms) { assert.equal(ms, 1000); assert.equal(state.held, false); if (state.busy) return false; state.held = true; return true; },
+    waitLock(ms) { assert.equal(ms, 1000); assert.equal(state.held, false); state.held = true; },
+    releaseLock() { assert.equal(state.held, true); state.held = false; state.releases++; }
+  };
+  const host = vm.createContext({console: {log() {}}, LockService: {getScriptLock: () => lock},
+    PropertiesService: {getScriptProperties: () => ({
+      getProperty(key) { assert.equal(state.held, true); state.propertyReads.push(key); return state.properties[key] || null; },
+      setProperty(key, value) { state.propertyWrites.push({key, value}); throw Error('configuration must remain unchanged'); }
+    })},
+    ScriptApp: {
+      getProjectTriggers() { assert.equal(state.held, true); return state.triggers.slice(); },
+      newTrigger(handler) {
+        assert.equal(state.held, true); let delay;
+        const builder = {timeBased() { return builder; }, after(ms) { delay = ms; return builder; }, create() {
+          assert.equal(state.held, true); const t = trigger(handler); state.triggers.push(t); state.created.push({handler, delay}); return t;
+        }};
+        return builder;
+      },
+      deleteTrigger(t) { assert.equal(state.held, true); state.deleted.push(t); state.triggers = state.triggers.filter(value => value !== t); }
+    }
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, 'Code.gs'), 'utf8'), host, {filename: 'Code.gs'});
+  host.englishSyncStore_ = c => {
+    assert.equal(state.held, true); state.storeRequests.push(copy(c)); assert.deepEqual(copy(c), f.c); return f.s;
+  };
+  return {f, production, state, host, trigger};
+}
+function queueSandboxAdvance(h) {
+  const {f} = h, baseRecord = f.s.read(f.c.manifest_file_id), base = JSON.parse(baseRecord.text);
+  const checkpoint = JSON.parse(f.s.read(base.current_checkpoint.file_id).text);
+  const revision = base.revision + 1, eventId = 'event-fictional-host-' + revision;
+  const event = f.s.put('host-event-' + revision, f.c.events_folder_id, eventId + '.json', {event_id: eventId, learner_id: f.c.learner_id, protocol_version: f.c.protocol_version, base_revision: base.revision, base_checkpoint_sha256: base.current_checkpoint.file_sha256, kind: 'fictional_host_transport_test', occurred_at: '2026-01-02T12:00:00Z'});
+  checkpoint.revision = revision; checkpoint.event_ids.push(eventId);
+  checkpoint.restoration_history.push({base_revision: base.revision, base_checkpoint_sha256: base.current_checkpoint.file_sha256, source_manifest_sha256: baseRecord.sha256, applied_event_ids: [eventId]});
+  const next = f.s.put('host-checkpoint-' + revision, f.c.checkpoints_folder_id, 'host-state-' + revision + '.json', checkpoint);
+  const candidate = copy(base); candidate.revision = revision; candidate.previous_checkpoint = {...base.current_checkpoint, revision: base.revision}; candidate.current_checkpoint = {file_id: next.id, file_sha256: next.sha256}; candidate.last_event_id = eventId; candidate.written_at = '2026-01-02T12:00:00Z'; candidate.derived_views = {...base.derived_views, status: 'pending_refresh', target_checkpoint_revision: revision};
+  const candidateRecord = f.s.put('host-candidate-' + revision, f.c.inbox_folder_id, 'host-candidate-' + revision + '.json', candidate);
+  const requestId = 'fictional-host-request-' + revision;
+  const request = f.s.put('host-request-' + revision, f.c.inbox_folder_id, 'sync-request-' + requestId + '.json', {request_schema: 'english-sync-request/1', request_id: requestId, learner_id: f.c.learner_id, manifest_file_id: f.c.manifest_file_id, base_revision: base.revision, expected_manifest_sha256: baseRecord.sha256, base_checkpoint: {file_id: base.current_checkpoint.file_id, file_sha256: base.current_checkpoint.file_sha256}, candidate_manifest: {file_id: candidateRecord.id, file_sha256: candidateRecord.sha256}, events: [{event_id: eventId, file_id: event.id, file_sha256: event.sha256}]});
+  return {request, candidateRecord, next, event};
+}
+
+test('generic sandbox queue advances beyond the fixed smoke test and retries without production changes', () => {
+  const h = sandboxHost(), properties = copy(h.state.properties), triggers = h.state.triggers.slice();
+  assert.equal(h.host.runEnglishSyncSandboxQueueOnce().status, 'verified');
+  const next = queueSandboxAdvance(h);
+  const out = h.host.runEnglishSyncSandboxQueueOnce(); assert.equal(out.status, 'verified'); assert.equal(out.writes, 1);
+  assert.equal(JSON.parse(h.f.s.read(h.f.c.manifest_file_id).text).revision, 3);
+  assert.equal(h.f.s.read(h.f.c.manifest_file_id).sha256, next.candidateRecord.sha256);
+  for (const r of [h.f.baseRecord, h.f.nextRecord, h.f.eventRecord, next.next, next.event]) assert.equal(h.f.s.read(r.id).text, r.text);
+  h.f.s.put('host-identical-retry', h.f.c.inbox_folder_id, next.request.name, next.request.text);
+  const retry = h.host.runEnglishSyncSandboxQueueOnce(); assert.equal(retry.writes, 0); assert(retry.results.some(r => r.status === 'already_verified'));
+  assert.equal(h.f.s.writes, 2); assert.equal(h.f.s.read(h.f.c.manifest_file_id).sha256, next.candidateRecord.sha256);
+  assert.deepEqual(h.state.properties, properties); assert.deepEqual(h.state.propertyWrites, []); assert.deepEqual(h.state.triggers, triggers);
+  assert.equal(h.state.releases, 3); assert.equal(h.state.held, false);
+});
+test('every sandbox resource is isolated from every production resource before storage access', () => {
+  for (const sandboxField of resourceFields) for (const productionField of resourceFields) {
+    const h = sandboxHost(), c = copy(h.f.c); c[sandboxField] = h.production[productionField]; h.state.properties.ENGLISH_SYNC_SANDBOX_CONFIG = json(c);
+    assert.throws(() => h.host.runEnglishSyncSandboxQueueOnce(), /sandbox_resource_overlap/);
+    assert.equal(h.state.storeRequests.length, 0); assert.equal(h.f.s.writes, 0); assert.equal(h.state.propertyWrites.length, 0); assert.equal(h.state.releases, 1);
+  }
+});
+test('sandbox rejects missing configurations, non-fictional identities and the production learner', () => {
+  for (const [key, error] of [['ENGLISH_SYNC_SANDBOX_CONFIG', /sandbox_configuration_required/], ['ENGLISH_SYNC_CONFIG', /production_configuration_required/]]) {
+    const h = sandboxHost(); delete h.state.properties[key]; assert.throws(() => h.host.runEnglishSyncSandboxQueueOnce(), error); assert.equal(h.state.storeRequests.length, 0); assert.equal(h.state.releases, 1);
+  }
+  for (const learner of ['REAL-LEARNER', 'FICTIONAL-SYNC-TEST-', 'X-FICTIONAL-SYNC-TEST-valid', 'FICTIONAL-SYNC-TEST-valid extra']) {
+    const h = sandboxHost(); h.state.properties.ENGLISH_SYNC_SANDBOX_CONFIG = json({...h.f.c, learner_id: learner});
+    assert.throws(() => h.host.runEnglishSyncSandboxQueueOnce(), /sandbox_identity_required/); assert.equal(h.state.storeRequests.length, 0); assert.equal(h.state.releases, 1);
+  }
+  const h = sandboxHost(); h.state.properties.ENGLISH_SYNC_CONFIG = json({...h.production, learner_id: h.f.c.learner_id});
+  assert.throws(() => h.host.runEnglishSyncSandboxQueueOnce(), /sandbox_identity_must_differ/); assert.equal(h.state.storeRequests.length, 0);
+});
+test('sandbox runner respects a busy project lock and releases it after storage failure', () => {
+  const h = sandboxHost(); h.state.busy = true; assert.deepEqual(copy(h.host.runEnglishSyncSandboxQueueOnce()), {status: 'busy', writes: 0});
+  assert.equal(h.state.propertyReads.length, 0); assert.equal(h.state.storeRequests.length, 0); assert.equal(h.state.releases, 0);
+  h.state.busy = false; h.host.englishSyncStore_ = () => { throw Error('injected storage failure'); };
+  assert.throws(() => h.host.runEnglishSyncSandboxQueueOnce(), /injected storage failure/); assert.equal(h.state.held, false); assert.equal(h.state.releases, 1);
+});
+test('sandbox one-shot trigger installation is idempotent and preserves production schedules', () => {
+  const h = sandboxHost(), originals = h.state.triggers.slice(), properties = copy(h.state.properties);
+  const first = h.host.installEnglishSyncSandboxOnceTrigger(); assert.equal(first.status, 'installed'); assert.equal(first.minimum_delay_ms, 60000);
+  assert.equal(h.host.installEnglishSyncSandboxOnceTrigger().status, 'unchanged');
+  assert.deepEqual(h.state.created, [{handler: 'runEnglishSyncSandboxQueueOnce', delay: 60000}]); assert.equal(h.state.deleted.length, 0);
+  originals.forEach(t => assert(h.state.triggers.includes(t))); assert.equal(h.state.triggers.length, originals.length + 1);
+  assert.deepEqual(h.state.properties, properties); assert.equal(h.state.propertyWrites.length, 0); assert.equal(h.state.releases, 2);
+});
+test('sandbox trigger installation fails closed on duplicate, inactive or overlapping configuration', () => {
+  const duplicate = sandboxHost(); duplicate.state.triggers.push(duplicate.trigger('runEnglishSyncSandboxQueueOnce'), duplicate.trigger('runEnglishSyncSandboxQueueOnce'));
+  assert.throws(() => duplicate.host.installEnglishSyncSandboxOnceTrigger(), /duplicate_sandbox_triggers/); assert.equal(duplicate.state.created.length, 0); assert.equal(duplicate.state.deleted.length, 0);
+  for (const change of [{enabled: false}, {publisher_mode: 'direct_api'}]) {
+    const h = sandboxHost(); h.state.properties.ENGLISH_SYNC_SANDBOX_CONFIG = json({...h.f.c, ...change});
+    assert.throws(() => h.host.installEnglishSyncSandboxOnceTrigger(), /publisher_inactive/); assert.equal(h.state.created.length, 0); assert.equal(h.state.storeRequests.length, 0); assert.equal(h.state.releases, 1);
+  }
+  const overlap = sandboxHost(); overlap.state.properties.ENGLISH_SYNC_SANDBOX_CONFIG = json({...overlap.f.c, events_folder_id: overlap.production.manifest_file_id});
+  assert.throws(() => overlap.host.installEnglishSyncSandboxOnceTrigger(), /sandbox_resource_overlap/); assert.equal(overlap.state.created.length, 0); assert.equal(overlap.state.storeRequests.length, 0);
+});
+test('sandbox trigger cleanup removes only its handler even when configurations are unavailable', () => {
+  const h = sandboxHost(), originals = h.state.triggers.slice(); h.state.properties = {};
+  h.state.triggers.push(h.trigger('runEnglishSyncSandboxQueueOnce'), h.trigger('runEnglishSyncSandboxQueueOnce'));
+  const out = h.host.removeEnglishSyncSandboxTriggers(); assert.equal(out.count, 2); assert.equal(out.production_triggers_changed, false);
+  assert.deepEqual(h.state.triggers, originals); assert.equal(h.state.propertyReads.length, 0); assert.equal(h.state.propertyWrites.length, 0);
+  assert(h.state.deleted.every(t => t.getHandlerFunction() === 'runEnglishSyncSandboxQueueOnce'));
+  assert.equal(h.host.removeEnglishSyncSandboxTriggers().count, 0); assert.equal(h.state.releases, 2);
 });
 console.log('\n' + passed + ' local tests passed. No cloud deployment or real learner publication performed.');
