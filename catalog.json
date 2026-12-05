@@ -6,14 +6,14 @@
     "justintanghx/Personal-Skills",
     "justintanghx/English-Learning-Hub"
   ],
-  "release": "2026.12.04.1",
+  "release": "2026.12.05.2",
   "skills": {
     "learn-english-systematically": {
       "title": "系统英语学习",
       "status": "approved",
-      "version": "1.1.1",
-      "sha256": "7658b9630ca27ad8f9300823aa81d752f349a104b9ccf99ab985d478a924ca2f",
-      "source_git_tree": "d719712c3b43281c8b910b21d9247976c142b733",
+      "version": "1.1.2",
+      "sha256": "3597dc830fb8354ba7f7f8d227c48db653958791ed306fe236436d0349998f47",
+      "source_git_tree": "85c7630465c82a4cfecf0282ddc76659add65b5f",
       "checks": [
         [
           "scripts/learning_engine.py",

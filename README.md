@@ -14,10 +14,12 @@
   <a href="docs/BOOTSTRAP.md"><strong>安装与更新</strong></a> &nbsp; · &nbsp;
   <a href="docs/USE_WITH_AI.md"><strong>分享与跨 AI 使用</strong></a> &nbsp; · &nbsp;
   <a href="https://github.com/justintanghx/English-Learning-System/releases/latest"><strong>正式版本</strong></a> &nbsp; · &nbsp;
-  <a href="docs/VALIDATION_1.1.1.md"><strong>查看验收</strong></a>
+  <a href="docs/releases/2026.12.05.2.md"><strong>查看候选验收</strong></a>
 </p>
 
-<p align="center"><sub>教学技能 1.1.1 &nbsp; / &nbsp; 英语专用仓库 &nbsp; / &nbsp; 个人学习档案独立保存</sub></p>
+<p align="center"><sub>教学技能 1.1.2 候选 &nbsp; / &nbsp; 英语专用仓库 &nbsp; / &nbsp; 个人学习档案独立保存</sub></p>
+
+**当前检出为 `2026.12.05.2` 候选源码。** 本地验证、正式 Release 和 Gemini 已安装版本分别记录；更新仓库不会自动更新 Gemini。新使用者可先选择下方固定正式版，本候选的当前结果见[发布与验收记录](docs/releases/2026.12.05.2.md)。
 
 ---
 
@@ -60,7 +62,7 @@
 | 学员身份、当前目标、学习断点与新记录 | 最新 `manifest.json`、其指向的检查点，以及尚未合并的学习事件。 |
 | 本次课程结束后的保存结果 | 新记录写回同一档案后，重新读取核对，再报告已保存。 |
 
-维护版 1.1.1 保持已有教学协议和档案格式兼容。更新时保留原始作答、已封存目标、试卷与历史评分；继续课程前仍需核对实际档案。多个 AI 轮流接续时，按单写者方式更新。
+维护候选 1.1.2 保持已有教学协议和档案格式兼容，补齐云盘内容替换能力检查、独立保存回执和学习报告展示。更新时保留原始作答、已封存目标、试卷与历史评分；继续课程前仍需核对实际档案。多个 AI 轮流接续时，按单写者方式更新。
 
 [档案交接与恢复](skills/learn-english-systematically/references/cloud-handoff.md) · [数据约定](skills/learn-english-systematically/references/data-contract.md)
 
@@ -71,18 +73,18 @@
 | 使用方式 | 从这里开始 |
 | --- | --- |
 | **ChatGPT** | 有 Skills 入口时按账号与工作区支持的方式导入单项技能；只有文件上传时使用可携带教学包。完整执行与保存能力另行核验。 |
-| **Gemini 网页端** | 当前推荐在 Task 中选择已通过本轮运行验收的 Full 技能；Chat 教学资料包已安装，资源读取复测仍未通过。[生成、替换与续学](docs/BOOTSTRAP.md#gemini-apps) |
+| **Gemini 网页端** | 完整程序工具使用 Task 的 Full 包；新版安装和资源读取须在宿主重新核验。旧候选 Full 的运行记录与普通 Chat 的读取限制见发布记录。[生成、替换与续学](docs/BOOTSTRAP.md#gemini-apps) |
 | **Codex / Antigravity / Gemini CLI / Claude Code** | 使用仓库安装器，安装后运行 `verify` 与 `selftest`。[部署说明](docs/BOOTSTRAP.md) |
 | **豆包** | 官方已提供 Skills／插件和桌面 CLI 接入路径；本仓尚未完成豆包插件包装与宿主验收。普通聊天能读取附件时可先使用教学资料。[能力与条件](docs/USE_WITH_AI.md#compatibility) |
 | **只支持文件附件的 AI** | 导出可携带教学包，让 AI 先读取 `START_HERE.md`；接续已有学习时另行提供自己的档案。上传全仓 ZIP 不等于原生安装。 |
 
 GitHub 发布不会自动替另一平台更新已安装的技能。脚本执行、语音与云盘读写能力，以实际使用平台为准。
 
-分享给新使用者时，优先提供[固定正式版 v2026.12.03.5](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.03.5)及其部署说明；也可从[正式发行列表](https://github.com/justintanghx/English-Learning-System/releases)选择之后已验收的版本，并记录其 tag 与提交。下述 `2026.12.04.1` 仍为候选，不能当作已正式发布的版本。
+分享给新使用者时，优先提供[固定正式版 v2026.12.03.5](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.03.5)及其部署说明；也可从[正式发行列表](https://github.com/justintanghx/English-Learning-System/releases)选择之后已验收的版本，并记录其 tag 与提交。下述 `2026.12.05.2` 仍为候选，不能当作已正式发布的版本。
 
-Gemini 部署候选 **2026.12.04.1** 与教学技能 **1.1.1** 分别标识。候选 Task 入口在工具运行前核对包内资源，复用或恢复独立工作副本和所需时区数据，并重新执行 7 项自检；再读取原学习档案，核对目标、断点与未同步增量。环境恢复和学习进展保存分别核验，临时电脑上的文件不能代替已读回确认的持久档案。
+Gemini 部署候选 **2026.12.05.2** 与教学技能 **1.1.2** 分别标识。Task 入口在工具运行前核对包内资源，复用或恢复独立工作副本和所需时区数据，并重新执行 7 项自检；再读取原学习档案，核对目标、断点与未同步增量。本版将原始字节读取、新建文件、按原 ID 替换内容分别检查；若记录已归档而主指针尚未更新，保留待发布状态和恢复入口。
 
-当前候选已通过 **85 项本地回归测试**，两份新版 Gemini 技能均已安装。Full 在无附件新 Task 中实际读取资源、运行工具并在第二个空工作目录恢复，验收通过；普通 Chat 的资料读取复测未通过，Windows / Linux CI 仍待完成。当前优先使用 Full Task，具体范围见[候选发布说明](docs/releases/2026.12.04.1.md)。
+当前候选已通过 **115 项本地回归**及隔离安装、导出验证；实际 Full ZIP 在全新目录恢复与 7 项启动检查通过。新版 Gemini 安装、宿主能力及浏览器视觉仍须单独验收，结果和包指纹见[候选发布说明](docs/releases/2026.12.05.2.md)。上一部署候选 `2026.12.04.1` 的 85 项本地回归、Full 宿主运行结果及普通 Chat 读取未通过记录均保留为[历史记录](docs/releases/2026.12.04.1.md)，不作为新包已安装的证明。环境恢复、档案发布和报告刷新分别核验。
 
 <details>
 <summary><strong>让当前 AI 完成安装</strong></summary>
@@ -91,7 +93,7 @@ Gemini 部署候选 **2026.12.04.1** 与教学技能 **1.1.1** 分别标识。�
 
 > 请从仓库 `justintanghx/English-Learning-System` 的固定正式版本读取部署说明，先确认当前平台支持的安装与执行方式。支持仓库安装器时，安装 `english` 组合，使用当前用户范围，运行 verify 并报告实际技能和版本，再运行 selftest；其他平台按其 Skill 导入或教学资料方式使用。如果我已有学习档案，请读取最新 manifest、其指向的检查点及未合并事件，核对学员身份后从断点续学。首次学习则先和我确定目标，并建立独立的私人档案。
 
-纯聊天产品若有技能导入入口，可按其要求导入；只有文件上传时使用可携带教学包。Gemini 网页端按[部署说明](docs/BOOTSTRAP.md#gemini-apps)生成对应包并更新原技能；本轮 Full 已通过 Edit with Gemini 完成更新，操作与核对步骤见该说明。两个包的根层都直接包含 `SKILL.md`，当前日常学习和工具调用均优先使用 Full Task。
+纯聊天产品若有技能导入入口，可按其要求导入；只有文件上传时使用可携带教学包。Gemini 网页端按[部署说明](docs/BOOTSTRAP.md#gemini-apps)生成对应包并更新原技能，再核对实际入口和资源。两个包的根层都直接包含 `SKILL.md`；需要程序工具时使用 Full Task，并以该包本轮宿主验收为准。
 
 </details>
 
@@ -129,15 +131,15 @@ python skills/learn-english-systematically/scripts/export_handoff.py "../English
 
 | 版本对象 | 当前版本 | 说明 |
 | --- | --- | --- |
-| 仓库 / Gemini 部署候选 | **2026.12.04.1** | 启动自检、工作环境恢复与续学核验入口，待完成发布验收。 |
-| 英语教学技能 | **1.1.1** | 档案核验与初测断点恢复、成绩来源、专项验收、复习环境检查。 |
+| 仓库 / Gemini 部署候选 | **2026.12.05.2** | 沿用启动与恢复入口，加入本轮保存规则及报告更新；候选状态见验收记录。 |
+| 英语教学技能 | **1.1.2** | 云盘能力检查、按原 ID 发布、独立回执与学习报告展示。 |
 | 教学协议 / 测评蓝图 / 档案结构 | **1.0.1 / 1.0.0 / 1.0** | 沿用现有规则和兼容范围。 |
 
-教学技能 1.1.1 已完成 **59 项回归测试、7 项安装自测**及 Windows / Linux 验证。验证记录明确说明覆盖范围，实际教学仍以学习者表现和当前平台能力为依据。
+历史教学技能 1.1.1 完成的 **59 项回归测试、7 项安装自测**及 Windows / Linux 验证保留在原验收记录。1.1.2 的源码和资源指纹已改变，须使用本轮结果；实际教学仍以学习者表现和当前平台能力为依据。
 
-本次部署恢复的测试范围和宿主验收单独记录在[发布说明](docs/releases/2026.12.04.1.md)，不改变原教学规则或学习档案格式。
+本次保存与报告改进的测试范围和宿主状态单独记录在[发布说明](docs/releases/2026.12.05.2.md)，不改变原教学规则或学习档案格式。
 
-[最新正式发行](https://github.com/justintanghx/English-Learning-System/releases/latest) · [启动恢复更新](docs/releases/2026.12.04.1.md) · [仓库更名](docs/releases/2026.12.03.5.md) · [初版 Gemini 适配](docs/releases/2026.12.03.4.md) · [1.1.1 验收记录](docs/VALIDATION_1.1.1.md) · [自动验证](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml)
+[最新正式发行](https://github.com/justintanghx/English-Learning-System/releases/latest) · [保存与报告更新](docs/releases/2026.12.05.2.md) · [历史启动恢复更新](docs/releases/2026.12.04.1.md) · [仓库更名](docs/releases/2026.12.03.5.md) · [1.1.1 验收记录](docs/VALIDATION_1.1.1.md) · [自动验证](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml)
 
 ---
 

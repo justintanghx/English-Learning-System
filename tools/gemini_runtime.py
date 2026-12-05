@@ -24,9 +24,9 @@ import zipfile
 import zlib
 
 
-DEPLOYMENT_RELEASE = "2026.12.04.1"
-TEACHING_VERSION = "1.1.1"
-CANONICAL_SHA256 = "7658b9630ca27ad8f9300823aa81d752f349a104b9ccf99ab985d478a924ca2f"
+DEPLOYMENT_RELEASE = "2026.12.05.2"
+TEACHING_VERSION = "1.1.2"
+CANONICAL_SHA256 = "3597dc830fb8354ba7f7f8d227c48db653958791ed306fe236436d0349998f47"
 REPOSITORY_ID = "1478894447"
 MANIFEST = "assets/runtime-integrity.json"
 TIMEZONES = "assets/timezone-data.json"
@@ -196,7 +196,7 @@ def read_package(source):
                  for name in CANONICAL_FILES}
     expected_canonical = {name: sha256(data) for name, data in originals.items()}
     if manifest.get("canonical_files") != expected_canonical or canonical_digest(originals) != CANONICAL_SHA256:
-        raise RecoveryError("source_changed", "Original teaching files do not match the fixed 1.1.1 release.")
+        raise RecoveryError("source_changed", f"Original teaching files do not match the pinned {TEACHING_VERSION} source.")
     bundle = decode_timezone_bundle(files[TIMEZONES])
     if (not isinstance(bundle, dict) or bundle.get("schema") != 1
             or bundle.get("distribution") != "tzdata" or bundle.get("version") != "2026.6"

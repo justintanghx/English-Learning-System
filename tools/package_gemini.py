@@ -19,8 +19,8 @@ import zlib
 
 
 NAME = "learn-english-systematically"
-DEPLOYMENT_RELEASE = "2026.12.04.1"
-CANONICAL_SHA256 = "7658b9630ca27ad8f9300823aa81d752f349a104b9ccf99ab985d478a924ca2f"
+DEPLOYMENT_RELEASE = "2026.12.05.2"
+CANONICAL_SHA256 = "3597dc830fb8354ba7f7f8d227c48db653958791ed306fe236436d0349998f47"
 TOOLS_ROOT = Path(__file__).resolve().parent
 TEACHING_FILES = (
     "assets/assessment-blueprint.json",
@@ -139,7 +139,7 @@ def build_packages(source: Path, output: Path) -> list[dict]:
         raise ValueError(f"Unexpected source layout: missing={sorted(expected-actual)}, extra={sorted(actual-expected)}; symlinks are unsupported.")
     originals = {name: (source / name).read_bytes() for name in SOURCE_FILES}
     if tree_digest(originals) != CANONICAL_SHA256:
-        raise ValueError("Canonical source fingerprint differs from the verified teaching release")
+        raise ValueError("Canonical source fingerprint differs from the pinned teaching source")
     runtime_resources = deployment_resources()
     entry = originals["SKILL.md"].decode("utf-8")
     version_match = re.search(r"正式安装版 (\d+\.\d+\.\d+)。", entry)
