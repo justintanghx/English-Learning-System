@@ -2,7 +2,7 @@
   "date": "2026-12-05",
   "deployment": "2026.12.05.3",
   "source_commit": "ef2202fc69b6dec7059b0be6800da781151bd102",
-  "evidence_source": "Observed account update, independent Gemini resource and private archive read-only checks, private Apps Script activation, coordinated bootstrap maintenance and fictional browser QA; no private identities or URLs included; later authorized local-browser OAuth client creation and Gemini connection rejection, plus one observed scheduled empty-queue execution; official Gemini Developer Mode reproduced the same pre-authorization rejection without telemetry and both required Drive API services were observed enabled",
+  "evidence_source": "Observed account update, independent Gemini resource and private archive read-only checks, private Apps Script activation and coordinated bootstrap maintenance, fictional browser QA, and a complete isolated-fictional Gemini-origin save chain: actual uploads, scheduled same-ID publication, raw-byte readback, manual identical-request retry with zero writes, fresh independent Gemini Task recovery, and sandbox trigger cleanup. Production configuration remains active and real archive bytes are preserved. Optional official MCP was rejected before authorization. No private identities, locators, credentials or learner scores are included.",
   "ci": {
     "run_id": 47489395991,
     "status": "success",
@@ -187,7 +187,101 @@
         "scope": "one_actual_empty_queue_execution; not_real_learner_publication"
       }
     },
-    "first_real_learner_queue_publication": "not_yet_observed"
+    "first_real_learner_queue_publication": "not_yet_observed",
+    "gemini_origin_queue_acceptance": {
+      "scope": "isolated_fictional_learner_only",
+      "base_revision": 2,
+      "target_revision": 3,
+      "actual_gemini_uploads": {
+        "performed": true,
+        "files": [
+          "event",
+          "checkpoint",
+          "candidate_manifest",
+          "sync_request"
+        ],
+        "raw_download_and_sha256_verification": true,
+        "uploaded_by_test_script_instead_of_gemini": false
+      },
+      "observed_scheduled_run": {
+        "start_time": "2026-12-05T17:48:08+08:00",
+        "log_time": "2026-12-05T17:48:35+08:00",
+        "type": "Time-Driven",
+        "completion_status": "Completed",
+        "duration_seconds": 27.215,
+        "result": {
+          "status": "verified",
+          "writes": 1,
+          "revision": 3
+        }
+      },
+      "gemini_post_publication_readback": {
+        "status": "passed",
+        "matching_receipt_verified": true,
+        "fixed_manifest_id_preserved": true,
+        "manifest_and_new_checkpoint_raw_hashes_verified": true,
+        "prior_checkpoint_raw_hash_preserved": true
+      },
+      "identical_request_retry": {
+        "gemini_reupload_completed": true,
+        "reuploaded_request_raw_bytes_identical": true,
+        "execution_type": "manual_invocation_of_same_sandbox_runner_and_publishing_core",
+        "log_time": "2026-12-05T17:51:26+08:00",
+        "result": {
+          "status": "idle_or_pending",
+          "writes": 0,
+          "matching_request_status": "already_verified"
+        },
+        "manifest_revision_unchanged": true,
+        "manifest_raw_sha256_unchanged": true,
+        "idempotence_verified": true,
+        "second_time_driven_execution_claimed": false
+      },
+      "fresh_conversation_recovery": {
+        "status": "passed",
+        "mode": "new_independent_Gemini_Task",
+        "input": "fixed_archive_manifest_and_folder_entrypoints_only",
+        "expected_revision_or_hashes_provided": false,
+        "actual_files_downloaded": [
+          "manifest",
+          "current_checkpoint",
+          "previous_checkpoint",
+          "verification_receipt",
+          "journal_request",
+          "journal_candidate",
+          "last_event"
+        ],
+        "raw_sha256_computed_and_bindings_verified": true,
+        "recovered_revision": 3,
+        "recovered_fictional_event_count": 2,
+        "prior_chat_state_required": false
+      },
+      "sandbox_trigger_cleanup": {
+        "status": "passed",
+        "cleanup_handler": "removeEnglishSyncSandboxTriggers",
+        "remaining_total_triggers_verified_in_ui": 1,
+        "remaining_handler": "runEnglishSyncOnce",
+        "sandbox_handler_present_after_cleanup": false,
+        "production_trigger_preserved": true
+      },
+      "production_archive_guard": {
+        "manifest_raw_bytes_unchanged_by_fictional_acceptance": true,
+        "production_configuration_enabled": true,
+        "production_publisher_mode": "apps_script",
+        "production_trigger_count_before_final_cleanup": 1,
+        "production_trigger_interval_minutes": 15,
+        "fictional_events_written_to_real_archive": false,
+        "production_trigger_count_after_final_cleanup": 1
+      },
+      "status": "passed_for_isolated_fictional_end_to_end_chain",
+      "independent_readback_verification": {
+        "status": "passed",
+        "receipt_binding_fields_verified": true,
+        "original_request_and_retry_bytes_identical": true,
+        "previous_checkpoint_preserved": true,
+        "private_file_hashes_and_locators_published": false
+      }
+    }
   },
   "official_mcp_cloud": {
     "connection": "not_created",
@@ -202,7 +296,7 @@
     "current_blocker": "gemini_reports_mcp_server_not_yet_supported_before_account_authorization",
     "earlier_cloud_oauth_configuration_page": "historical_http_403; official_configuration_page_accessed_successfully_in_authorized_local_chrome",
     "same_id_and_etag_probe": "not_performed_connection_unavailable",
-    "release_component": "required_pending_host_connection",
+    "release_component": "optional_not_connected_not_required_by_selected_delivery",
     "oauth_client": {
       "created": true,
       "created_at": "2026-12-05T17:19:08+08:00",
@@ -249,7 +343,7 @@
     },
     "authorized_token_obtained": false,
     "cross_conversation_live_read_probe": "not_performed_connection_unavailable",
-    "remaining_delivery_status": "required_but_currently_blocked; full_two_path_delivery_not_complete"
+    "remaining_delivery_status": "optional_host_connection_unavailable; selected_private_apps_script_path_is_independent"
   },
   "browser_qa": {
     "status": "passed_for_recorded_scope",
@@ -322,5 +416,39 @@
     "tag": "v2026.12.05.3",
     "status_authority": "GitHub Release publication state and tag target",
     "note": "This record describes acceptance scope; publication and fixed commit must be verified against GitHub."
+  },
+  "selected_delivery": {
+    "scope": "one_complete_working_save_path",
+    "path": "existing_gemini_drive_uploads_to_private_apps_script_single_writer",
+    "status": "passed_for_isolated_fictional_end_to_end_chain_and_active_production_configuration",
+    "official_mcp_required": false,
+    "new_service_required": false,
+    "new_paid_service_enabled": false,
+    "pending_acceptance_gates": [],
+    "first_real_learner_queue_publication": "not_yet_observed_not_simulated_for_acceptance"
+  },
+  "apps_script_followup_source": {
+    "source_commit": "6bcf7a7a420c9be407d00e27f20853b986c7340c",
+    "code_bytes": 43542,
+    "code_sha256": "4a952ff265691f24bee5ce7305d7745747d7d3ad64886707afadd0fe3fbe1113",
+    "prior_source_prefix_bytes": 40523,
+    "prior_source_prefix_byte_identical": true,
+    "appended_bytes": 3019,
+    "production_handlers_and_publishing_core_changed": false,
+    "local_apps_script_tests": {
+      "passed": 35,
+      "prior": 28,
+      "added": 7,
+      "all_7_by_7_resource_overlap_combinations_rejected": true
+    },
+    "independent_review": "passed_for_code_isolation_and_local_tests",
+    "ci_for_this_maintenance_commit": "not_recorded_in_this_entry",
+    "existing_release_tag_or_assets_replaced": false,
+    "gemini_skill_packages_changed": false,
+    "persisted_cloud_source_readback": {
+      "status": "passed",
+      "method": "full_editor_source_readback_with_CRLF_LF_normalization",
+      "matches_recorded_code_bytes_and_sha256": true
+    }
   }
 }

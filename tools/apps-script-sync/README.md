@@ -38,6 +38,62 @@ OAuth 的 `drive` scope 是宽权限，**不等于 Google 强制实施的单文�
 
 如果 Google 的授权或组织政策阻止运行，就保留请求为待同步，并报告实际阻断；源码和本地测试通过不等于云端已部署。私有脚本的 Google 授权是账户操作，不能通过公开源码绕过。
 
+## 宿主发起的虚构队列端到端验收
+
+完成固定 r1 → r2 自测后，可以让 Gemini 等宿主在同一个独立 sandbox 中提交新的虚构传输事件，验证“宿主上传 → 后台发布原 ID → 回执与字节核验 → 新会话恢复”。这条路径使用 **`runEnglishSyncSandboxQueueOnce()`**，原样调用生产使用的 `EnglishSync.process()`；它不固定 revision，可以从当前 r2 推进到 r3 或后续版本。旧 **`runEnglishSyncSandboxTest()` 只检查最初的 r2 样本**，sandbox 已前进后不要用它判断新请求是否成功。
+
+新入口在同一 `ScriptLock` 内读取 `ENGLISH_SYNC_SANDBOX_CONFIG` 与 `ENGLISH_SYNC_CONFIG`，仅为检查隔离读取生产配置，不读取生产档案。sandbox 学习者必须以 `FICTIONAL-SYNC-TEST-` 开头，后缀只能是字母、数字、`_` 或 `-`，且不同于生产学习者。sandbox 的全部七个资源 ID 必须与生产全部七个资源 ID 交叉无重合；缺少任一配置或发现重合时，在访问存储前拒绝执行。配置、生产 handler 与生产触发器都不被修改。
+
+1. 从私有 sandbox 配置给宿主提供学习者、协议及七个资源 ID，明确这是虚构存储验收。宿主按下方协议下载当前 manifest 与检查点原字节；使用新的稳定请求 ID，上传一个 `fictional_host_transport_test` 事件、新检查点和候选 manifest，最后将请求上传 inbox。保留原始历史与所有既有字段，不增加真实成绩、能力评级或学习进度。
+2. 请求上传并读回核验后，显式运行 **`installEnglishSyncSandboxOnceTrigger()`**。它仅创建 `runEnglishSyncSandboxQueueOnce` 的单次触发器，调用 `after(60000)`；60 秒为最短延迟，不保证届时立即执行。重复安装保留已有的一条同名触发器；若发现多条则拒绝添加，生产定时触发器保持不变。
+3. 查看实际触发器执行结果，再由宿主读取 `verification-<request_id>.json`、固定 manifest ID 和新检查点原字节。确认请求 SHA、manifest SHA、revision、学习者、最后事件和检查点 ID / SHA 全部绑定一致。`busy`、`pending`、仅已安装触发器或已上传请求均不代表验收通过。
+4. 在新宿主会话仅凭 sandbox 配置与固定 manifest 恢复相同检查点和事件；可将同一请求原字节以新 Drive ID 重投，验证原 manifest 字节不变且结果为 `already_verified`、`writes=0`。这验证存储与恢复链路，不冒充真实学习活动。
+5. 验收后运行 **`removeEnglishSyncSandboxTriggers()`**，只清理新 sandbox handler 的触发器。若单次执行因为锁忙、服务错误或尚未入队而没有完成，先检查请求与回执，再清理并重新安装单次触发器；不要为重试修改已提交请求的字节，也不要触碰生产触发器。
+
+### Gemini 入队指令模板
+
+将占位符替换为**私有 sandbox**的配置值后发送给宿主。不得将模板中的占位符作为实际 Drive ID 或哈希上传。宿主使用自己已有的创建文件、下载原字节和读取元数据工具；无需具备覆盖原文件内容的能力。
+
+```text
+执行一次独立 FICTIONAL sandbox 的存储端到端验收。
+配置：learner_id=<SANDBOX_LEARNER_ID>，protocol_version=1.0.1，schema_version=1.0；
+hub_folder_id=<SANDBOX_HUB_ID>，manifest_file_id=<SANDBOX_MANIFEST_ID>，
+checkpoints_folder_id=<SANDBOX_CHECKPOINTS_ID>，events_folder_id=<SANDBOX_EVENTS_ID>，
+inbox_folder_id=<SANDBOX_INBOX_ID>，receipts_folder_id=<SANDBOX_RECEIPTS_ID>，
+journal_folder_id=<SANDBOX_JOURNAL_ID>。
+request_id=<UNIQUE_ASCII_FICTIONAL_REQUEST_ID>，event_id=<UNIQUE_ASCII_FICTIONAL_EVENT_ID>。
+
+1. 核对 learner_id 的 FICTIONAL-SYNC-TEST- 前缀。按固定 ID 下载 manifest 原字节，
+   计算 SHA-256 为 M0；读取其 revision 为 R，current_checkpoint 为 C0。
+   下载 C0.file_id 原字节核验 C0.file_sha256，核对身份、协议、revision 与最后事件。
+   检查指定目录父子关系；只在这套 sandbox 范围操作。
+2. 创建事件：event_id、learner_id、protocol_version、base_revision=R、
+   base_checkpoint_sha256=C0.file_sha256、kind=fictional_host_transport_test、
+   occurred_at=当前带时区的 ISO 时间。上传为原始 UTF-8 application/json 到 events。
+   下载核验原字节 SHA，记录真实 ID 与 SHA；不生成学习成绩或能力结论。
+3. 深拷贝旧检查点，保留全部旧字段和历史，只将 revision 改为 R+1，
+   在 event_ids 末尾追加本次 event_id，并在 restoration_history 末尾追加：
+   {base_revision:R, base_checkpoint_sha256:C0.file_sha256,
+    source_manifest_sha256:M0, applied_event_ids:[event_id]}。
+   上传新文件到 checkpoints，读回核验原字节并记下新 ID / SHA。
+4. 深拷贝旧 manifest，保留配置和旧字段；revision=R+1，current_checkpoint=新 ID / SHA，
+   previous_checkpoint=完整深拷贝 C0 再加入 revision:R，last_event_id=本次 event_id，
+   written_at=带时区的 ISO 时间，status 保持与检查点一致。
+   若旧 derived_views 存在，仅改 status=pending_refresh、target_checkpoint_revision=R+1；
+   其他 derived_views 字段保留；旧字段不存在则不要新增。
+   将候选作为独立 JSON 文件上传 inbox，下载核验并记录真实 ID / SHA。
+5. 生成 english-sync-request/1 请求，字段严格按本目录 request.example.json：
+   request_id、learner_id、manifest_file_id；base_revision=R，expected_manifest_sha256=M0；
+   base_checkpoint={file_id:C0.file_id,file_sha256:C0.file_sha256}；
+   candidate_manifest={file_id:候选真实ID,file_sha256:候选原字节SHA}；
+   events=[{event_id:本次event_id,file_id:事件真实ID,file_sha256:事件原字节SHA}]。
+   最后上传 inbox，文件名必须是 sync-request-<request_id>.json；下载核验原字节 SHA。
+6. 输出“已入队，待后台同步”和本次请求 ID、请求 SHA、R→R+1、各输入真实 ID / SHA。
+   不覆盖 manifest，不伪造回执，不把上传成功说成已同步。保存完全相同的请求字节用于重试。
+   后台发布后，只在读回真实 verification 回执、固定 manifest 和检查点并核验全部绑定后，
+   才报告“虚构存储链路已验证”。若当前 revision 已继续前进，报告本次历史回执和实际最新状态。
+```
+
 ## 提交协议
 
 推荐通过相邻目录的 [Drive MCP 宿主适配器](../drive-mcp-adapter/README.md) 生成/提交请求；只有现成 create/download 工具的宿主也能按相同协议提交。
@@ -86,7 +142,10 @@ Google 官方 [Apps Script 配额](https://developers.google.com/apps-script/gui
 | `pauseEnglishSync()` | 在锁内把生产 enabled 设为 false，触发器后续执行不发布 |
 | `removeEnglishSyncTriggers()` | 只删除本项目中本处理函数的触发器，不碰其他任务 |
 | `createEnglishSyncSandbox()` | 显式创建独立虚构云端测试，不配置生产 |
-| `runEnglishSyncSandboxTest()` | 显式验收虚构原 ID 写回、证据字节和回执，可重复运行 |
+| `runEnglishSyncSandboxTest()` | 验收最初固定 r2 自测；仅在 sandbox 尚未继续前进时重复运行 |
+| `runEnglishSyncSandboxQueueOnce()` | 交叉检查 sandbox / 生产资源隔离后，使用同一发布核心处理一次虚构队列 |
+| `installEnglishSyncSandboxOnceTrigger()` | 显式创建最短 60 秒后运行的单次 sandbox 触发器，不改变生产计划 |
+| `removeEnglishSyncSandboxTriggers()` | 仅删除新 sandbox queue handler 的触发器，保留生产与其他任务 |
 
 切换到直接 API/MCP 发布前：暂停脚本、移除其触发器、确认无正在执行的发布、处理或明确保留待调解 journal，然后把 `publisher_mode` 改为 `direct_api`。直接发布者重新读取最新原字节及服务支持的 ETag 后才能写入。切换回 Apps Script 则先停止直接发布者，再重新读取基线、诊断、启用；未处理的分支不可简单改 revision 或哈希强行发布。两个模式可以安装在同一系统，但不能无协调地同时写同一 manifest。
 
@@ -98,4 +157,4 @@ Google 官方 [Apps Script 配额](https://developers.google.com/apps-script/gui
 node tools/apps-script-sync/test_sync.cjs
 ```
 
-测试覆盖原 ID 发布、原字节验证、身份/目录/格式限制、历史保留、同请求副本合并、分叉、旧请求、journal/receipt 的多个失败断点、pending 去重、超时和适配器越目录预检。它不需要网络，也不读取真实档案；**本地测试成功不等于 Google 云端已授权、已部署或已同步真实学习进度**。
+测试覆盖原 ID 发布、原字节验证、身份/目录/格式限制、历史保留、同请求副本合并、分叉、旧请求、journal/receipt 的多个失败断点、pending 去重、超时和适配器越目录预检；另覆盖通用 sandbox 的 r3 发布和幂等重试、全部 7×7 资源交叉隔离、身份与配置缺失、项目锁、单次触发器幂等和仅 sandbox 清理。它不需要网络，也不读取真实档案；**本地测试成功不等于 Google 云端已授权、已部署或已同步真实学习进度**。
