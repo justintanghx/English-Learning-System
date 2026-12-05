@@ -33,5 +33,9 @@ jobs:
         run: python -m pip install tzdata
       - name: Stateful regression tests
         run: python -B -m unittest discover -s tests -v
+      - name: Drive MCP adapter offline tests
+        run: python -B -m unittest discover -s tools/drive-mcp-adapter -p 'test_*.py' -v
+      - name: Apps Script publisher offline tests
+        run: node tools/apps-script-sync/test_sync.cjs
       - name: Install, export and repeated installation
         run: python -B tools/verify_release.py --lifecycle-only

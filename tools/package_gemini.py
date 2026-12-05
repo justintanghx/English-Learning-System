@@ -19,7 +19,7 @@ import zlib
 
 
 NAME = "learn-english-systematically"
-DEPLOYMENT_RELEASE = "2026.12.05.2"
+DEPLOYMENT_RELEASE = "2026.12.05.3"
 CANONICAL_SHA256 = "3597dc830fb8354ba7f7f8d227c48db653958791ed306fe236436d0349998f47"
 TOOLS_ROOT = Path(__file__).resolve().parent
 TEACHING_FILES = (
@@ -49,6 +49,8 @@ CHAT_ADAPTER = """
 
 教学版本 {version}；Gemini 部署版本 {deployment_release}。开始或继续学习时，先按[启动与续学恢复](references/runtime-recovery.md)确认当前档案来源和实际保存能力。普通 Chat 不运行启动器，也不能把 Task 的历史自测回执当成本轮已检查；需要程序工具时交给完整版，由它执行当前环境检查。
 
+档案配置了私有同步器时，按[Drive 同步](references/drive-sync.md)提交不可变请求并核对回执；同步器是唯一主指针发布者。安装本包不等于已连接 MCP、授权脚本或启用后台同步。
+
 本包用于 Gemini Chat，提供 {version} 教学指令、完整教学手册、测评蓝图和题型锚样，仅包含 Markdown 与 JSON 教学资料，不附带可执行脚本。遵循下方教学规则和配套资料开展目标确认、分块测评、课程、反馈、复习及文字进度报告。通过所选技能的资源入口按文件名读取资料；引用资源无法读取时明确报告缺失文件，不猜测内容。
 
 需要 Python 校验、自动恢复检查点、精确计算、复习排程、生成 HTML 仪表板或导出教学包时，改用 Gemini Task 中的 `learn-english-systematically-full`。手册中的 `scripts/` 路径和命令描述完整版工具，本聊天包没有这些执行文件，不声称已运行。完整版的工具功能可根据[存档与交接](references/cloud-handoff.md)等原版资料解释；只有实际执行后才能报告执行结果。
@@ -65,6 +67,8 @@ CHAT_TOOLS = """
 FULL_ADAPTER = """## 在 Gemini Task 中运行完整版
 
 教学版本 {version}；Gemini 部署版本 {deployment_release}。在开始或继续课程、换窗口、恢复环境、更新技能或调用程序工具前，先读[启动与续学恢复](references/runtime-recovery.md)，再实际执行随包的[启动器](scripts/gemini_runtime.py)。不得只凭记忆或历史回执宣称本轮工具可用。
+
+档案保存按[Drive 同步](references/drive-sync.md)核对当前宿主工具和该学习者的同步配置。配置为 Apps Script 发布时只提交队列，不直写 manifest；没有实际激活与成功回执时不得声称自动同步已部署。
 
 使用当前 Task 可执行的 Python 3.10+，自动选择与技能源、个人档案分离的私有工作目录；用户不必手工决定技术目录。通过已选技能的资源入口取得完整原字节文件，保留相对路径，优先直接复制/下载资源；不能用摘要、截断内容或模型补写代替文件。执行：
 
@@ -97,6 +101,7 @@ def deployment_resources() -> dict[str, bytes]:
         "scripts/gemini_runtime.py": TOOLS_ROOT / "gemini_runtime.py",
         "assets/timezone-data.json": TOOLS_ROOT / "gemini_assets/timezone-data.json",
         "references/runtime-recovery.md": TOOLS_ROOT / "gemini_assets/runtime-recovery.md",
+        "references/drive-sync.md": TOOLS_ROOT / "gemini_assets/drive-sync.md",
     }
     result = {}
     for name, path in sources.items():
@@ -159,6 +164,7 @@ def build_packages(source: Path, output: Path) -> list[dict]:
     chat["SKILL.md"] = (chat_front + "\n---\n" + chat_body).encode("utf-8")
     chat["references/release-entry.md"] = originals["SKILL.md"]
     chat["references/runtime-recovery.md"] = runtime_resources["references/runtime-recovery.md"]
+    chat["references/drive-sync.md"] = runtime_resources["references/drive-sync.md"]
     full_front = (
         f"---\nname: {NAME}-full\n"
         f"description: 在 Gemini Task 中执行系统英语学习 {version} 完整版，部署 {DEPLOYMENT_RELEASE}。用于继续英语学习、换窗口续学、启动自检和环境恢复，以及校验学习档案、恢复检查点与事件、计算进度和复习日期、生成仪表板及导出；也可按完整教学协议上课。"

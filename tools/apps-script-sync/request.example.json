@@ -1,0 +1,23 @@
+{
+  "request_schema": "english-sync-request/1",
+  "request_id": "FICTIONAL_REQUEST_REPLACE",
+  "learner_id": "FICTIONAL_LEARNER",
+  "manifest_file_id": "REPLACE_MANIFEST_ID",
+  "base_revision": 1,
+  "expected_manifest_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "base_checkpoint": {
+    "file_id": "REPLACE_BASE_CHECKPOINT_ID",
+    "file_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "candidate_manifest": {
+    "file_id": "REPLACE_CANDIDATE_MANIFEST_ID",
+    "file_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "events": [
+    {
+      "event_id": "FICTIONAL_EVENT_REPLACE",
+      "file_id": "REPLACE_EVENT_FILE_ID",
+      "file_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}

@@ -24,7 +24,7 @@ import zipfile
 import zlib
 
 
-DEPLOYMENT_RELEASE = "2026.12.05.2"
+DEPLOYMENT_RELEASE = "2026.12.05.3"
 TEACHING_VERSION = "1.1.2"
 CANONICAL_SHA256 = "3597dc830fb8354ba7f7f8d227c48db653958791ed306fe236436d0349998f47"
 REPOSITORY_ID = "1478894447"
@@ -46,7 +46,7 @@ CANONICAL_FILES = (
 )
 PACKAGE_FILES = set(CANONICAL_FILES) | {
     "references/release-entry.md", "scripts/gemini_runtime.py", MANIFEST,
-    TIMEZONES, "references/runtime-recovery.md",
+    TIMEZONES, "references/runtime-recovery.md", "references/drive-sync.md",
 }
 TOOLS = ("learning_engine", "learning_archive", "runtime_checks",
          "review_scheduler", "export_handoff")

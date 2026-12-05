@@ -1,0 +1,17 @@
+{
+  "config_version": "1",
+  "enabled": false,
+  "publisher_mode": "apps_script",
+  "write_transport": "driveapp_single_writer",
+  "trigger_interval_minutes": 15,
+  "learner_id": "FICTIONAL_LEARNER",
+  "protocol_version": "1.0.1",
+  "schema_version": "1.0",
+  "hub_folder_id": "REPLACE_HUB_ID",
+  "manifest_file_id": "REPLACE_MANIFEST_ID",
+  "checkpoints_folder_id": "REPLACE_CHECKPOINTS_ID",
+  "events_folder_id": "REPLACE_EVENTS_ID",
+  "inbox_folder_id": "REPLACE_INBOX_ID",
+  "receipts_folder_id": "REPLACE_RECEIPTS_ID",
+  "journal_folder_id": "REPLACE_JOURNAL_ID"
+}

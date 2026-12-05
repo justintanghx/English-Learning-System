@@ -14,16 +14,20 @@
   <a href="docs/BOOTSTRAP.md"><strong>安装与更新</strong></a> &nbsp; · &nbsp;
   <a href="docs/USE_WITH_AI.md"><strong>分享与跨 AI 使用</strong></a> &nbsp; · &nbsp;
   <a href="https://github.com/justintanghx/English-Learning-System/releases/latest"><strong>正式版本</strong></a> &nbsp; · &nbsp;
-  <a href="docs/releases/2026.12.05.2.md"><strong>查看候选验收</strong></a>
+  <a href="docs/releases/2026.12.05.3.md"><strong>查看候选验收</strong></a>
 </p>
 
 <p align="center"><sub>教学技能 1.1.2 候选 &nbsp; / &nbsp; 英语专用仓库 &nbsp; / &nbsp; 个人学习档案独立保存</sub></p>
 
-**当前检出为 `2026.12.05.2` 候选源码。** 本地验证、正式 Release 和 Gemini 已安装版本分别记录；更新仓库不会自动更新 Gemini。新使用者可先选择下方固定正式版，本候选的当前结果见[发布与验收记录](docs/releases/2026.12.05.2.md)。
+**当前检出为 `2026.12.05.3` 同步改进候选源码。** 本地验证、正式 Release 和 Gemini 已安装版本分别记录；更新仓库不会自动更新 Gemini。新使用者可先选择下方固定正式版，本候选的当前结果见[发布与验收记录](docs/releases/2026.12.05.3.md)。
 
 ---
 
 <a id="start"></a>
+
+### 本轮：同步与测评质量
+
+新增 [官方 Drive MCP 接入](tools/drive-mcp-adapter/README.md)、[私有 Apps Script 同步器](tools/apps-script-sync/README.md)与 [教学测评有效性审查](docs/ASSESSMENT_VALIDITY_REVIEW.md)。代码、账号连接、脚本授权和实际同步分别验收；本候选不会自动开通账户权限。新部署状态见 [2026.12.05.3](docs/releases/2026.12.05.3.md)，下文 2026.12.05.2 的通过结果保留为历史证据。
 
 ## 01 / 开始今天的学习
 

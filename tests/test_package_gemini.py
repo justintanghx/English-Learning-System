@@ -37,8 +37,8 @@ class GeminiPackageTests(unittest.TestCase):
                 chat = {name: archive.read(name) for name in archive.namelist()}
             with zipfile.ZipFile(first[1]["path"]) as archive:
                 full = {name: archive.read(name) for name in archive.namelist()}
-            self.assertEqual(len(chat), 11)
-            self.assertEqual(len(full), 23)
+            self.assertEqual(len(chat), 12)
+            self.assertEqual(len(full), 24)
             self.assertTrue(all(Path(name).suffix in {".md", ".json"} for name in chat))
             self.assertFalse(any(name.startswith("scripts/") for name in chat))
             self.assertIn(b"name: learn-english-systematically\n", chat["SKILL.md"])
@@ -62,6 +62,8 @@ class GeminiPackageTests(unittest.TestCase):
             for package in (chat, full):
                 self.assertIn(PACKAGER.DEPLOYMENT_RELEASE.encode(), package["SKILL.md"])
                 self.assertIn("runtime-recovery.md", package["SKILL.md"].decode())
+                self.assertIn("references/drive-sync.md", package)
+                self.assertIn("references/drive-sync.md", package["SKILL.md"].decode())
             self.assertNotIn("assets/timezone-data.json", chat)
             compressed = json.loads(full["assets/timezone-data.json"])
             timezone_raw = zlib.decompress(base64.b64decode(compressed["data_base64"], validate=True))
