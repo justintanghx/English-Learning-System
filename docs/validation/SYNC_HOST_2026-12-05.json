@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-05",
+  "deployment": "2026.12.05.3",
+  "source_commit": "ef2202fc69b6dec7059b0be6800da781151bd102",
+  "evidence_source": "Observed account update and two independent Gemini conversation results; no private URLs included",
+  "ci": {
+    "run_id": 47489395991,
+    "status": "success",
+    "windows_job": 145578415057,
+    "ubuntu_job": 145578415355
+  },
+  "gemini_account_skills": {
+    "full": {"saved": true, "enabled": true, "files": 24},
+    "chat": {"saved": true, "enabled": true, "files": 12}
+  },
+  "full_new_task": {
+    "attachment": false,
+    "resource_source": "account_skill_resources",
+    "files_read": 24,
+    "manifest_entries_verified": 23,
+    "integrity_manifest_sha256": "af39206a1e3a8e3d135f8a556d96e15ea41ee32277cf72ae289f6fd5bcc0e182",
+    "canonical_sha256": "3597dc830fb8354ba7f7f8d227c48db653958791ed306fe236436d0349998f47",
+    "commands": {"prepare": 0, "init": 0, "validate": 0, "render": 0},
+    "uncached_selftests_passed": 7,
+    "fictional_html_bytes": 31687,
+    "html_controls_present": ["motion-toggle", "print-report"],
+    "browser_visual_acceptance": "not_performed",
+    "learner_archive": "not_checked",
+    "cloud_sync": "not_checked",
+    "network_used": false,
+    "global_environment_changed": false
+  },
+  "chat_new_conversation": {
+    "attachment": false,
+    "mode": "Chat",
+    "resource_read_acceptance": "passed",
+    "resources_read": ["SKILL.md", "references/drive-sync.md", "references/runtime-recovery.md", "references/assessment.md"],
+    "all_resources_byte_hash_acceptance": "not_performed",
+    "python_execution": "not_performed",
+    "drive_access": "not_performed"
+  },
+  "apps_script_cloud": {
+    "private_project_created": true,
+    "source_saved_and_read_back": true,
+    "oauth": "pending_identity_verification_and_consent",
+    "fictional_cloud_test": "not_performed",
+    "production_configuration": "not_created",
+    "trigger": "not_installed"
+  },
+  "official_mcp_cloud": {
+    "connection": "not_created",
+    "oauth_configuration_page": "unavailable_in_current_browser",
+    "same_id_and_etag_probe": "not_performed"
+  },
+  "real_learner_writes_this_verification": false,
+  "paid_services_enabled": false,
+  "formal_release": "not_published"
+}

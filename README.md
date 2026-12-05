@@ -27,7 +27,7 @@
 
 ### 本轮：同步与测评质量
 
-新增 [官方 Drive MCP 接入](tools/drive-mcp-adapter/README.md)、[私有 Apps Script 同步器](tools/apps-script-sync/README.md)与 [教学测评有效性审查](docs/ASSESSMENT_VALIDITY_REVIEW.md)。代码、账号连接、脚本授权和实际同步分别验收；本候选不会自动开通账户权限。新部署状态见 [2026.12.05.3](docs/releases/2026.12.05.3.md)，下文 2026.12.05.2 的通过结果保留为历史证据。
+新增 [官方 Drive MCP 接入](tools/drive-mcp-adapter/README.md)、[私有 Apps Script 同步器](tools/apps-script-sync/README.md)与 [教学测评有效性审查](docs/ASSESSMENT_VALIDITY_REVIEW.md)。本地 166 项测试及当前源码的 Windows / Ubuntu CI 已通过；Gemini 两技能已更新，Full 的新 Task 运行与普通 Chat 资料读取分别通过。官方 MCP 新连接与 Apps Script 云端授权仍待完成，自动同步尚未启用。代码、账号连接、脚本授权和实际同步分别验收；具体范围见 [2026.12.05.3](docs/releases/2026.12.05.3.md)。
 
 ## 01 / 开始今天的学习
 
@@ -77,18 +77,18 @@
 | 使用方式 | 从这里开始 |
 | --- | --- |
 | **ChatGPT** | 有 Skills 入口时按账号与工作区支持的方式导入单项技能；只有文件上传时使用可携带教学包。完整执行与保存能力另行核验。 |
-| **Gemini 网页端** | Full `2026.12.05.2` 已通过无附件新 Task 的资源核验和程序运行；Chat 已保存启用及回读清单，资料读取尚未验收。[生成、替换与续学](docs/BOOTSTRAP.md#gemini-apps) |
+| **Gemini 网页端** | `2026.12.05.3` 的 Full / Chat 均已保存启用；Full 通过无附件新 Task 的 24 文件核验及程序运行，Chat 通过指定教学与同步资源的独立读取。私人档案写回与云端授权另行验收。[生成、替换与续学](docs/BOOTSTRAP.md#gemini-apps) |
 | **Codex / Antigravity / Gemini CLI / Claude Code** | 使用仓库安装器，安装后运行 `verify` 与 `selftest`。[部署说明](docs/BOOTSTRAP.md) |
 | **豆包** | 官方已提供 Skills／插件和桌面 CLI 接入路径；本仓尚未完成豆包插件包装与宿主验收。普通聊天能读取附件时可先使用教学资料。[能力与条件](docs/USE_WITH_AI.md#compatibility) |
 | **只支持文件附件的 AI** | 导出可携带教学包，让 AI 先读取 `START_HERE.md`；接续已有学习时另行提供自己的档案。上传全仓 ZIP 不等于原生安装。 |
 
 GitHub 发布不会自动替另一平台更新已安装的技能。脚本执行、语音与云盘读写能力，以实际使用平台为准。
 
-分享给新使用者时，优先提供[固定正式版 v2026.12.03.5](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.03.5)及其部署说明；也可从[正式发行列表](https://github.com/justintanghx/English-Learning-System/releases)选择之后已验收的版本，并记录其 tag 与提交。下述 `2026.12.05.2` 仍为候选，不能当作已正式发布的版本。
+分享给新使用者时，优先提供[固定正式版 v2026.12.03.5](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.03.5)及其部署说明；也可从[正式发行列表](https://github.com/justintanghx/English-Learning-System/releases)选择之后已验收的版本，并记录其 tag 与提交。当前 `2026.12.05.3` 仍为候选，不能当作已正式发布的版本。
 
-Gemini 部署候选 **2026.12.05.2** 与教学技能 **1.1.2** 分别标识。Task 入口在工具运行前核对包内资源，复用或恢复独立工作副本和所需时区数据，并重新执行 7 项自检；再读取原学习档案，核对目标、断点与未同步增量。本版将原始字节读取、新建文件、按原 ID 替换内容分别检查；若记录已归档而主指针尚未更新，保留待发布状态和恢复入口。
+Gemini 部署候选 **2026.12.05.3** 与教学技能 **1.1.2** 分别标识。Task 入口在工具运行前核对包内资源，复用或恢复独立工作副本和所需时区数据，并重新执行 7 项自检；再读取原学习档案，核对目标、断点与未同步增量。原始字节读取、新建文件、按原 ID 替换内容分别检查；启用 Apps Script 队列模式后，宿主只提交增量，由一个私有脚本发布主指针。配置未知或未收到可核验成功回执时，保留待同步状态。
 
-当前候选已通过 **115 项本地回归**及隔离安装、导出验证。Gemini 两个技能已保存启用；新版 Full 在无附件新 Task 中核对 23 个文件、22 个清单资源及 18 个教学源，**6 条实际命令均退出 0**，包括新目录恢复和虚构档案的报告生成。普通 Chat 资料读取、真实档案内容覆盖和浏览器视觉仍未由这些测试验证，结果和包指纹见[候选发布说明](docs/releases/2026.12.05.2.md)。上一部署候选的结果保留为[历史记录](docs/releases/2026.12.04.1.md)。环境恢复、档案发布和报告刷新分别核验。
+当前候选已通过 **166 项本地测试**及隔离安装、导出验证，源码提交 `ef2202fc69b6dec7059b0be6800da781151bd102` 的 Windows / Ubuntu CI 均通过。新版 Full 在无附件新 Task 中核对 24 个文件、23 个清单资源及 18 个教学源，**4 条验收命令均退出 0**，包括新目录恢复和虚构档案的报告生成；普通 Chat 独立读取了根入口及指定的测评、运行恢复和同步资料。真实档案内容覆盖、云端同步和浏览器视觉未由这些测试验证，结果与包指纹见[候选发布说明](docs/releases/2026.12.05.3.md)。[2026.12.05.2](docs/releases/2026.12.05.2.md)与[2026.12.04.1](docs/releases/2026.12.04.1.md)保留为历史记录。
 
 <details>
 <summary><strong>让当前 AI 完成安装</strong></summary>
@@ -135,15 +135,15 @@ python skills/learn-english-systematically/scripts/export_handoff.py "../English
 
 | 版本对象 | 当前版本 | 说明 |
 | --- | --- | --- |
-| 仓库 / Gemini 部署候选 | **2026.12.05.2** | 沿用启动与恢复入口，加入本轮保存规则及报告更新；候选状态见验收记录。 |
+| 仓库 / Gemini 部署候选 | **2026.12.05.3** | 加入官方 MCP 适配、私有队列同步和宿主同步指引；候选状态见验收记录。 |
 | 英语教学技能 | **1.1.2** | 云盘能力检查、按原 ID 发布、独立回执与学习报告展示。 |
 | 教学协议 / 测评蓝图 / 档案结构 | **1.0.1 / 1.0.0 / 1.0** | 沿用现有规则和兼容范围。 |
 
 历史教学技能 1.1.1 完成的 **59 项回归测试、7 项安装自测**及 Windows / Linux 验证保留在原验收记录。1.1.2 的源码和资源指纹已改变，须使用本轮结果；实际教学仍以学习者表现和当前平台能力为依据。
 
-本次保存与报告改进的测试范围和宿主状态单独记录在[发布说明](docs/releases/2026.12.05.2.md)，不改变原教学规则或学习档案格式。
+本次同步改进的测试范围和宿主状态单独记录在[发布说明](docs/releases/2026.12.05.3.md)，不改变原教学规则或学习档案格式。
 
-[最新正式发行](https://github.com/justintanghx/English-Learning-System/releases/latest) · [保存与报告更新](docs/releases/2026.12.05.2.md) · [历史启动恢复更新](docs/releases/2026.12.04.1.md) · [仓库更名](docs/releases/2026.12.03.5.md) · [1.1.1 验收记录](docs/VALIDATION_1.1.1.md) · [自动验证](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml)
+[最新正式发行](https://github.com/justintanghx/English-Learning-System/releases/latest) · [本轮同步更新](docs/releases/2026.12.05.3.md) · [历史保存与报告更新](docs/releases/2026.12.05.2.md) · [历史启动恢复更新](docs/releases/2026.12.04.1.md) · [仓库更名](docs/releases/2026.12.03.5.md) · [1.1.1 验收记录](docs/VALIDATION_1.1.1.md) · [自动验证](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml)
 
 ---
 
