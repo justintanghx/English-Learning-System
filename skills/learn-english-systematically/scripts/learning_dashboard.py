@@ -352,7 +352,7 @@ def diagnostic_view(diagnostic, tz):
         label = DOMAINS[canonical_domain(block)]
         values = score_values(block.get("score"))
         score_text = f'{values[0]:g} / {values[1]:g}' if values else '分数待核对'
-        parts.append('<section class="section-block evidence-panel"><div class="section-heading"><div>'
+        parts.append('<section class="section-block evidence-panel diagnostic-panel"><div class="section-heading"><div>'
                      '<p class="eyebrow">EVIDENCE PROFILE</p><h2>' + label + ' · 本次诊断</h2></div>'
                      '<div class="section-score"><strong>' + score_text + '</strong><span>' +
                      date(block.get("occurred_at"), tz) + '</span></div></div><div class="chart-grid">')
@@ -404,6 +404,7 @@ def save_status(state, tz, verification_receipt):
         return ('<aside class="save-banner verified"><div><span class="status-light" aria-hidden="true"></span>'
                 '<strong>档案指针 #' + safe(state["revision"]) + ' 已核验</strong><span>来源：独立回执</span></div>'
                 '<p>独立核验回执 · ' + date(receipt["verified_at"], tz) + ' · ' + view_note + '</p>'
+                '<p>此回执证明所列时间的档案发布；本页是该修订的报告快照，不表示新生成的 HTML 已上传，也不自动刷新后续进度。</p>'
                 '<details><summary>查看检查点中的历史保存记录</summary><p>' + historical +
                 '不可变检查点保留当时状态，当前结论来自与其原字节绑定的独立回执。</p></details></aside>')
     return ('<aside class="save-banner"><div><span class="status-light" aria-hidden="true"></span>'
@@ -411,7 +412,60 @@ def save_status(state, tz, verification_receipt):
             '<p>记录中的上次核验：' + old_time + '。本报告未载入针对本版主档的独立发布回执。</p></aside>')
 
 
-def render_page(state, goals, verification_receipt=None):
+def quality_view(state, tz, quality_review):
+    """Display only an already-bound, answer-free quality summary.
+
+    The caller must use assessment_quality.report_context() with the original
+    form, review and checkpoint files. This renderer does not verify those
+    files or turn a reviewer's semantic judgement into an automated finding.
+    Free-text findings, item keys, responses, references and extra fields are
+    deliberately outside this presentation allowlist.
+    """
+    header = ('<section class="section-block evidence-panel quality-panel" aria-labelledby="quality-title">'
+              '<div class="section-heading"><div><p class="eyebrow">ASSESSMENT QUALITY</p>'
+              '<h2 id="quality-title">测评质量记录</h2></div><p>审查结论与原成绩分别保存。</p></div>')
+    if quality_review is None:
+        return (header + '<p class="empty-note">未提供与本版档案绑定的审查记录。</p>'
+                '<p class="section-note">原有作答、成绩和续学断点继续保留；此处没有把未审查记录标为已通过。</p></section>')
+    context = quality_review if isinstance(quality_review, dict) else {}
+    reviews = context.get("reviews")
+    if (type(context.get("checkpoint_revision")) is not int or
+            context["checkpoint_revision"] != state["revision"] or
+            not isinstance(reviews, list) or not reviews or
+            any(not isinstance(review, dict) for review in reviews)):
+        return (header + '<p class="empty-note">审查记录未通过本版档案绑定，未展示其结论。</p>'
+                '<p class="section-note">原有作答和成绩保持不变，审查记录需重新核对。</p></section>')
+    counts = ("items_reviewed", "items_total", "unresolved_items", "scoring_disputes")
+    if any(type(review.get(key)) is not int or review[key] < 0
+           for review in reviews for key in counts):
+        return header + '<p class="empty-note">审查统计待核对，未展示审查结论。</p></section>'
+    if any(review["items_reviewed"] > review["items_total"] or
+           review["unresolved_items"] > review["items_total"] or
+           review["scoring_disputes"] > review["items_total"] for review in reviews):
+        return header + '<p class="empty-note">审查统计待核对，未展示审查结论。</p></section>'
+    modes = {"retrospective": "事后审查", "pre_administration": "施测前审查"}
+    statuses = {"recorded_review_complete": "审查记录完整", "needs_review": "有待核项目"}
+    totals = {key: sum(review[key] for review in reviews) for key in counts}
+    metrics = '<div class="goal-metrics">' + ''.join(
+        '<div class="metric-card"><span>' + label + '</span><strong>' + value + '</strong></div>'
+        for label, value in (
+            ("逐题审查记录", f'{totals["items_reviewed"]} / {totals["items_total"]}'),
+            ("尚待解决的题目", str(totals["unresolved_items"])),
+            ("评分分歧题目", str(totals["scoring_disputes"])))) + '</div>'
+    rows = [(safe(DOMAINS.get("language" if review.get("domain") == "language_support" else review.get("domain"), "测评")),
+             modes.get(review.get("review_type"), "审查类型待核对"),
+             date(review.get("reviewed_at"), tz),
+             f'{review["items_reviewed"]} / {review["items_total"]}',
+             str(review["unresolved_items"]), str(review["scoring_disputes"]),
+             statuses.get(review.get("status"), "记录状态待核对")) for review in reviews]
+    return (header + '<p>绑定学习档案 #' + safe(state["revision"]) + '；原题、原作答和原分数保持不变。</p>' + metrics +
+            table(("领域", "审查方式", "实际审查时间", "已记录 / 题数", "待解决", "评分分歧", "记录状态"), rows) +
+            '<p class="section-note">事后审查不补作考前审核。评分分歧题目可能已计入待解决题目，两列不相加。</p>'
+            '<p class="section-note">程序核对记录结构、算术与文件绑定；题目合理性、实际作答条件和评分依据由审查者结合原材料判断。'
+            '记录完整不表示教育效果已验证或取得外部等级认证。</p></section>')
+
+
+def render_page(state, goals, verification_receipt=None, quality_review=None):
     tz = state["profile"].get("timezone", "UTC")
     parts = ['<div class="snapshot-meta"><p><strong>' + safe(state["profile"].get("display_name") or "学习者") +
              '</strong><span>学习档案快照</span></p><p>' + date(state["updated_at"], tz) +
@@ -428,6 +482,7 @@ def render_page(state, goals, verification_receipt=None):
         for g in goals:
             parts.append(goal_view(g, g["goal_id"] == state["active_goal_id"], tz))
         parts.append('</section>')
+    parts.append(quality_view(state, tz, quality_review))
     if state["next_actions"]:
         parts.extend(('<section class="next-panel"><p class="eyebrow">NEXT SESSION</p><h2>下一步</h2>',
                       bullets(state["next_actions"][:3]), '</section>'))

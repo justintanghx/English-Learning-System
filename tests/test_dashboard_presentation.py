@@ -150,7 +150,7 @@ class DashboardPresentationTests(unittest.TestCase):
         reading = next(card for card in cards if card.find('h3')[0].text() == '阅读')
         self.assertIn('12 / 20', reading.text())
         self.assertNotIn('10 / 10', reading.text())
-        self.assertEqual(len(document.find('section', 'evidence-panel')), 1)
+        self.assertEqual(len(document.find('section', 'diagnostic-panel')), 1)
 
     def test_all_untrusted_labels_are_text_and_no_external_resources_are_requested(self):
         state = initial_state()

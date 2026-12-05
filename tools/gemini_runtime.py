@@ -24,9 +24,9 @@ import zipfile
 import zlib
 
 
-DEPLOYMENT_RELEASE = "2026.12.05.3"
-TEACHING_VERSION = "1.1.2"
-CANONICAL_SHA256 = "3597dc830fb8354ba7f7f8d227c48db653958791ed306fe236436d0349998f47"
+DEPLOYMENT_RELEASE = "2026.12.05.4"
+TEACHING_VERSION = "1.1.3"
+CANONICAL_SHA256 = "2f97d424de13b50f535fca1a5c0adbcd7750eff70db973d973c23a711d4a5785"
 REPOSITORY_ID = "1478894447"
 MANIFEST = "assets/runtime-integrity.json"
 TIMEZONES = "assets/timezone-data.json"
@@ -36,25 +36,26 @@ MAX_BYTES = 8 * 1024 * 1024
 CANONICAL_FILES = (
     "SKILL.md", "agents/openai.yaml", "assets/icon.svg",
     "assets/dashboard-template.html", "assets/assessment-blueprint.json",
-    "assets/item-specimens.json", "references/assessment.md",
+    "assets/item-specimens.json", "assets/assessment-quality.example.json",
+    "references/assessment.md", "references/assessment-quality.md",
     "references/cloud-handoff.md", "references/curriculum.md",
     "references/data-contract.md", "references/memory-and-feedback.md",
     "references/pedagogy.md", "scripts/learning_engine.py",
     "scripts/learning_dashboard.py", "scripts/runtime_checks.py",
     "scripts/learning_archive.py", "scripts/export_handoff.py",
-    "scripts/review_scheduler.py",
+    "scripts/review_scheduler.py", "scripts/assessment_quality.py",
 )
 PACKAGE_FILES = set(CANONICAL_FILES) | {
     "references/release-entry.md", "scripts/gemini_runtime.py", MANIFEST,
     TIMEZONES, "references/runtime-recovery.md", "references/drive-sync.md",
 }
 TOOLS = ("learning_engine", "learning_archive", "runtime_checks",
-         "review_scheduler", "export_handoff")
+         "review_scheduler", "export_handoff", "assessment_quality")
 HASH_RE = re.compile(r"[0-9a-f]{64}\Z")
 GENERATION_RE = re.compile(r"runtime-[0-9a-f]{32}\Z")
 CACHE_RE = re.compile(r"scripts/__pycache__/(?:learning_engine|learning_dashboard|"
                       r"runtime_checks|learning_archive|export_handoff|review_scheduler|"
-                      r"gemini_runtime)\.[A-Za-z0-9_-]+(?:\.opt-[0-2])?\.pyc\Z")
+                      r"assessment_quality|gemini_runtime)\.[A-Za-z0-9_-]+(?:\.opt-[0-2])?\.pyc\Z")
 
 
 class RecoveryError(ValueError):

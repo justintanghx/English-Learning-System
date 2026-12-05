@@ -19,13 +19,15 @@ import zlib
 
 
 NAME = "learn-english-systematically"
-DEPLOYMENT_RELEASE = "2026.12.05.3"
-CANONICAL_SHA256 = "3597dc830fb8354ba7f7f8d227c48db653958791ed306fe236436d0349998f47"
+DEPLOYMENT_RELEASE = "2026.12.05.4"
+CANONICAL_SHA256 = "2f97d424de13b50f535fca1a5c0adbcd7750eff70db973d973c23a711d4a5785"
 TOOLS_ROOT = Path(__file__).resolve().parent
 TEACHING_FILES = (
     "assets/assessment-blueprint.json",
     "assets/item-specimens.json",
+    "assets/assessment-quality.example.json",
     "references/assessment.md",
+    "references/assessment-quality.md",
     "references/cloud-handoff.md",
     "references/curriculum.md",
     "references/data-contract.md",
@@ -36,6 +38,7 @@ SOURCE_FILES = (
     "SKILL.md", "agents/openai.yaml", "assets/icon.svg",
     "assets/dashboard-template.html", *TEACHING_FILES,
     "scripts/learning_engine.py", "scripts/learning_dashboard.py",
+    "scripts/assessment_quality.py",
     "scripts/runtime_checks.py", "scripts/learning_archive.py",
     "scripts/export_handoff.py", "scripts/review_scheduler.py",
 )
@@ -62,7 +65,7 @@ CHAT_ADAPTER = """
 CHAT_TOOLS = """
 ## 需要工具时的交接
 
-普通聊天使用上述原版教学规则和六份手册；将需要执行的校验、计算、恢复、排程或仪表板请求交给已安装的 `learn-english-systematically-full`，在 Gemini Task 中运行。交接前保留当前学习者、目标版本、检查点来源、未同步增量及下一项任务。工具请求不等于重新建档；现有学习者从同一份已授权档案继续。完整命令与工具说明见发布版 [release-entry.md](references/release-entry.md)。
+普通聊天使用上述原版教学规则和配套手册；将需要执行的校验、计算、恢复、排程或仪表板请求交给已安装的 `learn-english-systematically-full`，在 Gemini Task 中运行。交接前保留当前学习者、目标版本、检查点来源、未同步增量及下一项任务。工具请求不等于重新建档；现有学习者从同一份已授权档案继续。完整命令与工具说明见发布版 [release-entry.md](references/release-entry.md)。
 """
 FULL_ADAPTER = """## 在 Gemini Task 中运行完整版
 
@@ -83,7 +86,7 @@ python3 scripts/gemini_runtime.py run --source FULL_SOURCE --workspace PRIVATE_R
 
 技能资源或 Python 不可取得、档案权限不足、文件校验不通过时，准确报告缺项；能按已验检查点进行的独立教学可继续并交付未同步增量，不能报告完整恢复或云端已保存。语音和云盘能力分别按当前宿主核验。
 
-发布版原始入口全文及字节存于 [release-entry.md](references/release-entry.md)。启动器恢复的 canonical 目录保留原版 18 个文件及原指纹，导出和程序运行使用这个受控副本。教学、测评、评分和个人档案格式均保持原版兼容。
+发布版原始入口全文及字节存于 [release-entry.md](references/release-entry.md)。启动器恢复的 canonical 目录保留原版 21 个文件及原指纹，导出和程序运行使用这个受控副本。教学、测评、评分和个人档案格式均保持原版兼容。
 
 """
 
@@ -223,7 +226,7 @@ def build_packages(source: Path, output: Path) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, required=True, help="Canonical 18-file English skill directory")
+    parser.add_argument("--source", type=Path, required=True, help="Canonical 21-file English skill directory")
     parser.add_argument("--out-dir", type=Path, required=True, help="Separate directory for the two new ZIP files")
     args = parser.parse_args()
     try:

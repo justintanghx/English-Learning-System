@@ -13,6 +13,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from learning_dashboard import render_page
+from assessment_quality import report_context
 from runtime_checks import check_timezone
 
 VERSION = "1.0.1"
@@ -799,10 +800,16 @@ def verification_context(receipt_path, state, checkpoint_path):
             "checkpoint_sha256": checksum, "derived_views": derived}
 
 
-def render(state, out, *, replace=False, source=None, verification_receipt=None):
+def render(state, out, *, replace=False, source=None, verification_receipt=None,
+           quality_reviews=None, quality_forms=None):
     goals = [metrics(state, goal["id"]) for goal in state["goal_versions"]] or [metrics(state)]
     context = verification_context(verification_receipt, state, source) if verification_receipt else None
-    write_new_output(out, render_page(state, goals, verification_receipt=context),
+    quality = None
+    if quality_reviews or quality_forms:
+        if not quality_reviews or not quality_forms or source is None:
+            raise ValueError("Quality reviews require matching original forms and checkpoint bytes")
+        quality = report_context(quality_reviews, quality_forms, source)
+    write_new_output(out, render_page(state, goals, verification_receipt=context, quality_review=quality),
                      source=source, replace=replace)
 
 
@@ -821,6 +828,8 @@ def main():
         if cmd == "render":
             c.add_argument("--replace", action="store_true", help="Explicitly replace an existing dashboard atomically")
             c.add_argument("--verification-receipt", help="Bind a prior cloud-readback receipt to these exact checkpoint bytes")
+            c.add_argument("--quality-review", action="append", help="Retrospective quality record bound to this checkpoint; repeat for each form")
+            c.add_argument("--quality-form", action="append", help="Original frozen form for a quality record; repeat for each form")
     args = p.parse_args()
     if args.command == "init":
         result = new_state(args.name, args.timezone)
@@ -847,7 +856,8 @@ def main():
         print(json.dumps(metrics(state), ensure_ascii=False, indent=2))
     elif args.command == "render":
         render(state, args.out, replace=args.replace, source=args.state,
-               verification_receipt=args.verification_receipt)
+               verification_receipt=args.verification_receipt,
+               quality_reviews=args.quality_review, quality_forms=args.quality_form)
         print(json.dumps({"rendered": args.out, "runtime_warnings": runtime_warnings(state)}, ensure_ascii=False))
 
 
