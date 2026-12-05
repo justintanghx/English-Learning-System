@@ -2,7 +2,7 @@
   "date": "2026-12-05",
   "deployment": "2026.12.05.3",
   "source_commit": "ef2202fc69b6dec7059b0be6800da781151bd102",
-  "evidence_source": "Observed account update, independent Gemini resource and private archive read-only checks, private Apps Script activation, coordinated bootstrap maintenance and fictional browser QA; no private identities or URLs included",
+  "evidence_source": "Observed account update, independent Gemini resource and private archive read-only checks, private Apps Script activation, coordinated bootstrap maintenance and fictional browser QA; no private identities or URLs included; later authorized local-browser OAuth client creation and Gemini connection rejection, plus one observed scheduled empty-queue execution; official Gemini Developer Mode reproduced the same pre-authorization rejection without telemetry and both required Drive API services were observed enabled",
   "ci": {
     "run_id": 47489395991,
     "status": "success",
@@ -172,7 +172,20 @@
       "handler": "runEnglishSyncOnce",
       "type": "time_driven_minutes_timer",
       "interval_minutes": 15,
-      "scheduled_execution": "not_yet_observed"
+      "scheduled_execution": "observed_completed",
+      "observed_scheduled_run": {
+        "start_time": "2026-12-05T15:26:59+08:00",
+        "log_time": "2026-12-05T15:27:05+08:00",
+        "type": "Time-Driven",
+        "completion_status": "Completed",
+        "duration_seconds": 5.899,
+        "result": {
+          "status": "idle_or_pending",
+          "writes": 0,
+          "results": []
+        },
+        "scope": "one_actual_empty_queue_execution; not_real_learner_publication"
+      }
     },
     "first_real_learner_queue_publication": "not_yet_observed"
   },
@@ -186,10 +199,57 @@
       "OAuth client ID",
       "OAuth client secret"
     ],
-    "current_blocker": "oauth_client_registration_and_configuration_required",
-    "earlier_cloud_oauth_configuration_page": "unavailable_in_browser_during_earlier_attempt",
-    "same_id_and_etag_probe": "not_performed",
-    "release_component": "optional_not_enabled"
+    "current_blocker": "gemini_reports_mcp_server_not_yet_supported_before_account_authorization",
+    "earlier_cloud_oauth_configuration_page": "historical_http_403; official_configuration_page_accessed_successfully_in_authorized_local_chrome",
+    "same_id_and_etag_probe": "not_performed_connection_unavailable",
+    "release_component": "required_pending_host_connection",
+    "oauth_client": {
+      "created": true,
+      "created_at": "2026-12-05T17:19:08+08:00",
+      "application_type": "Web application",
+      "audience": "Personal",
+      "ai_agent_client_verified": true,
+      "actual_host_callback_registered_and_reread": true,
+      "user_data_policy_approval_obtained": true,
+      "credentials_entered_directly_into_gemini": true,
+      "credentials_recorded_in_public_artifact": false,
+      "enabled": true
+    },
+    "observed_host_error": "This MCP server is not yet supported.",
+    "account_authorization_ui_observed": false,
+    "connection_saved": false,
+    "prior_local_browser_context_blocker": "resolved_with_authorized_local_chrome",
+    "developer_mode_diagnosis": {
+      "performed": true,
+      "entrypoint": "https://gemini.google.com/devmode",
+      "same_official_endpoint_and_existing_client_used": true,
+      "status": "same_connection_rejection_before_account_authorization",
+      "observed_host_error": "This MCP server is not yet supported.",
+      "event_log": "No telemetry recorded",
+      "custom_app_saved": false,
+      "tool_schemas_obtained": false,
+      "diagnostic_http_or_json_rpc_payload_available": false,
+      "duplicate_diagnostic_tab_closed": true
+    },
+    "root_cause": "not_determined_from_current_ui",
+    "production_publisher_mode_unchanged": "apps_script",
+    "enabled_api_services_verified": {
+      "observed_at": "2026-12-05T17:25:00+08:00",
+      "time_precision": "minute",
+      "source": "Google Cloud Enabled APIs & Services UI",
+      "services": [
+        "Google Drive API",
+        "Drive MCP API"
+      ]
+    },
+    "google_console_propagation_notice": {
+      "text": "It may take 5 minutes to a few hours for settings to take effect",
+      "identified_as_root_cause": false,
+      "retry_success_claimed": false
+    },
+    "authorized_token_obtained": false,
+    "cross_conversation_live_read_probe": "not_performed_connection_unavailable",
+    "remaining_delivery_status": "required_but_currently_blocked; full_two_path_delivery_not_complete"
   },
   "browser_qa": {
     "status": "passed_for_recorded_scope",
