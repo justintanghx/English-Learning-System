@@ -1,0 +1,529 @@
+#!/usr/bin/env python3
+"""Frozen course catalogues and evidence-backed lesson progress (optional schema 1.0)."""
+import argparse
+import copy
+import hashlib
+import json
+import math
+import re
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+SCHEMA_VERSION = "1.0"
+EVENT_STATUSES = ("partial", "paused", "completed")
+
+
+def canonical(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def plan_digest(plan):
+    return hashlib.sha256(canonical({k: v for k, v in plan.items() if k != "definition_sha256"}).encode()).hexdigest()
+
+
+def _text(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _number(value, minimum=0):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= minimum
+
+
+def _time(value):
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return parsed if parsed.tzinfo else None
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
+def _refs(value, *, empty=True):
+    return (isinstance(value, list) and (empty or bool(value)) and all(_text(x) for x in value)
+            and len(set(value)) == len(value))
+
+
+def _rows(value, label, errors, *, empty=False):
+    if not isinstance(value, list) or (not empty and not value) or any(not isinstance(v, dict) for v in value):
+        errors.append(label + " must be a " + ("nonempty " if not empty else "") + "object array")
+        return {}
+    ids = [v.get("id") for v in value]
+    if any(not _text(x) for x in ids) or len(set(ids)) != len(ids):
+        errors.append(label + " requires unique stable ids")
+        return {}
+    return dict(zip(ids, value))
+
+
+def _lesson_signature(lesson):
+    # Moving an unchanged lesson is explicit in a new approved plan. Its learning
+    # content can carry over; a changed outcome, activity or condition cannot.
+    return canonical({k: v for k, v in lesson.items() if k not in ("id", "unit_id", "order")})
+
+
+def _plan_errors(plan, goals, plans, learner_id, allow_unsealed):
+    errors = []
+    label = "curriculum " + str(plan.get("id"))
+    if plan.get("schema_version") != SCHEMA_VERSION or plan.get("learner_id") != learner_id:
+        errors.append(label + ": schema or learner identity differs")
+    goal = goals.get(plan.get("goal_id"))
+    if not goal or plan.get("goal_definition_sha256") != goal.get("definition_sha256"):
+        errors.append(label + ": frozen goal binding differs")
+        return errors
+    for key in ("title", "acceptance_ref"):
+        if not _text(plan.get(key)):
+            errors.append(label + ": missing " + key)
+    frozen, accepted = _time(plan.get("frozen_at")), _time(plan.get("accepted_at"))
+    if not frozen or not accepted or accepted > frozen:
+        errors.append(label + ": acceptance must be recorded no later than freezing")
+    try:
+        if plan.get("definition_sha256") != plan_digest(plan) and not (allow_unsealed and not plan.get("definition_sha256")):
+            errors.append(label + ": frozen catalogue digest mismatch or missing")
+    except (ValueError, TypeError):
+        errors.append(label + ": invalid JSON values")
+    stages = _rows(plan.get("stages"), label + ".stages", errors)
+    units = _rows(plan.get("units"), label + ".units", errors)
+    lessons = _rows(plan.get("lessons"), label + ".lessons", errors)
+    goal_stages = {r["id"]: r for r in goal.get("stages", [])}
+    goal_units = {r["id"]: r for r in goal.get("units", [])}
+    atoms = {r["id"] for r in goal.get("atoms", [])}
+    if set(stages) != set(goal_stages) or set(units) != set(goal_units):
+        errors.append(label + ": catalogue must represent every frozen goal stage and unit exactly once")
+    for sid, stage in stages.items():
+        if not _text(stage.get("title")) or not _refs(stage.get("atom_ids"), empty=False):
+            errors.append(label + ": stage needs title and atom_ids")
+        elif set(stage["atom_ids"]) != set(goal_stages.get(sid, {}).get("atom_ids", [])):
+            errors.append(label + ": stage atom mapping differs from frozen goal")
+    for uid, unit in units.items():
+        if not _text(unit.get("title")) or unit.get("stage_id") not in stages:
+            errors.append(label + ": unit title/stage binding invalid: " + uid)
+        if not _text(unit.get("outcome")):
+            errors.append(label + ": observable unit outcome required: " + uid)
+    orders = [r.get("order") for r in lessons.values()]
+    if any(type(x) is not int or x < 1 for x in orders) or len(set(orders)) != len(orders):
+        errors.append(label + ": lessons require unique positive integer order")
+    covered = set()
+    for lid, lesson in lessons.items():
+        prefix = label + "/" + lid
+        uid = lesson.get("unit_id")
+        if uid not in units:
+            errors.append(prefix + ": unknown unit_id")
+        for key in ("title", "outcome"):
+            if not _text(lesson.get(key)):
+                errors.append(prefix + ": missing " + key)
+        if not _refs(lesson.get("language_targets"), empty=False):
+            errors.append(prefix + ": concrete language_targets required")
+        aids = lesson.get("atom_ids")
+        if not _refs(aids, empty=False) or not set(aids) <= atoms:
+            errors.append(prefix + ": atom_ids must reference frozen goal abilities")
+        else:
+            covered.update(aids)
+            stage = stages.get(units.get(uid, {}).get("stage_id"), {})
+            if not set(aids) <= set(stage.get("atom_ids", [])):
+                errors.append(prefix + ": lesson abilities must belong to its stage")
+        deps = lesson.get("prerequisite_lesson_ids")
+        if not _refs(deps) or any(d not in lessons or d == lid for d in deps):
+            errors.append(prefix + ": invalid lesson prerequisites")
+        elif type(lesson.get("order")) is int:
+            if any(type(lessons[d].get("order")) is not int or lessons[d]["order"] >= lesson["order"] for d in deps):
+                errors.append(prefix + ": prerequisites must precede the lesson; cycles are forbidden")
+        if lesson.get("not_before") is not None and not _time(lesson["not_before"]):
+            errors.append(prefix + ": not_before must include a timezone")
+        if "release_condition" in lesson:
+            condition = lesson["release_condition"]
+            if (not isinstance(condition, dict) or not _refs(deps)
+                    or condition.get("after_lesson_id") not in deps
+                    or not _number(condition.get("min_elapsed_hours"), 0.1)):
+                errors.append(prefix + ": release condition needs a prerequisite lesson and positive elapsed hours")
+        budget = lesson.get("budget", {})
+        if not isinstance(budget, dict) or any(not _number(budget.get(k), 0.1) for k in ("min_minutes", "likely_minutes", "max_minutes")):
+            errors.append(prefix + ": finite positive min/likely/max budget required")
+        elif not budget["min_minutes"] <= budget["likely_minutes"] <= budget["max_minutes"]:
+            errors.append(prefix + ": budget must satisfy min <= likely <= max")
+        content = _rows(lesson.get("content"), prefix + ".content", errors)
+        for row in content.values():
+            if not _text(row.get("kind")) or not _text(row.get("description")):
+                errors.append(prefix + ": content needs kind and concrete description")
+            if row.get("delivery_status") not in ("planned", "ready"):
+                errors.append(prefix + ": content needs explicit planned/ready delivery status")
+            if row.get("delivery_status") == "ready" and not _text(row.get("source_ref")):
+                errors.append(prefix + ": ready content requires an actual source_ref")
+        activities = _rows(lesson.get("activities"), prefix + ".activities", errors)
+        for activity in activities.values():
+            for key in ("title", "kind", "instructions"):
+                if not _text(activity.get(key)):
+                    errors.append(prefix + ": activity missing " + key)
+            if type(activity.get("required")) is not bool or type(activity.get("evidence_required")) is not bool:
+                errors.append(prefix + ": activity required/evidence_required must be boolean")
+            if not _number(activity.get("minutes"), 0.1):
+                errors.append(prefix + ": activity minutes must be positive")
+            refs = activity.get("content_ids")
+            if not _refs(refs, empty=False) or not set(refs) <= set(content):
+                errors.append(prefix + ": activity content references invalid")
+        if (isinstance(budget, dict) and _number(budget.get("likely_minutes"))
+                and all(_number(a.get("minutes")) for a in activities.values())
+                and abs(sum(a["minutes"] for a in activities.values()) - budget["likely_minutes"]) > 1e-6):
+            errors.append(prefix + ": activity minutes must sum to likely lesson minutes")
+        completion = lesson.get("completion", {})
+        required = {a["id"] for a in activities.values() if a.get("required") is True}
+        if (not isinstance(completion, dict) or not required
+                or not _refs(completion.get("required_activity_ids"), empty=False)
+                or set(completion.get("required_activity_ids", [])) != required
+                or not _refs(completion.get("evidence_requirements"), empty=False)
+                or not _text(completion.get("rule"))):
+            errors.append(prefix + ": completion must name all required activities and evidence conditions")
+        assessment = lesson.get("assessment", {})
+        if (not isinstance(assessment, dict) or assessment.get("kind") not in ("practice", "stage", "final", "retention")
+                or not _text(assessment.get("task")) or not _text(assessment.get("conditions"))):
+            errors.append(prefix + ": assessment task and conditions required")
+        media = _rows(lesson.get("media_slots", []), prefix + ".media_slots", errors, empty=True)
+        for slot in media.values():
+            if (slot.get("kind") not in ("video", "audio", "visual") or not _text(slot.get("objective"))
+                    or slot.get("status") not in ("planned", "ready")):
+                errors.append(prefix + ": media slot needs kind/objective/status")
+            if slot.get("status") == "ready" and not _text(slot.get("source_ref")):
+                errors.append(prefix + ": ready media needs its actual source_ref")
+            if slot.get("content_id") is not None and slot["content_id"] not in content:
+                errors.append(prefix + ": unknown media content_id")
+            if slot.get("activity_id") is not None and slot["activity_id"] not in activities:
+                errors.append(prefix + ": unknown media activity_id")
+    if covered != atoms:
+        errors.append(label + ": every goal ability needs a lesson/verification route")
+    for key in ("min_minutes", "likely_minutes", "max_minutes"):
+        if (all(isinstance(l.get("budget"), dict) and _number(l["budget"].get(key)) for l in lessons.values())
+                and not math.isfinite(sum(l["budget"][key] for l in lessons.values()))):
+            errors.append(label + ": total " + key + " must remain finite")
+    for uid, unit in goal_units.items():
+        selected = [l for l in lessons.values() if l.get("unit_id") == uid]
+        if not selected:
+            errors.append(label + ": unit has no lessons: " + uid)
+        elif all(isinstance(l.get("budget"), dict) and _number(l["budget"].get("likely_minutes")) for l in selected):
+            if abs(sum(l["budget"]["likely_minutes"] for l in selected) - unit["planned_minutes"]) > 1e-6:
+                errors.append(label + ": lesson budgets differ from frozen unit planned_minutes: " + uid)
+    if any(not any(u.get("stage_id") == sid for u in units.values()) for sid in stages):
+        errors.append(label + ": every stage needs a unit")
+    prior_id = plan.get("supersedes_plan_id")
+    if prior_id is not None:
+        prior = plans.get(prior_id)
+        change = plan.get("change", {})
+        if not prior or prior_id == plan.get("id"):
+            errors.append(label + ": unknown or self-referencing previous plan")
+        elif not isinstance(change, dict):
+            errors.append(label + ": explicit change record required")
+        else:
+            if change.get("prior_plan_sha256") != prior.get("definition_sha256"):
+                errors.append(label + ": previous plan digest differs")
+            if any(not _text(change.get(k)) for k in ("reason", "approval_ref")) or not _time(change.get("approved_at")):
+                errors.append(label + ": revision needs reason and explicit learner approval")
+            elif frozen and _time(change["approved_at"]) > frozen:
+                errors.append(label + ": revision approval must precede freezing")
+            if frozen and _time(prior.get("frozen_at")) and _time(prior["frozen_at"]) >= frozen:
+                errors.append(label + ": revision must follow its previous plan")
+            mapping = change.get("lesson_mapping")
+            prior_lessons = {r["id"] for r in prior.get("lessons", [])}
+            if (not isinstance(mapping, dict) or set(mapping) != prior_lessons
+                    or any(v is not None and v not in lessons for v in mapping.values())):
+                errors.append(label + ": lesson_mapping must account for every previous lesson")
+            elif len([v for v in mapping.values() if v is not None]) != len({v for v in mapping.values() if v is not None}):
+                errors.append(label + ": many-to-one completion migration is forbidden")
+    elif "change" in plan:
+        errors.append(label + ": change record requires previous plan")
+    return errors
+
+
+def _unique_events(state, errors):
+    rows = state.get("lesson_events", [])
+    if not isinstance(rows, list) or any(not isinstance(e, dict) for e in rows):
+        errors.append("lesson_events must be an object array")
+        return []
+    result = {}
+    for event in rows:
+        eid = event.get("id")
+        if not _text(eid):
+            errors.append("lesson_events require stable ids")
+        elif eid in result and result[eid] != event:
+            errors.append("lesson event id conflicts: " + eid)
+        else:
+            result[eid] = event
+    return list(result.values())
+
+
+def _progress(plan, plans, events, cache):
+    if plan["id"] in cache:
+        return cache[plan["id"]]
+    result = {l["id"]: {"status": "planned", "completed_activity_ids": [], "evidence_refs": [],
+                         "actual_minutes": 0, "resume_activity_id": None, "completion_source": None,
+                         "completed_at": None, "activity_evidence": {}, "material_bindings": {}} for l in plan["lessons"]}
+    prior_id = plan.get("supersedes_plan_id")
+    if prior_id in plans and plans[prior_id].get("goal_definition_sha256") == plan.get("goal_definition_sha256"):
+        prior = plans[prior_id]
+        prior_progress = _progress(prior, plans, events, cache)
+        old_lessons = {l["id"]: l for l in prior["lessons"]}
+        new_lessons = {l["id"]: l for l in plan["lessons"]}
+        for old_id, new_id in plan["change"]["lesson_mapping"].items():
+            if new_id and prior_progress[old_id]["status"] == "completed" and _lesson_signature(old_lessons[old_id]) == _lesson_signature(new_lessons[new_id]):
+                result[new_id] = copy.deepcopy(prior_progress[old_id])
+                result[new_id]["completion_source"] = "mapped:" + prior_id + "/" + old_id
+                # Prior work remains in its original plan's actual-time ledger.
+                result[new_id]["actual_minutes"] = 0
+    for event in sorted((e for e in events if e["plan_id"] == plan["id"]), key=lambda e: (_time(e["occurred_at"]), e["id"])):
+        row = result[event["lesson_id"]]
+        row["actual_minutes"] += event["actual_minutes"]
+        row["completed_activity_ids"] = sorted(set(row["completed_activity_ids"]) | set(event["completed_activity_ids"]))
+        row["evidence_refs"] = sorted(set(row["evidence_refs"]) | set(event["evidence_refs"]))
+        for aid, refs in event.get("activity_evidence", {}).items():
+            row["activity_evidence"][aid] = sorted(set(row["activity_evidence"].get(aid, [])) | set(refs))
+        for binding in event.get("material_bindings", []):
+            row["material_bindings"][binding["content_id"]] = {
+                **copy.deepcopy(binding), "resolved_status": "ready", "source_event_id": event["id"]}
+        if row["status"] != "completed":
+            row["status"] = event["status"]
+            row["resume_activity_id"] = event.get("resume_activity_id")
+        if event["status"] == "completed":
+            row["completion_source"] = "event:" + event["id"]
+            row["completed_at"] = row["completed_at"] or event["occurred_at"]
+            row["resume_activity_id"] = None
+    cache[plan["id"]] = result
+    return result
+
+
+def _availability(lesson, progress, at):
+    if any(progress[d]["status"] != "completed" for d in lesson["prerequisite_lesson_ids"]):
+        return "waiting_for_prerequisite", None
+    dates = []
+    if lesson.get("not_before"):
+        dates.append(_time(lesson["not_before"]))
+    condition = lesson.get("release_condition")
+    if condition:
+        completed = _time(progress[condition["after_lesson_id"]].get("completed_at"))
+        if completed is None:
+            return "waiting_for_prerequisite", None
+        dates.append(completed + timedelta(hours=condition["min_elapsed_hours"]))
+    available = max(dates) if dates else None
+    return ("waiting_for_date" if available and at < available else "ready",
+            available.isoformat() if available else None)
+
+
+def _validate_state(state, allow_unsealed=False):
+    """Validate optional extensions, preserving untouched legacy archives."""
+    errors = []
+    if not isinstance(state, dict):
+        return ["Curriculum state must be an object"]
+    if not any(k in state for k in ("curriculum_plans", "active_curriculum_id", "lesson_events")):
+        return []
+    plans = _rows(state.get("curriculum_plans", []), "curriculum_plans", errors, empty=True)
+    goals = {g["id"]: g for g in state.get("goal_versions", []) if isinstance(g, dict) and _text(g.get("id"))}
+    for plan in plans.values():
+        errors.extend(_plan_errors(plan, goals, plans, state.get("learner_id"), allow_unsealed))
+    active = state.get("active_curriculum_id")
+    if active is None and any(p.get("goal_id") == state.get("active_goal_id") for p in plans.values()):
+        errors.append("active_curriculum_id is required for the accepted active-goal catalogue")
+    if active is not None and (active not in plans or plans[active].get("goal_id") != state.get("active_goal_id")):
+        errors.append("active_curriculum_id must bind the active frozen goal")
+    same_goal_roots = {}
+    for plan in plans.values():
+        if plan.get("supersedes_plan_id") is None:
+            gid = plan.get("goal_id")
+            if gid in same_goal_roots:
+                errors.append("additional catalogue for the same goal requires an approved revision")
+            same_goal_roots[gid] = plan["id"]
+    if active is not None and any(p.get("supersedes_plan_id") == active for p in plans.values()):
+        errors.append("active curriculum cannot roll back to a superseded catalogue")
+    parent_counts = {}
+    for plan in plans.values():
+        prior = plan.get("supersedes_plan_id")
+        if prior is not None:
+            parent_counts[prior] = parent_counts.get(prior, 0) + 1
+    if any(count > 1 for count in parent_counts.values()):
+        errors.append("curriculum revisions form conflicting branches; reconcile before activation")
+    for pid in plans:
+        seen = set()
+        cursor = pid
+        while cursor in plans:
+            if cursor in seen:
+                errors.append("curriculum revision cycle")
+                break
+            seen.add(cursor)
+            cursor = plans[cursor].get("supersedes_plan_id")
+    events = _unique_events(state, errors)
+    for event in events:
+        prefix = "lesson event " + str(event.get("id"))
+        plan = plans.get(event.get("plan_id"))
+        lesson = next((l for l in plan.get("lessons", []) if l.get("id") == event.get("lesson_id")), None) if plan else None
+        if not plan or not lesson:
+            errors.append(prefix + ": unknown plan/lesson")
+            continue
+        if not _text(event.get("session_id")) or not _time(event.get("occurred_at")):
+            errors.append(prefix + ": session_id and timezone-aware timestamp required")
+        if event.get("status") not in EVENT_STATUSES or not _number(event.get("actual_minutes")):
+            errors.append(prefix + ": invalid status or actual_minutes")
+        if event.get("status") == "completed":
+            review = event.get("completion_review", {})
+            if (not isinstance(review, dict) or review.get("criteria_met") is not True
+                    or any(not _text(review.get(k)) for k in ("reviewer", "rationale", "evidence_ref"))):
+                errors.append(prefix + ": completed lesson requires an explicit criteria review")
+        activities = {a["id"]: a for a in lesson.get("activities", [])}
+        completed = event.get("completed_activity_ids")
+        if not _refs(completed) or not set(completed) <= set(activities):
+            errors.append(prefix + ": unknown or duplicate completed activity")
+        if not _refs(event.get("evidence_refs")):
+            errors.append(prefix + ": evidence_refs must be unique strings")
+        evidence = event.get("activity_evidence", {})
+        if (not isinstance(evidence, dict) or any(k not in activities or not _refs(v, empty=False) for k, v in evidence.items())):
+            errors.append(prefix + ": activity_evidence references invalid")
+        if event.get("resume_activity_id") is not None and event["resume_activity_id"] not in activities:
+            errors.append(prefix + ": unknown resume activity")
+        materials = event.get("material_bindings", [])
+        content_ids = {c["id"] for c in lesson.get("content", [])}
+        if not isinstance(materials, list) or any(not isinstance(b, dict) for b in materials):
+            errors.append(prefix + ": material_bindings must be an object array")
+        else:
+            binding_ids = []
+            for binding in materials:
+                bid = binding.get("content_id")
+                binding_ids.append(bid)
+                if not _text(bid) or bid not in content_ids:
+                    errors.append(prefix + ": material binding references unknown content")
+                if any(not _text(binding.get(k)) for k in ("source_ref", "verification_ref", "reviewer")):
+                    errors.append(prefix + ": material binding requires source, verification and reviewer")
+                if not isinstance(binding.get("content_sha256"), str) or not re.fullmatch(r"[0-9a-fA-F]{64}", binding["content_sha256"]):
+                    errors.append(prefix + ": material binding requires actual content SHA-256")
+                if binding.get("same_spec_confirmed") is not True or not _time(binding.get("verified_at")):
+                    errors.append(prefix + ": material equivalence and verification time required")
+                if _time(binding.get("verified_at")) and _time(event.get("occurred_at")) and _time(binding["verified_at"]) > _time(event["occurred_at"]):
+                    errors.append(prefix + ": material verification cannot follow its use event")
+            if all(_text(b) for b in binding_ids) and len(set(binding_ids)) != len(binding_ids):
+                errors.append(prefix + ": duplicate material content binding")
+        if _time(event.get("occurred_at")) and _time(plan.get("frozen_at")) and _time(event["occurred_at"]) < _time(plan["frozen_at"]):
+            errors.append(prefix + ": lesson event predates frozen catalogue")
+        for successor in plans.values():
+            if (successor.get("supersedes_plan_id") == plan["id"] and _time(successor.get("frozen_at"))
+                    and _time(event.get("occurred_at"))
+                    and _time(event["occurred_at"]) > _time(successor["frozen_at"])):
+                errors.append(prefix + ": event occurred after this catalogue was superseded")
+    if errors:
+        return errors
+    if not math.isfinite(sum(e["actual_minutes"] for e in events)):
+        return ["Total recorded lesson minutes must remain finite"]
+    # Replay chronologically so later evidence cannot retroactively justify an
+    # earlier completion event. Repeated IDs are deduplicated before this step.
+    ordered = sorted(events, key=lambda e: (_time(e["occurred_at"]), e["id"]))
+    for index, event in enumerate(ordered):
+        plan = plans[event["plan_id"]]
+        lesson = next(l for l in plan["lessons"] if l["id"] == event["lesson_id"])
+        before = _progress(plan, plans, ordered[:index], {})
+        # Preparing materials is allowed in advance; actual participation is not.
+        # Gate partial evidence too, so an early practice attempt cannot later be
+        # relabelled as a delayed-retention lesson by an empty completion event.
+        material_only = (bool(event.get("material_bindings")) and event["status"] == "partial"
+                         and event["actual_minutes"] == 0
+                         and not event["completed_activity_ids"] and not event["evidence_refs"]
+                         and not event.get("activity_evidence"))
+        availability, _ = _availability(lesson, before, _time(event["occurred_at"]))
+        if not material_only and availability == "waiting_for_prerequisite":
+            errors.append("lesson participation precedes prerequisite completion: " + event["id"])
+        if not material_only and availability == "waiting_for_date":
+            errors.append("lesson participation precedes its release window: " + event["id"])
+        if event["status"] != "completed":
+            continue
+        progress = _progress(plan, plans, ordered[:index + 1], {})
+        row = progress[lesson["id"]]
+        required = set(lesson["completion"]["required_activity_ids"])
+        if not required <= set(row["completed_activity_ids"]) or not row["evidence_refs"]:
+            errors.append("lesson completion lacks required activities/evidence: " + event["id"])
+        for activity in lesson["activities"]:
+            if activity["id"] in required and activity["evidence_required"] and not row["activity_evidence"].get(activity["id"]):
+                errors.append("lesson completion lacks activity evidence: " + event["id"] + "/" + activity["id"])
+    return errors
+
+
+def validate_state(state, allow_unsealed=False):
+    """Fail closed on malformed optional JSON while leaving legacy fields intact."""
+    try:
+        return _validate_state(state, allow_unsealed)
+    except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
+        return ["Malformed curriculum extension; preserve the original and correct its structure"]
+
+
+def curriculum_metrics(state, plan_id=None, at=None):
+    errors = validate_state(state)
+    if errors:
+        raise ValueError("; ".join(errors))
+    plans = {p["id"]: p for p in state.get("curriculum_plans", [])}
+    selected = plan_id or state.get("active_curriculum_id")
+    if selected not in plans:
+        return {"status": "not_planned", "plan_id": None, "lessons": [], "stages": [], "units": [],
+                "completed_lessons": 0, "total_lessons": 0, "remaining_lessons": 0,
+                "course_pct": None, "course_minutes_pct": None, "next_lesson": None,
+                "actual_minutes": 0, "planned_minutes": None, "remaining_minutes": None,
+                "mastery_effect": "none; use learning_engine observations"}
+    plan = plans[selected]
+    events = _unique_events(state, [])
+    progress = _progress(plan, plans, events, {})
+    lessons = [{**copy.deepcopy(l), **progress[l["id"]]} for l in sorted(plan["lessons"], key=lambda l: l["order"])]
+    current = _time(at) if at is not None else datetime.now(timezone.utc)
+    if current is None:
+        raise ValueError("Curriculum metrics time must include a timezone")
+    for lesson in lessons:
+        availability, available_at = _availability(lesson, progress, current)
+        lesson.update(availability=availability, available_at=available_at)
+        lesson["material_bindings"] = list(lesson["material_bindings"].values())
+    completed = [l for l in lessons if l["status"] == "completed"]
+    remaining = [l for l in lessons if l["status"] != "completed"]
+    planned = {k: round(sum(l["budget"][k] for l in lessons), 3) for k in ("min_minutes", "likely_minutes", "max_minutes")}
+    remaining_m = {k: round(sum(l["budget"][k] for l in remaining), 3) for k in planned}
+    done_m = sum(l["budget"]["likely_minutes"] for l in completed)
+    next_lesson = next((l for l in remaining if l["availability"] == "ready"), None)
+    unit_rows = []
+    for unit in plan["units"]:
+        selected_lessons = [l for l in lessons if l["unit_id"] == unit["id"]]
+        done = sum(l["status"] == "completed" for l in selected_lessons)
+        unit_rows.append({**copy.deepcopy(unit), "lessons": selected_lessons, "total_lessons": len(selected_lessons),
+                          "completed_lessons": done, "status": "completed" if done == len(selected_lessons) else "planned",
+                          "planned_minutes": sum(l["budget"]["likely_minutes"] for l in selected_lessons)})
+    stages = [{**copy.deepcopy(s), "units": [u for u in unit_rows if u["stage_id"] == s["id"]]} for s in plan["stages"]]
+    total = len(lessons)
+    return {"status": "completed" if not remaining else "active", "plan_id": plan["id"],
+            "title": plan["title"], "goal_id": plan["goal_id"], "definition_sha256": plan["definition_sha256"],
+            "frozen_at": plan["frozen_at"], "accepted_at": plan["accepted_at"],
+            "stages": stages, "units": unit_rows, "lessons": lessons,
+            "completed_lessons": len(completed), "total_lessons": total, "remaining_lessons": len(remaining),
+            "course_pct": min(round(100 * len(completed) / total, 1), 99.9 if remaining else 100),
+            "course_minutes_pct": min(round(100 * done_m / planned["likely_minutes"], 1), 99.9 if remaining else 100),
+            "planned_minutes": planned, "remaining_minutes": remaining_m,
+            "remaining_estimate_note": "Includes the full remaining budget of partial lessons; not a graduation promise.",
+            "actual_minutes": round(sum(l["actual_minutes"] for l in lessons), 3),
+            "completed_unit_ids": [u["id"] for u in unit_rows if u["status"] == "completed"],
+            "next_lesson": copy.deepcopy(next_lesson),
+            "next_available_at": min((l["available_at"] for l in remaining if l["availability"] == "waiting_for_date"),
+                                     key=_time, default=None),
+            "mastery_effect": "none; use learning_engine observations"}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ("validate", "seal", "metrics"):
+        sub = commands.add_parser(name)
+        sub.add_argument("state")
+        if name == "seal":
+            sub.add_argument("--out", required=True)
+    args = parser.parse_args()
+    try:
+        state = json.loads(Path(args.state).read_text(encoding="utf-8"))
+        errors = validate_state(state, allow_unsealed=args.command == "seal")
+        if errors:
+            raise ValueError("; ".join(errors))
+        if args.command == "seal":
+            for plan in state.get("curriculum_plans", []):
+                if not plan.get("definition_sha256"):
+                    plan["definition_sha256"] = plan_digest(plan)
+            from learning_engine import write_new_output
+            write_new_output(args.out, json.dumps(state, ensure_ascii=False, indent=2) + "\n", source=args.state)
+            print(json.dumps({"sealed": True, "out": args.out, "cloud_write_performed": False}))
+        else:
+            print(json.dumps(curriculum_metrics(state) if args.command == "metrics" else {"valid": True}, ensure_ascii=False, indent=2))
+    except (ValueError, OSError, TypeError, KeyError) as exc:
+        parser.exit(1, str(exc) + "\n")
+
+
+if __name__ == "__main__":
+    main()

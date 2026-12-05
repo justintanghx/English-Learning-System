@@ -10,6 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 MODULES = (
     "references/pedagogy.md",
     "references/curriculum.md",
+    "references/multimodal.md",
+    "references/voice-sessions.md",
     "references/assessment.md",
     "references/assessment-quality.md",
     "references/memory-and-feedback.md",
@@ -23,6 +25,8 @@ PACK_FILES = (
     "assets/assessment-blueprint.json",
     "assets/item-specimens.json",
     "assets/assessment-quality.example.json",
+    "assets/video-lesson.example.json",
+    "assets/voice-session.example.json",
     "assets/dashboard-template.html",
     "assets/icon.svg",
     "scripts/learning_engine.py",
@@ -31,6 +35,9 @@ PACK_FILES = (
     "scripts/review_scheduler.py",
     "scripts/runtime_checks.py",
     "scripts/learning_archive.py",
+    "scripts/curriculum_runtime.py",
+    "scripts/lesson_media.py",
+    "scripts/voice_bridge.py",
     "scripts/export_handoff.py",
 )
 ENTRY = """# 系统英语学习 · 跨 AI 续学入口

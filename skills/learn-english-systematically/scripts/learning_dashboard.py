@@ -5,6 +5,7 @@ from math import isfinite
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from runtime_checks import check_timezone
+from curriculum_runtime import curriculum_metrics
 
 SKILLS = {"listening": "听力", "speaking": "口语", "reading": "阅读", "writing": "写作"}
 STATES = {"missing": "待测", "not_met": "需补强", "provisional": "初次通过",
@@ -465,6 +466,114 @@ def quality_view(state, tz, quality_review):
             '记录完整不表示教育效果已验证或取得外部等级认证。</p></section>')
 
 
+def duration_range(budget):
+    return (f'{number(budget.get("min_minutes"))}–{number(budget.get("max_minutes"))} 分钟'
+            f' · 计划 {number(budget.get("likely_minutes"))} 分钟')
+
+
+def curriculum_view(state, goals, tz):
+    """Render the frozen catalogue; displayed snapshots never update records."""
+    course = curriculum_metrics(state)
+    opening = ('<section class="section-block curriculum-panel"><div class="section-heading"><div>'
+               '<p class="eyebrow">YOUR COURSE · STABLE BY DESIGN</p><h2>完整课程地图</h2></div>'
+               '<p>目录固定 · 课次接续 · 每课留证</p></div>')
+    if course.get("status") == "not_planned":
+        return (opening + '<div class="course-empty"><strong>逐课课程表尚未封存</strong>'
+                '<p>完成必要诊断后，教师会呈现阶段、单元、每课内容、时间预算与验收安排，'
+                '经学习者接受后开始。已有旧课程继续原断点；升级不会重新编写目录。</p>'
+                '<p>未封存课程时不显示虚构的完成率或剩余课时。</p></div></section>')
+    current_goal = next((g for g in goals if g.get("goal_id") == course["goal_id"]), {})
+    completed, total = course["completed_lessons"], course["total_lessons"]
+    remaining, planned = course["remaining_minutes"], course["planned_minutes"]
+    parts = [opening, '<div class="course-header"><div><h3>' + safe(course["title"]) + '</h3><p>' +
+             safe(course["plan_id"]) + ' · 接受于 ' + date(course.get("accepted_at"), tz) + '</p></div>' +
+             '<span class="course-lock">已封存课程版本</span></div>',
+             '<div class="course-stats">']
+    stats = [("已完成课次", f'{completed} / {total}', f'剩余 {course["remaining_lessons"]} 课'),
+             ("课程完成率", percentage(course["course_pct"]) + '%', "按完整完成的课次计算"),
+             ("计划工作量完成率", percentage(course["course_minutes_pct"]) + '%', "按冻结计划分钟计算"),
+             ("实际学习时间", number(course["actual_minutes"]) + ' 分钟', "不等于已掌握能力")]
+    for label, value, note in stats:
+        parts.append('<div class="metric-card"><span>' + label + '</span><strong>' + safe(value) +
+                     '</strong><small>' + safe(note) + '</small></div>')
+    parts.append('</div><div class="course-budget"><p><strong>全程预算</strong> ' + duration_range(planned) +
+                 '</p><p><strong>未完成课次预算</strong> ' + duration_range(remaining) + '</p>')
+    weekly = state.get("profile", {}).get("weekly_minutes")
+    if numeric(weekly) and weekly > 0:
+        parts.append('<p>按每周 ' + number(weekly) + ' 分钟估计，未完成课次约需 ' +
+                     f'{remaining["min_minutes"] / weekly:.1f}–{remaining["max_minutes"] / weekly:.1f}' +
+                     ' 个学习周；延迟验收窗口另须满足。部分课剩余时间尚无可靠估计时保留整课预算。</p>')
+    parts.append('</div><p class="section-note">课次完成记录实际活动与产出。目标达标另由独立、未见和延迟证据计算；'
+                 '视频播放或语音通话不会自动增加掌握率。</p>')
+    next_lesson = course.get("next_lesson")
+    if next_lesson:
+        parts.append('<div class="course-resume"><span>下次接续</span><strong>' + safe(next_lesson["title"]) +
+                     '</strong><p>' + safe(next_lesson["outcome"]) + '</p>')
+        cursor = next_lesson.get("resume_activity_id")
+        if cursor:
+            activity = next((a for a in next_lesson["activities"] if a["id"] == cursor), {})
+            parts.append('<p>活动断点：' + safe(activity.get("title", cursor)) + '</p>')
+        parts.append('</div>')
+    elif course.get("remaining_lessons"):
+        parts.append('<p class="runtime-note">仍有未完成课次，请按前置条件或延迟验收日期安排接续。</p>')
+        if course.get("next_available_at"):
+            parts.append('<p>下一课最早可进行时间：' + date(course["next_available_at"], tz) + '</p>')
+    stage_mastery = {s["id"]: s for s in current_goal.get("stages", [])}
+    status_names = {"planned": "未开始", "partial": "进行中", "paused": "已暂停", "completed": "已完成"}
+    for stage in course["stages"]:
+        parts.append('<details class="course-stage" open><summary>' + safe(stage["title"]) + '</summary>')
+        evidence = stage_mastery.get(stage["id"])
+        if evidence:
+            parts.append('<p class="stage-evidence">本阶段已验证能力 ' + bar(evidence["mastery_pct"]) + '</p>')
+        for unit in stage["units"]:
+            parts.append('<div class="course-unit"><h3>' + safe(unit["title"]) + '<small> ' +
+                         str(unit["completed_lessons"]) + '/' + str(unit["total_lessons"]) + ' 课</small></h3>')
+            parts.append('<p><strong>单元目标</strong> ' + safe(unit["outcome"]) + '</p>')
+            for lesson in unit["lessons"]:
+                status = lesson["status"]
+                parts.append('<details class="lesson-card ' + safe(status) + '"><summary><span class="lesson-order">' +
+                             str(lesson["order"]) + '</span><span>' + safe(lesson["title"]) + '<small>' +
+                             safe(lesson["id"]) + ' · ' + duration_range(lesson["budget"]) +
+                             '</small></span><span class="lesson-status">' + status_names.get(status, safe(status)) + '</span></summary>')
+                parts.append('<p><strong>本课产出</strong> ' + safe(lesson["outcome"]) + '</p>')
+                parts.append('<p><strong>语言要点</strong> ' + safe('；'.join(lesson.get("language_targets", []))) + '</p>')
+                parts.append('<h4>具体学习内容</h4>' + bullets(c["description"] for c in lesson["content"]))
+                parts.append(table(("活动", "分钟", "任务说明", "本课记录"), [
+                    (safe(a["title"]), number(a["minutes"]), safe(a["instructions"]),
+                     "已记录" if a["id"] in lesson["completed_activity_ids"] else "待进行")
+                    for a in lesson["activities"]]))
+                parts.append('<p><strong>完成条件</strong> ' + safe(lesson["completion"]["rule"]) + '</p>')
+                parts.append('<p><strong>验收安排</strong> ' + safe(lesson["assessment"]["task"]) +
+                             '；' + safe(lesson["assessment"]["conditions"]) + '</p>')
+                if lesson.get("available_at"):
+                    parts.append('<p><strong>最早可进行时间</strong> ' + date(lesson["available_at"], tz) + '</p>')
+                if lesson.get("media_slots"):
+                    ready_bindings = lesson.get("material_bindings", [])
+                    def media_status(slot):
+                        ready = any(b.get("resolved_status") == "ready" and
+                                    b.get("content_id") == slot.get("content_id") and
+                                    (not b.get("media_id") or b["media_id"] == slot["id"])
+                                    for b in ready_bindings)
+                        return "已核验并绑定本课材料" if ready else {
+                            "planned": "材料待制作或核对", "ready": "已登记材料来源"
+                        }[slot["status"]]
+                    parts.append('<p><strong>媒体安排</strong></p>' + bullets(
+                        slot["objective"] + ' · ' + media_status(slot)
+                        for slot in lesson["media_slots"]))
+                parts.append('<p class="section-note">本课实际学习 ' + number(lesson["actual_minutes"]) +
+                             ' 分钟；保留 ' + str(len(lesson["evidence_refs"])) + ' 项证据引用。</p></details>')
+            parts.append('</div>')
+        parts.append('</details>')
+    plans = state.get("curriculum_plans", [])
+    if len(plans) > 1:
+        parts.append('<details><summary>课程版本记录</summary>' + table(("版本", "接受时间", "变更原因"), [
+            (safe(p["id"]), date(p.get("accepted_at"), tz), safe(p.get("change", {}).get("reason", "首次课程")))
+            for p in plans]) + '</details>')
+    parts.append('<p class="section-note">本页是当前档案快照。换窗口后读取同一课程版本和课次事件；'
+                 '目录、课序、课量变动须另存经学习者接受的版本，旧目录保留。</p></section>')
+    return ''.join(parts)
+
+
 def render_page(state, goals, verification_receipt=None, quality_review=None):
     tz = state["profile"].get("timezone", "UTC")
     parts = ['<div class="snapshot-meta"><p><strong>' + safe(state["profile"].get("display_name") or "学习者") +
@@ -482,6 +591,7 @@ def render_page(state, goals, verification_receipt=None, quality_review=None):
         for g in goals:
             parts.append(goal_view(g, g["goal_id"] == state["active_goal_id"], tz))
         parts.append('</section>')
+    parts.append(curriculum_view(state, goals, tz))
     parts.append(quality_view(state, tz, quality_review))
     if state["next_actions"]:
         parts.extend(('<section class="next-panel"><p class="eyebrow">NEXT SESSION</p><h2>下一步</h2>',

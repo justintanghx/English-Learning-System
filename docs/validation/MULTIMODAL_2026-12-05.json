@@ -1,0 +1,156 @@
+{
+  "release": "2026.12.05.6",
+  "teaching_version": "1.2.0",
+  "observed_on": "2026-12-05",
+  "public_record_scope": "anonymized_technical_acceptance_no_learner_data",
+  "canonical": {
+    "files": 28,
+    "sha256": "2c1269ac53aba03b94d48cb144ca0dd3db1442555229a8564f58299d0fb52d05",
+    "git_tree": "1b739a8ba71f1a5d578298567fe996d2ea90fe68"
+  },
+  "local": {
+    "python_tests": 226,
+    "drive_adapter_offline_tests": 23,
+    "apps_script_offline_tests": 45,
+    "installed_skill_validation": "passed",
+    "install_verify_repeat": "passed_unchanged",
+    "registered_selftests": 7,
+    "portable_indexed_files": 30,
+    "portable_total_files": 31,
+    "portable_runtime": "passed",
+    "independent_review": "passed_for_recorded_scope"
+  },
+  "personal_skill": {
+    "saved": true,
+    "remote_paths_and_bytes_compared": 28,
+    "mismatches": 0
+  },
+  "gemini_account": {
+    "existing_full_and_chat_updated_in_place": true,
+    "enabled": true,
+    "duplicate_skills_created": false,
+    "full_files": 34,
+    "chat_files": 18,
+    "old_conversation_cache_observed": true
+  },
+  "gemini_fresh_full": {
+    "source": "current_account_skill_resources_without_attachments_or_GitHub_source",
+    "integrity_files_checked": 33,
+    "canonical_files_checked": 28,
+    "resource_differences": 0,
+    "canonical_sha256": "2c1269ac53aba03b94d48cb144ca0dd3db1442555229a8564f58299d0fb52d05",
+    "prepare": "ready",
+    "timezone": "Asia/Shanghai",
+    "timezone_source": "bundled",
+    "selftests_passed": 7,
+    "run_exit_codes": {
+      "learning_engine_init": 0,
+      "learning_engine_validate": 0,
+      "learning_engine_render": 0,
+      "curriculum_runtime_validate": 0,
+      "curriculum_runtime_metrics": 0,
+      "lesson_media_help": 0,
+      "voice_bridge_help": 0
+    }
+  },
+  "gemini_fictional_regression": {
+    "tests_source": "separate_test_only_attachment",
+    "test_package_sha256": "8c12af7312c53255dfbf04e56b9eb7ba3dd78bba24744bdda7d2147d4f0ebcf2",
+    "skill_source": "previously_verified_account_canonical_resources",
+    "tests": 74,
+    "passed": 74,
+    "failed": 0,
+    "errors": 0,
+    "canonical_before_after_equal": true,
+    "voice_prepare_reconcile_inspect_restore": "passed",
+    "video_review_draft_inspect_restore": "passed",
+    "concurrent_duplicate_time_rejected": true,
+    "early_retention_activity_rejected": true,
+    "fictional_report": {
+      "total_lessons": 2,
+      "completed_lessons": 0,
+      "actual_minutes": 4,
+      "resume_activity_id": "act-output",
+      "mastery_pct": 0,
+      "html_bytes": 43527
+    },
+    "real_learner_archive": "not_checked",
+    "cloud_sync": "not_checked",
+    "live_microphone": "not_performed_synthetic_only"
+  },
+  "gemini_fresh_chat": {
+    "metadata_files": 18,
+    "resources_read": [
+      "SKILL.md",
+      "references/curriculum.md",
+      "references/multimodal.md",
+      "references/voice-sessions.md",
+      "references/data-contract.md"
+    ],
+    "scenario_results": {
+      "complete_course_before_teaching": "passed",
+      "frozen_sixth_lesson_resume": "passed",
+      "transcript_only_voice_boundaries": "passed",
+      "video_playback_not_mastery": "passed"
+    },
+    "python_execution_claimed": false,
+    "full_byte_hash_verification_claimed": false
+  },
+  "current_learning_window": {
+    "new_full_zip_verified": true,
+    "full_files": 34,
+    "integrity_differences": 0,
+    "canonical_files": 28,
+    "prepare": "ready",
+    "selftests_passed": 7,
+    "actual_next_block_preserved": true,
+    "existing_answers_and_scores_rewritten": false,
+    "learner_initialized": false,
+    "cloud_files_written_during_maintenance": false
+  },
+  "apps_script_cloud": {
+    "source_saved_and_reloaded": true,
+    "source_characters": 50711,
+    "source_sha256": "b2229b1ce5c5f10df0eebf380effcf70f930c177d236aa73cd86ae67a1467789",
+    "source_matches_reviewed_file": true,
+    "actual_execution": {
+      "function": "testEnglishCurriculumCompatibility",
+      "status": "fictional_curriculum_compatibility_verified",
+      "checks": 6,
+      "drive_writes": 0,
+      "production_configuration_changed": false,
+      "trigger_changes": 0,
+      "scope": "publication_binding_and_history_only"
+    },
+    "production_trigger_observed": {
+      "count": 1,
+      "handler": "runEnglishSyncOnce",
+      "deployment": "Head",
+      "event": "Time-based",
+      "displayed_error_rate": "0%"
+    },
+    "new_permissions": false,
+    "public_endpoint_created": false,
+    "live_new_curriculum_drive_publication": "not_performed_no_personal_course_fabricated"
+  },
+  "video_asset": {
+    "fictional_original": true,
+    "duration_seconds": 60,
+    "width": 1280,
+    "height": 720,
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "narration": "synthetic_Flite",
+    "mp4_sha256": "77ce664a763ca6d4891eacb466b5f346d562e8b7f3a190f546fa312a44c6766c",
+    "mp4_bytes": 814745,
+    "standalone_html_sha256": "1e95dec352194c79f98b135f7e4b90c0c6e157481171649252859a85fb3f91d7",
+    "standalone_html_bytes": 1105524,
+    "frame_inspection": "passed",
+    "javascript_syntax": "passed",
+    "browser_local_file_preview": "unavailable_file_protocol_rejected_no_workaround_attempted",
+    "browser_playback_acceptance": "not_performed"
+  },
+  "course_readiness_boundary": "Teacher must inspect and prepare mandatory materials; the generic validator does not prove pedagogical content readiness.",
+  "new_paid_services": false,
+  "ci_and_publication": "See pull request and release for exact commit status"
+}

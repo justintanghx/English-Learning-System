@@ -199,6 +199,27 @@ td progress {margin-right:5px}
 .metric-card span {display:block; font-size:.73rem; color:var(--muted)}
 .metric-card strong {display:block; color:var(--cyan); font-size:1.75rem; margin-top:7px}
 .plot {width:100%; height:auto; max-height:14rem; display:block; padding:14px; background:#0b1526; border:1px solid var(--line); border-radius:12px}
+.course-header {display:flex; align-items:center; justify-content:space-between; gap:20px; padding:24px 27px; background:linear-gradient(120deg,#142d3e,#191f39); border:1px solid #4f75885c; border-radius:17px}
+.course-header h3 {margin:0; font-size:1.4rem} .course-header p {margin:8px 0 0; color:var(--muted); font-size:.75rem}
+.course-lock {font-size:.71rem; color:var(--green); border:1px solid #8be4bd55; border-radius:20px; padding:7px 13px; white-space:nowrap}
+.course-stats {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:16px 0}
+.course-stats small {color:var(--muted); font-size:.68rem} .course-stats strong {font-size:1.65rem}
+.course-budget {padding:15px 20px; border:1px solid var(--line); border-radius:12px; font-size:.8rem; color:var(--muted)} .course-budget strong {color:var(--text); margin-right:10px}
+.course-resume {border-left:3px solid var(--cyan); padding:17px 22px; background:#65e7ed08; margin:20px 0; border-radius:0 12px 12px 0}
+.course-resume>span {display:block; font-size:.69rem; color:var(--cyan); margin-bottom:5px} .course-resume>strong {font-size:1.1rem} .course-resume p {font-size:.82rem; color:var(--muted)}
+.course-stage {padding:20px 23px; margin:15px 0; background:#0e182a; border-color:#374d68}
+.course-stage>summary {font-size:1.05rem; color:#d8eaff} .stage-evidence {font-size:.78rem; color:var(--muted)}
+.course-unit {margin-left:8px; border-left:1px solid #42637c66; padding-left:20px} .course-unit h3 {font-size:.97rem; color:#bbcde7} .course-unit h3 small {margin-left:10px; color:var(--muted)}
+.lesson-card {padding:0; background:linear-gradient(100deg,#17233a,#111b2d); overflow:hidden; transition:border-color .2s}
+.lesson-card:hover {border-color:#6c92ad} .lesson-card.completed {border-color:#8be4bd55} .lesson-card.partial,.lesson-card.paused {border-color:#ffd29360}
+.lesson-card>summary {display:grid; grid-template-columns:34px minmax(0,1fr) auto; align-items:center; gap:13px; padding:15px; list-style:none; margin:0!important}
+.lesson-card>summary::-webkit-details-marker {display:none} .lesson-order {width:32px; height:32px; display:grid; place-items:center; border:1px solid #65e7ed45; border-radius:9px; color:var(--cyan); font-variant-numeric:tabular-nums}
+.lesson-card summary small {display:block; margin-top:4px; font-size:.66rem; font-weight:400; color:var(--muted)} .lesson-status {font-size:.68rem; padding:4px 9px; background:#87b8ff0d; border-radius:6px; color:#aec7e9}
+.completed .lesson-status {color:var(--green)} .partial .lesson-status,.paused .lesson-status {color:var(--amber)}
+.lesson-card>p,.lesson-card>h4,.lesson-card>ul,.lesson-card>.table-scroll {margin-inline:20px} .lesson-card>p,.lesson-card>ul {font-size:.79rem; color:#c3d2e5} .lesson-card>h4 {font-size:.87rem; margin-top:17px}
+.lesson-card[open] {padding-bottom:16px} .lesson-card[open]>summary {border-bottom:1px solid var(--line); margin-bottom:14px!important}
+.course-empty {padding:23px 26px; border:1px dashed #566a85; border-radius:14px; background:#121d3066} .course-empty p {font-size:.82rem; color:var(--muted)}
+@media (max-width:760px) {.course-stats {grid-template-columns:repeat(2,minmax(0,1fr))} .course-header {flex-direction:column; align-items:flex-start; padding:20px} .course-stage {padding:15px} .course-unit {padding-left:12px; margin-left:0} .lesson-card>summary {grid-template-columns:28px minmax(0,1fr); gap:10px; padding:12px} .lesson-status {grid-column:2; width:max-content} .lesson-order {width:27px; height:27px} .lesson-card>p,.lesson-card>h4,.lesson-card>ul,.lesson-card>.table-scroll {margin-inline:13px}}
 .runtime-note {padding:14px 17px; font-size:.8rem; border:1px solid #b89b5e70; border-radius:10px; color:var(--amber)}
 .site-footer {display:flex; justify-content:space-between; gap:25px; padding:23px 0 40px; margin-top:36px; border-top:1px solid var(--line); color:#91a4c0; font-size:.69rem}
 .site-footer p {margin:0; max-width:43rem}

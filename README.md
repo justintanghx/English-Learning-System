@@ -19,10 +19,10 @@
   <a href="#english"><strong>English</strong></a> &nbsp; · &nbsp;
   <a href="#architecture"><strong>实现方式 / Architecture</strong></a> &nbsp; · &nbsp;
   <a href="#start"><strong>开始学习 / Get started</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.05.5"><strong>正式版本 / Release</strong></a>
+  <a href="https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.05.6"><strong>正式版本 / Release</strong></a>
 </p>
 
-<p align="center"><sub>Teaching skill 1.1.4 &nbsp; / &nbsp; Deployment 2026.12.05.5 &nbsp; / &nbsp; Personal learning records stay separate</sub></p>
+<p align="center"><sub>Teaching skill 1.2.0 &nbsp; / &nbsp; Deployment 2026.12.05.6 &nbsp; / &nbsp; Personal learning records stay separate</sub></p>
 
 ---
 
@@ -68,6 +68,24 @@
 
 [教学方法与研究边界](skills/learn-english-systematically/references/pedagogy.md) · [课程编排](skills/learn-english-systematically/references/curriculum.md) · [测评规则](skills/learn-english-systematically/references/assessment.md) · [记忆与反馈](skills/learn-english-systematically/references/memory-and-feedback.md)
 
+### 从总体目标到每一节课
+
+**正式开课前，先交付一份有终点、有目录、有课时预算的个人课程。** 教师把真实需求与初测证据对应到能力目标，再分解为阶段、单元、课次与活动。每个能力目标都有教学位置和验收路径，每节课都说明学什么、为什么学、交付什么作品，以及如何判断完成。课程设计参考 Cambridge Empower、British Council、Berlitz、EF 等机构公开的课程组织方式，结合前述学习科学原则形成原创内容；具体取舍与一手来源见[课程设计说明](docs/COURSE_DESIGN.md)。
+
+| 学员看到的课程层次 | 保存与跟踪的内容 |
+| --- | --- |
+| **总目标与能力画像** | 真实任务、成功条件、起点证据、优先缺口与待测部分 |
+| **阶段与单元** | 阶段成果、前置要求、固定课次目录与阶段验收节点 |
+| **每一节课** | 具体情境、语言要点、材料、活动顺序、预期产出和完成条件 |
+| **课时与执行进度** | 每课最低／常规／较保守分钟预算、实际投入、已完成与剩余课次、同口径进度比例 |
+| **能力变化** | 独立表现、证据覆盖、延迟保持与迁移；与“上完多少课”分别计算 |
+
+学员接受课程后，目录及摘要封存。新窗口、技能升级或交互方式改变，都从原课程和最近活动接续。教师可以在本课目标内调整解释和支架；改变正式目录时须展示差异、原因及预算影响，接受后另存版本，并保留旧目录与已经完成的记录。后续素材可以按封存规格制作，不能把“素材待制作”说成已经交付，也不能借此随意换课。
+
+**文字、视频、语音围绕同一节课工作。** 视频教学把可播放素材、字幕、分段提问和后续表达任务组织在一起；观看后仍需实际作答与教师核对。语音按当前宿主的能力探测选择实时调用工具，或结束后把实际转写与音频证据交回可执行环境。两条路线共用课程、活动和档案编号，保留中断位置；只有转写时不据此补造听说成绩。播放器和语音桥接器记录学习过程，掌握判断仍走统一证据规则。
+
+[完整课程设计](docs/COURSE_DESIGN.md) · [视频教学](skills/learn-english-systematically/references/multimodal.md) · [语音接续](skills/learn-english-systematically/references/voice-sessions.md)
+
 ### 学习如何形成闭环
 
 <p align="center">
@@ -79,7 +97,7 @@
 | 环节 | 系统组织的学习活动 | 留下的依据 |
 | --- | --- | --- |
 | **需求与诊断** | 确认使用场景、时间和音频条件，分块完成必要初测 | 目标意向、原始回答、作答条件与待补证据 |
-| **目标与课程** | 诊断后确定正式目标、能力要点、有限的阶段与单元 | 目标版本、课程结构与验收标准 |
+| **目标与课程** | 诊断后对应能力目标，交付完整阶段、单元、课次与活动目录 | 接受后封存的课程、预算、材料规格与验收标准 |
 | **学习与练习** | 从理解和示例进入引导练习，再逐步独立完成任务 | 首答、帮助程度、反馈、作品与学习材料 |
 | **保持与迁移** | 主动回忆、间隔复练，并在新材料、新情境中验证 | 复习历史、延迟表现与迁移证据 |
 | **阶段验证与接续** | 按已确定规则评估成果，记录下一步并保存 | 分项结果、学习断点和可恢复的档案 |
@@ -92,7 +110,7 @@
 
 | 展示内容 | 所表达的含义 |
 | --- | --- |
-| **目标、课程与下一步** | 当前目标、阶段位置与待完成事项 |
+| **目标、课程与下一步** | 当前目标、完整目录、阶段与课次位置、课时预算及剩余活动 |
 | **分项成绩与趋势** | 最近有效测评结果；趋势比较需要相应可比条件 |
 | **掌握与证据覆盖** | 已有合格证据的能力要点，以及尚未验证的部分 |
 | **个人学习资料** | 已记录的生词、短语、重点句、文章与易错点 |
@@ -142,6 +160,16 @@ These principles inform a practical sequence: establish needs and collect baseli
 
 Assessment is criterion-based and references CEFR descriptors. It does not award CEFR certification, provide an externally calibrated proficiency conversion or claim to predict IELTS or TOEFL scores. Practice success, independent performance, delayed retention and transfer to unfamiliar situations remain separate evidence.
 
+### A complete course before the first lesson
+
+**A personal curriculum should make the destination, route and workload visible.** The tutor maps the learner's real tasks and baseline evidence to observable capabilities, then develops stages, units, lessons and ordered activities. Each lesson identifies its situation, language targets, materials, intended output, completion requirements and a time budget. Every capability has a place in instruction and a route to assessment. The [course-design guide](docs/COURSE_DESIGN.md) documents practical choices informed by public course structures from Cambridge Empower, the British Council, Berlitz and EF; these organizations do not endorse or validate this system.
+
+Once accepted, the curriculum is stored with stable identifiers and a frozen definition. New chats, skill upgrades and changes of interaction mode resume that curriculum. Explanations and support can adapt within a lesson. Changes to the formal catalogue require a documented comparison, workload implications and acceptance of a new version; earlier versions and completed work remain available. Future materials may be produced against their frozen specifications, with preparation status stated explicitly.
+
+Progress reporting separates completed and remaining lessons, planned workload, actual activity minutes and capability evidence. A completed lesson does not automatically establish mastery; delayed retention and transfer need their own evidence. Time estimates guide planning and are not a promise of a particular proficiency gain.
+
+**Text, video and voice serve the same lesson.** Video activities combine playable material, captions, segment questions and subsequent language production. Voice uses verified host capabilities: tools run directly when available, or actual conversation evidence returns to an execution-capable environment for reconciliation. Both routes retain the same learner, curriculum, lesson, activity and archive bindings. Interruptions preserve the point of return. Transcripts alone cannot establish listening conditions or pronunciation performance. See [multimedia teaching](skills/learn-english-systematically/references/multimodal.md) and [voice continuity](skills/learn-english-systematically/references/voice-sessions.md).
+
 ### A learning record that can explain progress
 
 The personal HTML dashboard combines charts, tables, motion and expandable details. It presents the current goal and next step, valid assessment results, evidence coverage, learning materials, and archive or review status. Course completion, test accuracy and goal attainment are shown separately. Unknown abilities remain unknown, and material cards reflect recorded learning content.
@@ -180,6 +208,9 @@ flowchart TB
 | --- | --- |
 | [教学入口与规范 / Teaching specifications](skills/learn-english-systematically/SKILL.md) | Markdown 教学协议、JSON 测评蓝图与示例，定义教学和评估要求。 / Markdown protocols and JSON blueprints define instruction and assessment. |
 | [学习引擎 / Learning engine](skills/learn-english-systematically/scripts/learning_engine.py) | 校验结构、计算分项指标，并调用报告渲染。 / Validate learner data, calculate indicators and invoke report rendering. |
+| [课程执行 / Curriculum runtime](skills/learn-english-systematically/scripts/curriculum_runtime.py) | 校验封存目录、课时与依赖，依据活动证据计算课次进度和接续位置。 / Validate the frozen catalogue, workload and prerequisites; derive lesson progress and continuation from recorded activities. |
+| [视频教学 / Lesson media](skills/learn-english-systematically/scripts/lesson_media.py) | 校验视频课规格，生成带分段任务与作答记录的教学播放器。 / Validate video-lesson specifications and generate a player with segment tasks and response capture. |
+| [语音桥接 / Voice bridge](skills/learn-english-systematically/scripts/voice_bridge.py) | 根据宿主探测选择执行路线，把实际语音活动转为同一档案的追加事件。 / Route by verified host capabilities and reconcile actual voice activity into the shared archive. |
 | [复习调度 / Review scheduler](skills/learn-english-systematically/scripts/review_scheduler.py) | 根据已有尝试记录与显式规则安排复习。 / Schedule review from recorded attempts and explicit rules. |
 | [档案工具 / Archive tools](skills/learn-english-systematically/scripts/learning_archive.py) | 检查事件和检查点，支持现有协议内的恢复与无冲突追加。 / Validate events and checkpoints; support recovery and conflict-free appends within the supported protocol. |
 | [质量审查 / Assessment quality](skills/learn-english-systematically/scripts/assessment_quality.py) | 检查原卷、记录与审查证据的结构和绑定关系。 / Check the structure and binding of forms, records and review evidence. |
@@ -202,22 +233,22 @@ Depending on host capabilities, use the private Apps Script queue or the Drive A
 
 ## 跨 AI 使用 / Portability and capability boundaries
 
-正式教学源包含 **21 个文件**。Gemini 的两种部署包来自同一份教学源，功能取决于包内容和宿主实际能力。
+正式教学源包含 **28 个文件**。Gemini 的两种部署包来自同一份教学源，功能取决于包内容和宿主实际能力。
 
-The canonical teaching source contains **21 files**. Gemini's two deployment packages derive from that source, with capabilities determined by their contents and the host environment.
+The canonical teaching source contains **28 files**. Gemini's two deployment packages derive from that source, with capabilities determined by their contents and the host environment.
 
 | 部署方式 / Deployment | 包含内容与条件 / Contents and requirements |
 | --- | --- |
-| **Gemini Full · 27 files** | 完整教学资源、Python 工具与运行适配。程序功能须在支持执行的 Task 中运行，并另行核验音频与档案权限。 / Full resources, Python tools and runtime support; requires an execution-capable Task and separate checks for audio and archive access. |
-| **Gemini Chat · 14 files** | 教学与审查资料，不含 Python 执行脚本。适用于对话引导与资料阅读，不能据此声称已完成程序校验或自动同步。 / Teaching and review materials without Python scripts; supports conversational guidance and reading, without implying executable validation or automatic synchronization. |
+| **Gemini Full · 34 files** | 完整教学资源、课程／视频／语音工具与运行适配。程序功能须在支持执行的 Task 中运行，并另行核验音频与档案权限。 / Full teaching resources, curriculum, video and voice tools, and runtime support; requires an execution-capable Task and separate checks for audio and archive access. |
+| **Gemini Chat · 18 files** | 教学、课程、视频、语音与审查资料，不含 Python 执行脚本。适用于对话引导与资料阅读，不能据此声称已完成程序校验或自动同步。 / Teaching, curriculum, multimedia and review materials without Python scripts; supports conversational guidance and reading, without implying executable validation or automatic synchronization. |
 | **CLI / Agent installation** | 安装器提供 Codex、Antigravity、Gemini CLI、Claude Code 的部署路径，安装后运行 `verify` 与 `selftest`；适配路径不等于每个平台、账号均已实测。 / Installer targets are available for these agents; verify the actual installation and environment. |
 | **ChatGPT、豆包及其他 AI / Other hosts** | 按宿主实际开放的技能或附件入口使用；逐项核验读取、执行、音频和存档能力。 / Use the skill or attachment mechanisms actually available, then verify reading, execution, audio and persistence capabilities. |
 
-完整性检查用于发现缺失、意外改动与版本不匹配，不能替代可信来源或宿主验收。当前 Gemini Full 运行入口支持六个工具入口，并在每次 `prepare` 与 `run` 时实际执行七项自检。具体安装、打包和已验收范围见[部署说明](docs/BOOTSTRAP.md)与[跨 AI 指南](docs/USE_WITH_AI.md)。
+完整性检查用于发现缺失、意外改动与版本不匹配，不能替代可信来源或宿主验收。当前 Gemini Full 运行入口支持九个工具入口，并在每次 `prepare` 与 `run` 时实际执行七项基础自检。课程、视频与语音桥接的回归检查另行执行；真实麦克风、视频播放及云端保存分别验收。具体安装、打包和已验收范围见[部署说明](docs/BOOTSTRAP.md)与[跨 AI 指南](docs/USE_WITH_AI.md)。
 
-Integrity checks detect missing, changed or mismatched resources; they do not replace a trusted source or host verification. The current Full runtime exposes six tool entry points and performs seven self-checks on each `prepare` and `run`. See the deployment and cross-AI guides for procedures and recorded validation scope.
+Integrity checks detect missing, changed or mismatched resources; they do not replace a trusted source or host verification. Full exposes nine tool entry points and runs seven baseline self-checks on each `prepare` and `run`. Curriculum, video and voice regressions are checked separately; real microphone interaction, media playback and cloud persistence each require their own acceptance evidence. See the deployment and cross-AI guides for the recorded scope.
 
-GitHub 发布不会自动更新已导入其他平台的技能。分享时使用[固定正式版本](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.05.5)，只分享教学资源；个人进展和权限另行管理。所选 AI 与云服务的账号条件、额度和费用由各自平台决定。
+GitHub 发布不会自动更新已导入其他平台的技能。分享时使用[固定正式版本](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.05.6)，只分享教学资源；个人进展和权限另行管理。所选 AI 与云服务的账号条件、额度和费用由各自平台决定。
 
 A GitHub release does not automatically update skills already imported into another platform. Share a fixed official release and keep learner records and permissions separate. Account availability, quotas and any charges depend on the chosen AI and storage providers.
 
@@ -290,21 +321,21 @@ Share only the teaching pack with a new learner. To continue your own learning e
 
 | 版本对象 / Layer | 当前版本 / Version | 范围 / Scope |
 | --- | --- | --- |
-| 仓库与 Gemini 部署 / Deployment | **2026.12.05.5** | Full 27 files · Chat 14 files |
-| 英语教学技能 / Teaching skill | **1.1.4** | 21 canonical source files |
+| 仓库与 Gemini 部署 / Deployment | **2026.12.05.6** | Full 34 files · Chat 18 files |
+| 英语教学技能 / Teaching skill | **1.2.0** | 28 canonical source files |
 | 教学协议 / Teaching protocol | **1.0.1** | 教学与证据规则 / Instruction and evidence rules |
 | 测评蓝图 / Assessment blueprint | **1.0.0** | 测评结构 / Assessment structure |
 | 档案结构 / Learner schema | **1.0** | 独立的私人学习记录 / Separate private learner records |
 
-本版明确教师负责默认接续，补齐口语与写作组合初测的交接标签，并更新中英文项目介绍。当前代码、安装包、宿主与 CI 的实际验收范围集中登记在[2026.12.05.5 发布记录](docs/releases/2026.12.05.5.md)。
+本版新增可封存的完整课程目录、课次与活动进度、视频教学播放器和语音档案桥接，继续保留教师负责默认接续、原测评与历史记录的规则。当前代码、安装包、宿主与 CI 的实际验收范围集中登记在[2026.12.05.6 发布记录](docs/releases/2026.12.05.6.md)。未登记的宿主实测不视为完成；代码测试不代表真人语音、所有设备或整套教学效果已经验证。
 
-This release clarifies tutor-led continuation, adds the combined speaking-and-writing diagnostic label and expands the bilingual project introduction. The release record documents the actual validation scope for code, packages, hosts and CI.
+This release adds a frozen curriculum catalogue, lesson and activity progress, a video-teaching player and a voice archive bridge while preserving tutor-led continuation and original assessment records. The release record states the actual scope for code, packages, hosts and CI. Unrecorded host checks remain unverified; software tests do not establish real microphone performance, universal device support or educational effectiveness.
 
-[上一版 2026.12.05.4](docs/releases/2026.12.05.4.md)记录的 216 项本地测试与 Gemini 账号验收保留为历史证据；其他账号仍须独立配置与核验。软件验证与教育效果验证分别看待。
+[2026.12.05.5 的教师接续验收](docs/releases/2026.12.05.5.md)及 [2026.12.05.4](docs/releases/2026.12.05.4.md) 的 216 项本地测试与 Gemini 账号验收保留为历史证据；其他账号仍须独立配置与核验。软件验证与教育效果验证分别看待。
 
-The preceding release's 216 local tests and Gemini account checks remain historical evidence. Other accounts require their own configuration and verification. Software checks and educational outcome validation are separate.
+Tutor-continuation checks from 2026.12.05.5 and the 216 local tests and Gemini account checks from 2026.12.05.4 remain historical evidence. Other accounts require their own configuration and verification. Software checks and educational outcome validation are separate.
 
-[当前发布记录 / Release record](docs/releases/2026.12.05.5.md) · [历史完整同步验收 / Sync validation](docs/releases/2026.12.05.3.md) · [历史报告更新 / Report update](docs/releases/2026.12.05.2.md) · [自动验证 / CI](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml) · [更新与回滚 / Update and rollback](docs/BOOTSTRAP.md)
+[当前发布记录 / Release record](docs/releases/2026.12.05.6.md) · [历史完整同步验收 / Sync validation](docs/releases/2026.12.05.3.md) · [历史报告更新 / Report update](docs/releases/2026.12.05.2.md) · [自动验证 / CI](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml) · [更新与回滚 / Update and rollback](docs/BOOTSTRAP.md)
 
 <a id="research"></a>
 

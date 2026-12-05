@@ -32,14 +32,64 @@ var EnglishSync = (function () {
       before.forEach(function (value, i) { keepExisting(value, after[i]); });
     } else requireThat(same(before, after), 'existing_checkpoint_content_changed');
   }
+  function curriculumPointer(before, after) {
+    var extensions = ['curriculum_plans', 'active_curriculum_id', 'lesson_events', 'voice_sessions'];
+    if (!extensions.some(function (key) { return before[key] !== undefined || after[key] !== undefined; })) return;
+    function text(value) { return typeof value === 'string' && value.trim().length > 0; }
+    function time(value) { return text(value) && /(?:Z|[+-]\d\d:\d\d)$/.test(value) && Number.isFinite(Date.parse(value)); }
+    ['curriculum_plans', 'lesson_events', 'voice_sessions'].forEach(function (field) {
+      if (after[field] === undefined) return;
+      requireThat(Array.isArray(after[field]) && after[field].every(object), 'invalid_curriculum_history');
+      if (before[field] !== undefined) {
+        requireThat(Array.isArray(before[field]) && same(after[field].slice(0, before[field].length), before[field]), 'frozen_curriculum_history_changed');
+      }
+    });
+    var plans = after.curriculum_plans || [], byId = Object.create(null), roots = Object.create(null), children = Object.create(null);
+    plans.forEach(function (plan) {
+      requireThat(text(plan.id) && !Object.prototype.hasOwnProperty.call(byId, plan.id), 'curriculum_plan_id_invalid');
+      byId[plan.id] = plan;
+    });
+    plans.forEach(function (plan) {
+      var goals = (after.goal_versions || []).filter(function (goal) { return object(goal) && goal.id === plan.goal_id; });
+      requireThat(goals.length === 1 && plan.learner_id === after.learner_id && plan.schema_version === after.schema_version, 'curriculum_identity_mismatch');
+      requireThat(typeof plan.definition_sha256 === 'string' && HASH.test(plan.definition_sha256) && typeof plan.goal_definition_sha256 === 'string' && HASH.test(plan.goal_definition_sha256) && plan.goal_definition_sha256 === goals[0].definition_sha256, 'curriculum_seal_binding_required');
+      requireThat(text(plan.acceptance_ref) && time(plan.accepted_at) && time(plan.frozen_at) && Date.parse(plan.accepted_at) <= Date.parse(plan.frozen_at), 'curriculum_acceptance_required');
+      var priorId = plan.supersedes_plan_id;
+      if (priorId === undefined || priorId === null) {
+        requireThat(!Object.prototype.hasOwnProperty.call(roots, plan.goal_id) && !Object.prototype.hasOwnProperty.call(plan, 'change'), 'curriculum_revision_required');
+        roots[plan.goal_id] = plan.id;
+      } else {
+        var prior = typeof priorId === 'string' ? byId[priorId] : null, change = plan.change;
+        requireThat(!!prior && priorId !== plan.id && object(change), 'curriculum_revision_required');
+        requireThat(change.prior_plan_sha256 === prior.definition_sha256 && text(change.reason) && text(change.approval_ref) && time(change.approved_at) && Date.parse(change.approved_at) <= Date.parse(plan.frozen_at) && time(prior.frozen_at) && Date.parse(prior.frozen_at) < Date.parse(plan.frozen_at), 'curriculum_revision_approval_required');
+        requireThat(!Object.prototype.hasOwnProperty.call(children, priorId), 'curriculum_revision_branch');
+        children[priorId] = plan.id;
+      }
+    });
+    var active = after.active_curriculum_id === undefined ? null : after.active_curriculum_id;
+    var currentPlans = plans.filter(function (plan) { return plan.goal_id === after.active_goal_id; });
+    if (active === null) { requireThat(currentPlans.length === 0, 'active_curriculum_required'); return; }
+    requireThat(text(active) && !!byId[active] && byId[active].goal_id === after.active_goal_id, 'active_curriculum_reference_invalid');
+    requireThat(!Object.prototype.hasOwnProperty.call(children, active), 'active_curriculum_superseded');
+    var previous = before.active_curriculum_id;
+    if (previous !== undefined && previous !== null && before.active_goal_id === after.active_goal_id && previous !== active) {
+      var cursor = active, seen = Object.create(null);
+      while (cursor !== previous && byId[cursor] && !seen[cursor]) { seen[cursor] = true; cursor = byId[cursor].supersedes_plan_id; }
+      requireThat(cursor === previous, 'active_curriculum_revision_required');
+    }
+    // This is publication binding/preservation only. The canonical Python
+    // validator checks full catalogue digests, lesson semantics and approvals.
+    // Do not hash JSON.stringify(plan): Python's numeric serialization differs.
+  }
   function preserveState(before, after) {
-    var dynamic = ['status', 'active_goal_id', 'next_actions', 'profile', 'baseline_at', 'revision', 'updated_at', 'event_ids', 'sync', 'diagnostic'];
+    var dynamic = ['status', 'active_goal_id', 'active_curriculum_id', 'next_actions', 'profile', 'baseline_at', 'revision', 'updated_at', 'event_ids', 'sync', 'diagnostic'];
     Object.keys(before).forEach(function (key) {
       requireThat(Object.prototype.hasOwnProperty.call(after, key), 'existing_checkpoint_field_lost');
       if (dynamic.indexOf(key) < 0) keepExisting(before[key], after[key]);
     });
     // Includes goal_versions, observations, assessments, sessions, learning_items,
     // event_history, restoration_history and all unknown extensions above.
+    curriculumPointer(before, after);
     if (before.profile !== undefined) {
       requireThat(object(before.profile) && object(after.profile), 'profile_must_remain_object');
       var preferences = ['display_name', 'instruction_language', 'timezone', 'weekly_minutes', 'session_minutes', 'audio_input', 'audio_output', 'weekly_minutes_range'];
@@ -333,7 +383,7 @@ var EnglishSync = (function () {
       return finish({status: 'pending', writes: writes, write_attempted: writeAttempted, results: results});
     }
   }
-  return {config: config, parse: parse, same: same, keepExisting: keepExisting, fail: fail, requireThat: requireThat, record: record, manifest: manifest, checkpoint: checkpoint, process: process};
+  return {config: config, parse: parse, same: same, keepExisting: keepExisting, preserveState: preserveState, fail: fail, requireThat: requireThat, record: record, manifest: manifest, checkpoint: checkpoint, process: process};
 }());
 
 function englishSyncConfig_() {
@@ -414,6 +464,34 @@ function englishSyncStore_(configuration) {
       });
     }
   };
+}
+
+function testEnglishCurriculumCompatibility() {
+  // Pure fictional in-memory publication checks. No Google services or config.
+  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  var goalHash = 'a'.repeat(64), firstHash = 'b'.repeat(64);
+  var base = {learner_id: 'FICTIONAL-CURRICULUM-SMOKE', schema_version: '1.0', active_goal_id: 'fictional-goal', goal_versions: [{id: 'fictional-goal', definition_sha256: goalHash}], curriculum_plans: [], active_curriculum_id: null, lesson_events: [], voice_sessions: []};
+  var first = {id: 'fictional-plan-one', learner_id: base.learner_id, schema_version: '1.0', goal_id: base.active_goal_id, goal_definition_sha256: goalHash, definition_sha256: firstHash, acceptance_ref: 'fictional-acceptance', accepted_at: '2026-01-01T09:00:00Z', frozen_at: '2026-01-01T09:01:00Z'};
+  var activated = clone(base); activated.curriculum_plans.push(first); activated.active_curriculum_id = first.id;
+  EnglishSync.preserveState(base, activated);
+  var second = clone(first); second.id = 'fictional-plan-two'; second.definition_sha256 = 'c'.repeat(64); second.supersedes_plan_id = first.id;
+  second.accepted_at = '2026-01-02T09:00:00Z'; second.frozen_at = '2026-01-02T09:01:00Z';
+  second.change = {prior_plan_sha256: firstHash, reason: 'fictional approved revision', approval_ref: 'fictional-approval', approved_at: second.accepted_at};
+  var revised = clone(activated); revised.curriculum_plans.push(second); revised.active_curriculum_id = second.id;
+  revised.lesson_events.push({id: 'fictional-lesson-record', response: 'ORIGINAL'}); revised.voice_sessions.push({id: 'fictional-voice-record', transcript: 'ORIGINAL'});
+  EnglishSync.preserveState(activated, revised);
+  var checks = 2;
+  function rejected(change, expected) {
+    var candidate = clone(revised), rejectedCode = null; change(candidate);
+    try { EnglishSync.preserveState(revised, candidate); } catch (e) { rejectedCode = e.code; }
+    EnglishSync.requireThat(rejectedCode === expected, 'curriculum_smoke_check_failed'); checks++;
+  }
+  rejected(function (s) { s.active_curriculum_id = null; }, 'active_curriculum_required');
+  rejected(function (s) { s.active_curriculum_id = 'missing-plan'; }, 'active_curriculum_reference_invalid');
+  rejected(function (s) { s.curriculum_plans[0].silent_addition = true; }, 'frozen_curriculum_history_changed');
+  rejected(function (s) { s.voice_sessions[0].transcript = 'ALTERED'; }, 'existing_checkpoint_content_changed');
+  var result = {status: 'fictional_curriculum_compatibility_verified', checks: checks, drive_writes: 0, production_configuration_changed: false, trigger_changes: 0, scope: 'publication_binding_and_history_only'};
+  console.log(JSON.stringify(result)); return result;
 }
 
 function diagnoseEnglishSync() {

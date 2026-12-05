@@ -24,9 +24,9 @@ import zipfile
 import zlib
 
 
-DEPLOYMENT_RELEASE = "2026.12.05.5"
-TEACHING_VERSION = "1.1.4"
-CANONICAL_SHA256 = "374e7d141c6579bbcf95e0dcab567b03108e43f47438d0bce48f90e13903e14e"
+DEPLOYMENT_RELEASE = "2026.12.05.6"
+TEACHING_VERSION = "1.2.0"
+CANONICAL_SHA256 = "2c1269ac53aba03b94d48cb144ca0dd3db1442555229a8564f58299d0fb52d05"
 REPOSITORY_ID = "1478894447"
 MANIFEST = "assets/runtime-integrity.json"
 TIMEZONES = "assets/timezone-data.json"
@@ -37,25 +37,29 @@ CANONICAL_FILES = (
     "SKILL.md", "agents/openai.yaml", "assets/icon.svg",
     "assets/dashboard-template.html", "assets/assessment-blueprint.json",
     "assets/item-specimens.json", "assets/assessment-quality.example.json",
+    "assets/video-lesson.example.json", "assets/voice-session.example.json",
     "references/assessment.md", "references/assessment-quality.md",
     "references/cloud-handoff.md", "references/curriculum.md",
+    "references/multimodal.md", "references/voice-sessions.md",
     "references/data-contract.md", "references/memory-and-feedback.md",
     "references/pedagogy.md", "scripts/learning_engine.py",
     "scripts/learning_dashboard.py", "scripts/runtime_checks.py",
     "scripts/learning_archive.py", "scripts/export_handoff.py",
     "scripts/review_scheduler.py", "scripts/assessment_quality.py",
+    "scripts/curriculum_runtime.py", "scripts/lesson_media.py", "scripts/voice_bridge.py",
 )
 PACKAGE_FILES = set(CANONICAL_FILES) | {
     "references/release-entry.md", "scripts/gemini_runtime.py", MANIFEST,
     TIMEZONES, "references/runtime-recovery.md", "references/drive-sync.md",
 }
 TOOLS = ("learning_engine", "learning_archive", "runtime_checks",
-         "review_scheduler", "export_handoff", "assessment_quality")
+         "review_scheduler", "export_handoff", "assessment_quality",
+         "curriculum_runtime", "lesson_media", "voice_bridge")
 HASH_RE = re.compile(r"[0-9a-f]{64}\Z")
 GENERATION_RE = re.compile(r"runtime-[0-9a-f]{32}\Z")
 CACHE_RE = re.compile(r"scripts/__pycache__/(?:learning_engine|learning_dashboard|"
                       r"runtime_checks|learning_archive|export_handoff|review_scheduler|"
-                      r"assessment_quality|gemini_runtime)\.[A-Za-z0-9_-]+(?:\.opt-[0-2])?\.pyc\Z")
+                      r"assessment_quality|curriculum_runtime|lesson_media|voice_bridge|gemini_runtime)\.[A-Za-z0-9_-]+(?:\.opt-[0-2])?\.pyc\Z")
 
 
 class RecoveryError(ValueError):

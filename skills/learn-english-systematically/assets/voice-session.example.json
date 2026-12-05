@@ -1,0 +1,50 @@
+{
+  "example_only": true,
+  "description": "Fictional contract illustration. Replace every binding from a freshly prepared capsule and every verified probe with an actual host receipt. This file is not a learner record or executable acceptance receipt.",
+  "capability_probe": {
+    "host": "Fictional host",
+    "context_ref": "fictional-chat/session-1",
+    "checked_at": "2026-01-01T10:00:00Z",
+    "checks": {
+      "skill_loaded": {"status": "unavailable"},
+      "checkpoint_read": {"status": "unavailable"},
+      "code_execution": {"status": "unavailable"},
+      "event_output": {"status": "unavailable"},
+      "context_handoff": {"status": "verified", "evidence_ref": "fictional-probe/context-handoff"},
+      "transcript_return": {"status": "verified", "evidence_ref": "fictional-probe/transcript-return"},
+      "audio_input": {"status": "unknown"},
+      "audio_output": {"status": "unknown"}
+    }
+  },
+  "result_shape": {
+    "contract_version": "1.0",
+    "session_id": "fictional-voice-1",
+    "chunk_id": "part-1",
+    "capsule_sha256": "REPLACE_FROM_PREPARE_OUTPUT",
+    "learner_id": "REPLACE_FROM_PREPARE_OUTPUT",
+    "plan_id": null,
+    "lesson_id": null,
+    "started_at": "2026-01-01T10:01:00Z",
+    "ended_at": "2026-01-01T10:03:00Z",
+    "actual_minutes": 2,
+    "status": "interrupted",
+    "turns": [
+      {
+        "id": "turn-1",
+        "role": "teacher",
+        "occurred_at": "2026-01-01T10:01:00Z",
+        "text": "Please confirm the meeting time.",
+        "source": {"kind": "transcript", "evidence_ref": "fictional-chat/turn-1", "audio_observed": false, "transcript_verbatim": false}
+      },
+      {
+        "id": "turn-2",
+        "role": "learner",
+        "occurred_at": "2026-01-01T10:02:00Z",
+        "text": "Could you confirm whether the meeting starts at ten?",
+        "source": {"kind": "transcript", "evidence_ref": "fictional-chat/turn-2", "audio_observed": false, "transcript_verbatim": false}
+      }
+    ],
+    "resume_activity_id": "REPLACE_FROM_PREPARE_OUTPUT",
+    "notes": "Fictional transcript evidence only. No speaking or listening score has been awarded."
+  }
+}
