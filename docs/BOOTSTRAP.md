@@ -2,7 +2,7 @@
 
 **本页对应部署 `2026.12.05.4` 与教学技能 `1.1.3`。** 当前包由 21 个正式源文件生成：Full 27 文件（完整性清单列出 26 个资源，清单自身另计）、Chat 14 文件。正式发布状态、固定提交、包指纹与实际验收范围见[本轮记录](releases/2026.12.05.4.md)；面向新使用者的入口见[分享与跨 AI 使用](USE_WITH_AI.md)。
 
-**本轮验收状态：216 项本地测试通过；CI、Gemini 原技能替换及无附件新会话检查为 `PENDING_ACCEPTANCE`。** 待完成项目须独立登记，不能用上一版已通过的记录代替。固定发行入口为 [v2026.12.05.4](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.05.4)，使用前核对该 Release 的实际发布状态与对应提交。
+**本轮已通过 216 项本地测试、Gemini 原技能更新及无附件新会话验收。** Full 完成原字节核验、runtime、质量工具、报告和错误绑定拒绝检查；Chat 实际读取六份指定资料。CI 与正式发布状态集中登记在[本轮记录](releases/2026.12.05.4.md)。固定发行入口为 [v2026.12.05.4](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.05.4)，使用前核对该 Release 的实际发布状态与对应提交。
 
 本仓库可单独克隆，也可从选定的固定正式 Release 下载 ZIP 后解压。仓库仍为私有时，先取得只读授权。下列仓库命令在仓库根目录运行。Git 用于获取版本，安装器只读当前检出内容，支持 Windows、macOS 和 Linux 的 Python 3。建议使用 Python 3.12；Windows 可用 `py -3.12`，macOS 和 Linux 可用 `python3` 代替下文的 `python`。
 
@@ -62,6 +62,8 @@ python -B tools/package_gemini.py --source skills/learn-english-systematically -
 在 Gemini 的 Customize → Skills 中打开对应原技能，选择 Replace skill，上传相应 ZIP 并保存；若此入口返回通用更新错误，可使用平台提供的 Edit with Gemini 在 Task 中读取对应 ZIP 并更新原技能，再回管理页面核对保存和启用状态。保留原技能名称，完整工具在 Task 选择 `-full`。GitHub 发布不会替账号内技能更新，旧包也不会自动增加质量检查工具。
 
 替换后分别在无附件的新 Task 和新普通 Chat 中核对入口版本与实际资源。Full 核对 27 文件、26 个清单资源和 21 个教学源，再实际执行允许的工具；Chat 实际读取当前需要的指定资料，说明不能执行 Python。仅复述版本号、管理页显示文件数量或旧窗口仍能对话，均不足以证明新版完整可用。具体结果登记在[本轮验收](releases/2026.12.05.4.md)，账号实测不自动转移到其他使用者。
+
+本轮维护账号已通过 `Edit with Gemini` 更新原有 Full 和 Chat，管理页核对了保存、启用、版本与文件数。随后无附件 Full Task 从已安装资源核对全部 26 项资源及 21 项教学源，实际运行质量审查与报告；无附件 Chat 读取了六份指定资料并正确说明接续和保存边界。匿名记录见 [`QUALITY_HOST_2026-12-05.json`](validation/QUALITY_HOST_2026-12-05.json)。这些检查未访问私人学习档案，不替代每次学习结束后的保存核验。
 
 ### Task 启动检查与工作环境恢复
 
