@@ -1,0 +1,47 @@
+{
+  "schema": "english-video-lesson/1",
+  "plan_id": "fictional-plan-v1",
+  "lesson_id": "lesson-one",
+  "activity_id": "act-video",
+  "media_id": "content-video",
+  "title": "Confirm a change of plan",
+  "objective": "用简短英语确认安排变化中的日期、时间和地点。",
+  "purpose": "teaching",
+  "duration_seconds": 60,
+  "source": {
+    "kind": "local",
+    "location": "meeting-change.mp4",
+    "media_type": "video/mp4",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "has_audio": true,
+    "narration": "Original fictional script; synthetic English narration (Flite).",
+    "rights": {
+      "basis": "original",
+      "attribution": "English Learning System — original fictional teaching demonstration; no real learner data."
+    },
+    "access": {
+      "status": "unverified"
+    }
+  },
+  "segments": [
+    {"id": "segment-notice", "start": 0, "end": 20, "title": "Notice the change", "question_id": "video-q1"},
+    {"id": "segment-check", "start": 20, "end": 40, "title": "Check the key facts", "question_id": "video-q2"},
+    {"id": "segment-confirm", "start": 40, "end": 60, "title": "Confirm clearly", "question_id": "video-q3"}
+  ],
+  "questions": [
+    {"id": "video-q1", "prompt": "What changed: the day, the time, or the place? Explain the new arrangement."},
+    {"id": "video-q2", "prompt": "Without replaying the video, name the three facts you should check. Ask one clarification question."},
+    {"id": "video-q3", "prompt": "New practice situation: a friend moves a call from Monday at 10 a.m. to Tuesday at 11 a.m. Write your own confirmation. This is practice, not a formal test."}
+  ],
+  "captions": [
+    {"start": 0, "end": 18, "text": "Can we move our meeting to Thursday at three thirty? The place stays the same."},
+    {"start": 20, "end": 38, "text": "Check the day, the time, and the place. Do you mean three thirty in the afternoon?"},
+    {"start": 40, "end": 58, "text": "Thursday at three thirty works for me. See you at the library."}
+  ],
+  "fallback": {
+    "content_id": "content-video-transcript",
+    "title": "同目标文字情景练习",
+    "instructions": "阅读：Mia and Alex plan to meet at the library on Wednesday at 2 p.m. Alex asks to move the meeting to Thursday at 3:30 p.m.; the place stays the same. 先指出变化，再写出确认回复。记录为文字练习，视频或音频不可用的部分保留待补。"
+  },
+  "example_note": "Fictional schema example only. The optional repository tools/build_video_demo.py creates actual media, exact durations/captions and a verified hash; the all-zero placeholder must never be treated as verified content."
+}

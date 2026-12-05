@@ -37,8 +37,8 @@ class GeminiPackageTests(unittest.TestCase):
                 chat = {name: archive.read(name) for name in archive.namelist()}
             with zipfile.ZipFile(first[1]["path"]) as archive:
                 full = {name: archive.read(name) for name in archive.namelist()}
-            self.assertEqual(len(chat), 14)
-            self.assertEqual(len(full), 27)
+            self.assertEqual(len(chat), 18)
+            self.assertEqual(len(full), 34)
             self.assertTrue(all(Path(name).suffix in {".md", ".json"} for name in chat))
             self.assertFalse(any(name.startswith("scripts/") for name in chat))
             self.assertIn(b"name: learn-english-systematically\n", chat["SKILL.md"])

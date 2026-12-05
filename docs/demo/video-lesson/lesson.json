@@ -1,0 +1,118 @@
+{
+  "schema": "english-video-lesson/1",
+  "plan_id": "fictional-plan-v1",
+  "lesson_id": "lesson-one",
+  "activity_id": "act-video",
+  "media_id": "content-video",
+  "title": "Confirm a change of plan",
+  "objective": "用简短英语确认安排变化中的日期、时间和地点。",
+  "purpose": "teaching",
+  "duration_seconds": 60.0,
+  "source": {
+    "kind": "local",
+    "location": "meeting-change.mp4",
+    "media_type": "video/mp4",
+    "sha256": "77ce664a763ca6d4891eacb466b5f346d562e8b7f3a190f546fa312a44c6766c",
+    "has_audio": true,
+    "narration": "Original fictional script; synthetic English narration (Flite).",
+    "rights": {
+      "basis": "original",
+      "attribution": "English Learning System — original fictional teaching demonstration; no real learner data."
+    },
+    "access": {
+      "status": "available",
+      "checked_at": "2026-12-05T15:06:19.860714+00:00",
+      "method": "local ffprobe and SHA-256"
+    }
+  },
+  "segments": [
+    {
+      "id": "segment-notice",
+      "start": 0.0,
+      "end": 18.392,
+      "title": "Notice the change",
+      "question_id": "video-q1"
+    },
+    {
+      "id": "segment-check",
+      "start": 18.392,
+      "end": 38.899,
+      "title": "Check the key facts",
+      "question_id": "video-q2"
+    },
+    {
+      "id": "segment-confirm",
+      "start": 38.899,
+      "end": 60.0,
+      "title": "Confirm clearly",
+      "question_id": "video-q3"
+    }
+  ],
+  "questions": [
+    {
+      "id": "video-q1",
+      "prompt": "What changed: the day, the time, or the place? Explain the new arrangement."
+    },
+    {
+      "id": "video-q2",
+      "prompt": "Without replaying the video, name the three facts you should check. Ask one clarification question."
+    },
+    {
+      "id": "video-q3",
+      "prompt": "New practice situation: a friend moves a call from Monday at 10 a.m. to Tuesday at 11 a.m. Write your own confirmation. This is practice, not a formal test."
+    }
+  ],
+  "captions": [
+    {
+      "start": 0.0,
+      "end": 4.769,
+      "text": "Mia has a meeting at the library on Wednesday at two o'clock."
+    },
+    {
+      "start": 5.192,
+      "end": 11.598,
+      "text": "A message changes the plan. Can we move our meeting to Thursday at three thirty?"
+    },
+    {
+      "start": 12.021,
+      "end": 16.769,
+      "text": "The day and time change. The place stays the same."
+    },
+    {
+      "start": 18.392,
+      "end": 24.868,
+      "text": "Before you reply, check three facts. The day, the time, and the place."
+    },
+    {
+      "start": 25.291,
+      "end": 29.489,
+      "text": "Thursday. Three thirty. The library."
+    },
+    {
+      "start": 29.912,
+      "end": 37.277,
+      "text": "If anything is unclear, ask a short question. Do you mean three thirty in the afternoon?"
+    },
+    {
+      "start": 38.899,
+      "end": 44.832,
+      "text": "Now confirm the complete plan. Thursday at three thirty works for me."
+    },
+    {
+      "start": 45.256,
+      "end": 51.005,
+      "text": "See you at the library. Your reply repeats the new day and time."
+    },
+    {
+      "start": 51.429,
+      "end": 58.377,
+      "text": "Both people can catch a mistake. Pause the video and create your own reply."
+    }
+  ],
+  "fallback": {
+    "content_id": "content-video-transcript",
+    "title": "同目标文字情景练习",
+    "instructions": "阅读：Mia and Alex plan to meet at the library on Wednesday at 2 p.m. Alex asks to move the meeting to Thursday at 3:30 p.m.; the place stays the same. 先指出变化，再写出确认回复。记录为文字练习，视频或音频不可用的部分保留待补。"
+  },
+  "example_note": "Original fictional 60-second teaching demo. Synthetic narration is not a human speaker or a learner recording. This is not the user's personal course or a frozen assessment form."
+}

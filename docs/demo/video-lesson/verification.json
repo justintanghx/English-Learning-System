@@ -1,0 +1,11 @@
+{
+  "fictional": true,
+  "duration_seconds": 60.0,
+  "video_codec": "h264",
+  "audio_codec": "aac",
+  "sha256": "77ce664a763ca6d4891eacb466b5f346d562e8b7f3a190f546fa312a44c6766c",
+  "bytes": 814745,
+  "narration": "Flite slt synthetic English",
+  "cloud_sync": "not_attempted",
+  "learner_archive": "not_accessed"
+}

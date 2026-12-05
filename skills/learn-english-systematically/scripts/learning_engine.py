@@ -15,6 +15,7 @@ from uuid import uuid4
 from learning_dashboard import render_page
 from assessment_quality import report_context
 from runtime_checks import check_timezone
+from curriculum_runtime import validate_state as validate_curriculum, curriculum_metrics
 
 VERSION = "1.0.1"
 SKILLS = ("listening", "speaking", "reading", "writing")
@@ -497,6 +498,13 @@ def validate(state, allow_unsealed=False):
         for field in ("independent", "unseen", "within_allowed_conditions", "audio_delivered", "audio_observed", "transcript_exposed"):
             if field in a and not isinstance(a[field], bool):
                 errors.append("Assessment " + field + " must be boolean: " + a["id"])
+    errors.extend(validate_curriculum(state))
+    # Import at call time: the bridge uses the existing engine only for CLI
+    # reconciliation, so archive validation remains free of import cycles.
+    from voice_bridge import validate_state as validate_voice
+    errors.extend(validate_voice(state))
+    from lesson_media import validate_reviews
+    errors.extend(validate_reviews(state))
     return errors
 
 
@@ -634,6 +642,7 @@ def metrics(state, goal_id=None):
              "baseline_assessment": None, "current_assessment": None,
              "runtime_warnings": runtime_warnings(state)}
     if not goal:
+        empty["curriculum"] = curriculum_metrics(state)
         return empty
     obs = [o for o in state["observations"] if o["goal_id"] == gid]
     atoms = []
@@ -652,6 +661,13 @@ def metrics(state, goal_id=None):
         if session.get("goal_id") == gid and session.get("status") == "completed":
             done.update(session.get("completed_unit_ids", []))
     units = goal.get("units", [])
+    plans = [p for p in state.get("curriculum_plans", []) if p.get("goal_id") == gid]
+    selected_plan = next((p for p in plans if p["id"] == state.get("active_curriculum_id")), plans[-1] if plans else None)
+    course = curriculum_metrics(state, selected_plan["id"]) if selected_plan else {"status": "not_planned"}
+    if selected_plan:
+        # Contracted courses use reviewed activity evidence, not a session's
+        # unchecked claim that whole units were completed.
+        done = set(course["completed_unit_ids"])
     valid_done = {u["id"] for u in units} & done
     planned_m = sum(u["planned_minutes"] for u in units)
     completed_m = sum(u["planned_minutes"] for u in units if u["id"] in valid_done)
@@ -743,7 +759,7 @@ def metrics(state, goal_id=None):
             "graduation_ready": all(a["mastered"] for a in atoms) and final_ok,
             "gap_closure_pct": gap_pct, "remaining": [a["title"] for a in atoms if not a["mastered"]][:3],
             "baseline_assessment": assessment_source(baseline),
-            "current_assessment": assessment_source(current)}
+            "current_assessment": assessment_source(current), "curriculum": course}
 
 
 def verification_context(receipt_path, state, checkpoint_path):

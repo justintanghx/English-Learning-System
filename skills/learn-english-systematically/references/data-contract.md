@@ -15,7 +15,7 @@
 
 新目标可在冻结前明确 `required_assessment_domains`，其非空唯一值限定为 `language, listening, speaking, reading, writing`，必须包含语言支撑、所有正权重技能及所有必达条目的主技能。综合目标使用全部五域；纯阅读目标可明确为 `["language", "reading"]`。各必测域的题量、量表和证据条件保持原蓝图，不因专项而减少域内题量。此字段纳入目标摘要。旧冻结目标缺少该字段时按完整五域执行，不能从零权重反推免测，也不能补字段后重封旧目标；确需改变范围时建立新目标版本并保留旧记录。
 
-用随附引擎的 `seal-goal` 只封存新定义。`definition_sha256` 是目标去掉此字段、键排序、紧凑分隔、UTF-8 非 ASCII 转义关闭的规范 JSON 的 SHA-256。图表演算分母、任务权重、评分标准或正式范围发生变更时产生新目标 ID。已冻结目标的顺序微调及预测变动分别记在状态的 `schedule_revisions` 与 `planning_forecasts`。
+用随附引擎的 `seal-goal` 只封存新定义。`definition_sha256` 是目标去掉此字段、键排序、紧凑分隔、UTF-8 非 ASCII 转义关闭的规范 JSON 的 SHA-256。图表演算分母、任务权重、评分标准或正式范围发生变更时产生新目标 ID。已冻结课程的目录与顺序保持不变；调课或结构变动按课程手册展示差异、记录学习者接受并另存课程版本。时间预测可另存，不能改写原始计划分钟与分母。
 
 每次能力观察至少保存：
 
@@ -68,3 +68,13 @@
 
 - `learning_items` 记录 `id, type, text, meaning, source_session_id, linked_atom_ids, why_selected, examples, recognition, production, evidence_refs`。type 为 word、phrase、sentence、article 或 error。语音问题可作口语 error；保留候选、生词、实际错题的区别。文章配理解问题、产出任务、独立答案页及来源。识别与产出复习按 memory-and-feedback.md 分别追踪。
 - `sessions` 记录 `id, goal_id, started_at, ended_at, actual_minutes, status, completed_unit_ids, observation_ids, learning_item_ids, next_action` 及活动分类分钟。短课下次可继续同单元。复习识别正确次数、学习分钟、完成单元数均不直接增加能力达标率。
+
+## 课程与多模态扩展（技能 1.2.0）
+
+旧主档字段与历史摘要保持原状。新正式课程使用可选的 `curriculum_plans`、`active_curriculum_id` 和 `lesson_events`；语音练习使用 `voice_sessions`。没有这些字段的旧档案仍可读取，未设计的课程显示“尚未封存逐课目录”，不能从已有测试数或聊天次数推造课时进度。
+
+`curriculum_plans` 每个版本绑定学习者、冻结目标及其摘要，包含阶段、单元、稳定课次、内容、活动、前置课、预算、完成条件和验收位置。逐课计划分钟须与原目标单元预算一致。目录及接受记录一起封存；更改必须保留旧版与明确的差异、原因、接受凭据和课次映射。程序校验引用、依赖、顺序、预算和摘要；完整结构不代替教师对内容难度与教学质量的判断。精确结构与命令见 [课程编排](curriculum.md)。
+
+`lesson_events` 只追加每次实际完成的活动、证据引用、当次有效分钟与恢复位置。完成条件满足后才能将该课记为完成；重复事件去重，冲突记录阻断。课程完成率按稳定课次数计算，工作量完成率按已完成课次的冻结计划分钟计算，实际学习分钟另列。能力达成率仍只由原观察与验收规则计算。语音或视频活动使用同一个课次 ID；播放时长、转写字数及讲解时间均不能替代实际学习证据。
+
+`voice_sessions` 记录本轮能力核验、语音任务、实际转写或音频证据来源、暂停位置与归档过程。文字转写不自动成为口语声音证据；桥接工具不自动赋予正式分数。通过原 `checkpoint_delta` 归档，恢复后仍为 `pending_sync`，须由实际云端读回核验确认保存。参考 [语音课程接入](voice-sessions.md) 与 [视频教学](multimodal.md)。

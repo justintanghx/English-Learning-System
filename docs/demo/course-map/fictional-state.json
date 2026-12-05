@@ -1,0 +1,310 @@
+{
+  "schema_version": "1.0",
+  "protocol_version": "1.0.1",
+  "learner_id": "fictional-curriculum-learner",
+  "revision": 0,
+  "updated_at": "2026-12-05T15:20:03.172322+00:00",
+  "status": "learning",
+  "profile": {
+    "display_name": "Fictional course learner",
+    "instruction_language": "zh-CN",
+    "timezone": "UTC",
+    "weekly_minutes": 60,
+    "session_minutes": null,
+    "audio_input": null,
+    "audio_output": null
+  },
+  "active_goal_id": "fictional-goal",
+  "goal_versions": [
+    {
+      "id": "fictional-goal",
+      "title": "Understand workplace instructions",
+      "frozen_at": "2026-01-01T09:00:00Z",
+      "score_weights": {
+        "listening": 0,
+        "speaking": 0,
+        "reading": 1,
+        "writing": 0
+      },
+      "required_assessment_domains": [
+        "language",
+        "reading"
+      ],
+      "atoms": [
+        {
+          "id": "atom-instruction",
+          "title": "Identify and confirm an instruction",
+          "skill": "reading",
+          "weight": 1,
+          "critical": true,
+          "prerequisites": [],
+          "criteria": {
+            "kind": "objective",
+            "min_items": 5,
+            "min_percent": 80,
+            "required_checks": [
+              "key_facts_correct",
+              "within_allowed_conditions"
+            ]
+          }
+        }
+      ],
+      "stages": [
+        {
+          "id": "stage-one",
+          "title": "Understand instructions",
+          "atom_ids": [
+            "atom-instruction"
+          ]
+        }
+      ],
+      "units": [
+        {
+          "id": "unit-one",
+          "planned_minutes": 20
+        }
+      ],
+      "remediation_limit": 2,
+      "definition_sha256": "418ca4d1f4c05db1de8d1c44b4d9656d12b01fafc7e22162ab592ec16af58e13"
+    }
+  ],
+  "baseline_at": {},
+  "observations": [],
+  "assessments": [],
+  "sessions": [],
+  "learning_items": [],
+  "event_ids": [],
+  "next_actions": [
+    "确定总体目标与时间预算",
+    "检查音频条件并开始分段初测"
+  ],
+  "sync": {
+    "status": "pending_sync",
+    "provider": null,
+    "manifest_file_id": null,
+    "last_verified_at": null
+  },
+  "curriculum_plans": [
+    {
+      "schema_version": "1.0",
+      "id": "fictional-plan-v1",
+      "learner_id": "fictional-curriculum-learner",
+      "goal_id": "fictional-goal",
+      "goal_definition_sha256": "418ca4d1f4c05db1de8d1c44b4d9656d12b01fafc7e22162ab592ec16af58e13",
+      "title": "Fictional two-lesson course",
+      "accepted_at": "2026-01-01T09:01:00Z",
+      "acceptance_ref": "fictional-review-and-acceptance",
+      "frozen_at": "2026-01-01T09:02:00Z",
+      "stages": [
+        {
+          "id": "stage-one",
+          "title": "Understand instructions",
+          "atom_ids": [
+            "atom-instruction"
+          ]
+        }
+      ],
+      "units": [
+        {
+          "id": "unit-one",
+          "stage_id": "stage-one",
+          "title": "Instruction essentials",
+          "outcome": "Identify and confirm an instruction and a changed schedule."
+        }
+      ],
+      "lessons": [
+        {
+          "id": "lesson-one",
+          "unit_id": "unit-one",
+          "order": 1,
+          "title": "Read an instruction and confirm the next action",
+          "outcome": "Identify who does what and when in a short new workplace instruction.",
+          "language_targets": [
+            "Imperatives for required actions",
+            "Times and deadline expressions"
+          ],
+          "atom_ids": [
+            "atom-instruction"
+          ],
+          "prerequisite_lesson_ids": [],
+          "budget": {
+            "min_minutes": 8,
+            "likely_minutes": 10,
+            "max_minutes": 15
+          },
+          "content": [
+            {
+              "id": "content-video",
+              "kind": "worked_example",
+              "delivery_status": "planned",
+              "description": "A short original construction-site instruction with a marked time and action."
+            }
+          ],
+          "activities": [
+            {
+              "id": "act-video",
+              "title": "Observe and explain",
+              "kind": "input",
+              "required": true,
+              "minutes": 4,
+              "content_ids": [
+                "content-video"
+              ],
+              "instructions": "Watch the short segment, pause, then explain the required action.",
+              "evidence_required": true
+            },
+            {
+              "id": "act-output",
+              "title": "Transfer to a new instruction",
+              "kind": "output",
+              "required": true,
+              "minutes": 6,
+              "content_ids": [
+                "content-video"
+              ],
+              "instructions": "Read a different instruction and confirm its actor, action and deadline.",
+              "evidence_required": true
+            }
+          ],
+          "completion": {
+            "required_activity_ids": [
+              "act-video",
+              "act-output"
+            ],
+            "evidence_requirements": [
+              "Original explanations and transfer response retained"
+            ],
+            "rule": "Complete both activities with teacher-reviewed response evidence."
+          },
+          "assessment": {
+            "kind": "practice",
+            "task": "Confirm a new instruction",
+            "conditions": "Classroom practice; prompts are recorded and do not count as mastery evidence."
+          },
+          "media_slots": [
+            {
+              "id": "media-one",
+              "kind": "video",
+              "content_id": "content-video",
+              "activity_id": "act-video",
+              "objective": "Connect words with an observable action",
+              "status": "planned"
+            }
+          ]
+        },
+        {
+          "id": "lesson-two",
+          "unit_id": "unit-one",
+          "order": 2,
+          "title": "Confirm a changed schedule",
+          "outcome": "Identify who does what and when in a short new workplace instruction.",
+          "language_targets": [
+            "Imperatives for required actions",
+            "Times and deadline expressions"
+          ],
+          "atom_ids": [
+            "atom-instruction"
+          ],
+          "prerequisite_lesson_ids": [
+            "lesson-one"
+          ],
+          "budget": {
+            "min_minutes": 8,
+            "likely_minutes": 10,
+            "max_minutes": 15
+          },
+          "content": [
+            {
+              "id": "content-video",
+              "kind": "worked_example",
+              "delivery_status": "planned",
+              "description": "A short original construction-site instruction with a marked time and action."
+            }
+          ],
+          "activities": [
+            {
+              "id": "act-video",
+              "title": "Observe and explain",
+              "kind": "input",
+              "required": true,
+              "minutes": 4,
+              "content_ids": [
+                "content-video"
+              ],
+              "instructions": "Watch the short segment, pause, then explain the required action.",
+              "evidence_required": true
+            },
+            {
+              "id": "act-output",
+              "title": "Transfer to a new instruction",
+              "kind": "output",
+              "required": true,
+              "minutes": 6,
+              "content_ids": [
+                "content-video"
+              ],
+              "instructions": "Read a different instruction and confirm its actor, action and deadline.",
+              "evidence_required": true
+            }
+          ],
+          "completion": {
+            "required_activity_ids": [
+              "act-video",
+              "act-output"
+            ],
+            "evidence_requirements": [
+              "Original explanations and transfer response retained"
+            ],
+            "rule": "Complete both activities with teacher-reviewed response evidence."
+          },
+          "assessment": {
+            "kind": "practice",
+            "task": "Confirm a new instruction",
+            "conditions": "Classroom practice; prompts are recorded and do not count as mastery evidence."
+          },
+          "media_slots": [
+            {
+              "id": "media-one",
+              "kind": "video",
+              "content_id": "content-video",
+              "activity_id": "act-video",
+              "objective": "Connect words with an observable action",
+              "status": "planned"
+            }
+          ]
+        }
+      ],
+      "definition_sha256": "180f22e749ee9973d6eb0cc7fcc054f45a8fee3e92b8f5185b7cb61bdb7b05fd"
+    }
+  ],
+  "active_curriculum_id": "fictional-plan-v1",
+  "lesson_events": [
+    {
+      "id": "event-one",
+      "session_id": "session-event-one",
+      "plan_id": "fictional-plan-v1",
+      "lesson_id": "lesson-one",
+      "occurred_at": "2026-01-02T09:00:00Z",
+      "status": "paused",
+      "actual_minutes": 4,
+      "completed_activity_ids": [
+        "act-video"
+      ],
+      "evidence_refs": [
+        "fictional-evidence-event-one"
+      ],
+      "activity_evidence": {
+        "act-video": [
+          "fictional-evidence-event-one-act-video"
+        ]
+      },
+      "completion_review": {
+        "reviewer": "fictional-teacher",
+        "criteria_met": true,
+        "rationale": "Required response evidence checked against the frozen completion rule",
+        "evidence_ref": "fictional-review-event-one"
+      },
+      "resume_activity_id": "act-output"
+    }
+  ]
+}

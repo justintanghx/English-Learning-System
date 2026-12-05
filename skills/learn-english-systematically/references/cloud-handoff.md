@@ -75,7 +75,7 @@ python scripts/learning_archive.py restore --manifest manifest.json --checkpoint
 |---|---|
 | `goal_intent_and_routing_completed` | 保留目标意向、拟定权重、时间预算与粗筛原答，放入 `diagnostic` 附加数据；不擅自冻结正式目标。 |
 | `baseline_block_completed` | 核对封存卷来源，原样保留该诊断块的作答、原记录分数和下一块；未冻结目标时不硬塞进正式 `assessments`。 |
-| `checkpoint_delta` | `append` 可向目标、观察、测评、课次、学习项追加新 ID 记录，相同记录幂等；`set_fields` 可更新当前状态、活动目标、下一步、个人设置和基线索引，每项都须明确 `before` 与 `after` 且实际旧值一致。 |
+| `checkpoint_delta` | `append` 可向目标、观察、测评、课次、学习项，以及可选的 `curriculum_plans`、`lesson_events`、`voice_sessions` 追加新 ID 记录，相同记录幂等；`set_fields` 可更新当前状态、活动目标、`active_curriculum_id`、下一步、个人设置和基线索引，每项都须明确 `before` 与 `after` 且实际旧值一致。 |
 
 新事件必须含 `event_id, learner_id, protocol_version, base_revision, base_checkpoint_sha256, occurred_at, kind`。`checkpoint_delta` 示例：
 
@@ -103,7 +103,7 @@ python scripts/learning_archive.py restore --manifest manifest.json --checkpoint
 
 发布候选时，先上传新检查点并下载核对字节。再次读取同一 manifest，比较其完整原始哈希与恢复基线；变化则重新恢复，不覆盖。基线一致时更新指针，并把原指针保留为 `previous_checkpoint`。最后重新读取指针、检查点及事件，核对来源、修订、哈希及未合并数量，生成本次核验回执，再更新便利镜像和仪表板。没有条件写入的连接器仍按单写者使用；工具没有提供跨平台原子锁。读前/写后核验及不可变原件用于发现冲突和恢复，不能当作并发事务保证。
 
-回滚技能代码时保留个人档案和检查点链；本维护版不改变 schema。恢复旧检查点前须同时保留之后的全部事件，并报告旧检查点与当前状态的差异，不能为了回滚删除新作答。未完成发布时旧 manifest 仍是有效入口；下次从原事件和已上传候选继续。
+回滚技能代码时保留个人档案和检查点链；主档 schema 保持 1.0。课程契约和语音事件为技能 1.2.0 的可选扩展，旧代码不认识新事件时应保留并停止写回，不能删除扩展后当作兼容成功。恢复旧检查点前须同时保留之后的全部事件，并报告旧检查点与当前状态的差异，不能为了回滚删除新作答。未完成发布时旧 manifest 仍是有效入口；下次从原事件和已上传候选继续。
 
 ## 给下一位教师
 

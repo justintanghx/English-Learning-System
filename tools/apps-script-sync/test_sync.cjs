@@ -54,10 +54,11 @@ class Store {
   }
   named(prefix) { return [...this.files.values()].filter(r => r.name.startsWith(prefix)); }
 }
-function fixture(learnerId = 'FICTIONAL-LEARNER') {
+function fixture(learnerId = 'FICTIONAL-LEARNER', initialFields = {}) {
   const c = {config_version: '1', enabled: true, publisher_mode: 'apps_script', write_transport: 'driveapp_single_writer', trigger_interval_minutes: 15, learner_id: learnerId, protocol_version: '1.0.1', schema_version: '1.0', hub_folder_id: 'hub-folder', manifest_file_id: 'manifest-file', checkpoints_folder_id: 'checkpoints-folder', events_folder_id: 'events-folder', inbox_folder_id: 'inbox-folder', receipts_folder_id: 'receipts-folder', journal_folder_id: 'journal-folder'};
   const s = new Store(c);
   const base = {learner_id: c.learner_id, protocol_version: c.protocol_version, schema_version: c.schema_version, revision: 1, status: 'diagnosing', event_ids: ['event-fictional-before'], sync: {manifest_file_id: c.manifest_file_id, status: 'pending_sync'}, fictional_note: 'Storage fixture only; no teaching or assessment.', goal_versions: [{id: 'goal-fictional', intent: 'fictional preservation test'}], sessions: [{id: 'session-fictional', responses: [{item_id: 'item-fictional', response: 'ORIGINAL', score: 1}]}], observations: [], assessments: [], learning_items: [], event_history: [{event_id: 'event-fictional-before', event: {note: 'retain this evidence'}}], restoration_history: [{base_revision: 0, note: 'retain prior provenance'}], profile: {display_name: 'Fictional', custom: {must_survive: true}}, baseline_at: {reading: '2025-12-31T12:00:00Z'}, diagnostic: {next_block: 'fictional-next', goal_intent: {intent: 'fictional'}, blocks: [{responses: ['ORIGINAL']}]}, custom_extension: {prior_records: [{value: 'ORIGINAL'}]}};
+  Object.assign(base, copy(initialFields));
   const baseRecord = s.put('checkpoint-base', c.checkpoints_folder_id, 'state-r0001-fictional.json', base);
   const m = {learner_id: c.learner_id, protocol_version: c.protocol_version, schema_version: c.schema_version, revision: 1, status: 'diagnosing', current_checkpoint: {file_id: baseRecord.id, file_sha256: baseRecord.sha256, url: 'https://example.invalid/base'}, last_event_id: base.event_ids[0], folders: {hub: c.hub_folder_id, checkpoints: c.checkpoints_folder_id, events: c.events_folder_id}, files: {}, derived_views: {status: 'verified', checkpoint_revision: 1}};
   const manifestRecord = s.put(c.manifest_file_id, c.hub_folder_id, 'manifest.json', m);
@@ -76,6 +77,16 @@ function reason(result, code) { assert(result.results.some(r => r.reason === cod
 function updateRequest(f, fn) { f.s.rewrite('request-file', fn); }
 function updateCandidate(f, fn) { const r = f.s.rewrite('candidate-file', fn); updateRequest(f, q => { q.candidate_manifest.file_sha256 = r.sha256; }); }
 function updateCheckpoint(f, fn) { const r = f.s.rewrite('checkpoint-next', fn); updateCandidate(f, m => { m.current_checkpoint.file_sha256 = r.sha256; }); }
+// Publication-binding fixtures only. Full catalogue/lesson semantics and digest
+// validation remain covered by the canonical Python curriculum tests.
+function coursePlan(id = 'course-fictional-v1', prior = null, goalId = 'goal-fictional') {
+  const p = {schema_version: '1.0', id, learner_id: 'FICTIONAL-LEARNER', goal_id: goalId, goal_definition_sha256: hash('fictional sealed goal ' + goalId), title: 'Fictional course', acceptance_ref: 'fictional-acceptance', accepted_at: prior ? '2026-01-03T09:01:00Z' : '2026-01-01T09:01:00Z', frozen_at: prior ? '2026-01-03T09:02:00Z' : '2026-01-01T09:02:00Z', lessons: [{id: 'fictional-lesson', title: 'Preserve the original lesson'}]};
+  if (prior) { p.supersedes_plan_id = prior.id; p.change = {prior_plan_sha256: prior.definition_sha256, reason: 'Fictional approved revision', approval_ref: 'fictional-approval', approved_at: '2026-01-03T09:01:00Z', lesson_mapping: {'fictional-lesson': 'fictional-lesson'}}; }
+  p.definition_sha256 = hash(json(p)); return p;
+}
+function courseFixture(plans = [], active = null) {
+  return fixture('FICTIONAL-LEARNER', {active_goal_id: 'goal-fictional', goal_versions: [{id: 'goal-fictional', definition_sha256: hash('fictional sealed goal goal-fictional'), frozen_at: '2026-01-01T09:00:00Z'}], curriculum_plans: plans, active_curriculum_id: active, lesson_events: [], voice_sessions: []});
+}
 function advanceAgain(f) {
   const state = copy(f.next); state.revision = 3; state.event_ids.push('event-fictional-later');
   const r = f.s.put('checkpoint-later', f.c.checkpoints_folder_id, 'state-r0003-fictional.json', state);
@@ -143,6 +154,87 @@ test('existing goals, answers, scores, history and unknown extensions cannot be 
 test('current preferences and diagnostic cursor may advance while historical fields remain', () => {
   const f = fixture(); updateCheckpoint(f, n => { n.profile.display_name = 'New fictional preference'; n.diagnostic.next_block = 'fictional-later'; n.learning_items.push({id: 'new-fictional-item'}); });
   assert.equal(run(f).status, 'verified'); assert.equal(f.s.writes, 1);
+});
+test('optional catalogue activates from an absent or null pointer and empty legacy extensions remain valid', () => {
+  const p = coursePlan();
+  for (const present of [false, true]) {
+    const initial = {active_goal_id: p.goal_id, goal_versions: [{id: p.goal_id, definition_sha256: p.goal_definition_sha256}], curriculum_plans: []};
+    if (present) initial.active_curriculum_id = null;
+    const f = fixture('FICTIONAL-LEARNER', initial);
+    updateCheckpoint(f, n => { n.curriculum_plans.push(p); n.active_curriculum_id = p.id; });
+    assert.equal(run(f).status, 'verified'); assert.equal(f.s.writes, 1);
+  }
+  const empty = courseFixture(); assert.equal(run(empty).status, 'verified');
+});
+test('approved course revision advances its pointer while preserving the complete old plan', () => {
+  const first = coursePlan(), second = coursePlan('course-fictional-v2', first), f = courseFixture([first], first.id);
+  const original = f.s.read('checkpoint-base').text;
+  updateCheckpoint(f, n => { n.curriculum_plans.push(second); n.active_curriculum_id = second.id; });
+  assert.equal(run(f).status, 'verified'); assert.equal(f.s.writes, 1); assert.equal(f.s.read('checkpoint-base').text, original);
+  assert.deepEqual(JSON.parse(f.s.read('checkpoint-next').text).curriculum_plans[0], first);
+});
+test('current catalogue pointer cannot be cleared, deleted, malformed or directed outside the active goal', () => {
+  const first = coursePlan();
+  for (const [change, expected] of [[n => { n.active_curriculum_id = null; }, 'active_curriculum_required'], [n => { delete n.active_curriculum_id; }, 'existing_checkpoint_field_lost'], [n => { n.active_curriculum_id = 'missing-course'; }, 'active_curriculum_reference_invalid'], [n => { n.active_curriculum_id = []; }, 'active_curriculum_reference_invalid']]) {
+    const f = courseFixture([first], first.id); updateCheckpoint(f, change); reason(run(f), expected); assert.equal(f.s.writes, 0);
+  }
+  const f = courseFixture([first], first.id), other = coursePlan('course-other-goal', null, 'goal-other');
+  updateCheckpoint(f, n => { n.goal_versions.push({id: other.goal_id, definition_sha256: other.goal_definition_sha256}); n.curriculum_plans.push(other); n.active_curriculum_id = other.id; });
+  reason(run(f), 'active_curriculum_reference_invalid'); assert.equal(f.s.writes, 0);
+});
+test('new catalogue needs learner, schema, seal binding and accepted-before-frozen evidence', () => {
+  const cases = [[p => { p.learner_id = 'another-fictional-learner'; }, 'curriculum_identity_mismatch'], [p => { p.schema_version = '2.0'; }, 'curriculum_identity_mismatch'], [p => { delete p.definition_sha256; }, 'curriculum_seal_binding_required'], [p => { p.goal_definition_sha256 = '0'.repeat(64); }, 'curriculum_seal_binding_required'], [p => { p.acceptance_ref = ''; }, 'curriculum_acceptance_required'], [p => { p.accepted_at = '2026-01-02T09:00:00Z'; }, 'curriculum_acceptance_required']];
+  for (const [change, expected] of cases) {
+    const f = courseFixture(), p = coursePlan(); change(p); updateCheckpoint(f, n => { n.curriculum_plans.push(p); n.active_curriculum_id = p.id; });
+    reason(run(f), expected); assert.equal(f.s.writes, 0);
+  }
+});
+test('replacement course cannot bypass an approved revision or its parent hash', () => {
+  const first = coursePlan();
+  const cases = [[p => { delete p.supersedes_plan_id; delete p.change; }, 'curriculum_revision_required'], [p => { delete p.change.approval_ref; }, 'curriculum_revision_approval_required'], [p => { p.change.prior_plan_sha256 = '0'.repeat(64); }, 'curriculum_revision_approval_required'], [p => { p.change.approved_at = '2026-01-04T09:00:00Z'; }, 'curriculum_revision_approval_required']];
+  for (const [change, expected] of cases) {
+    const f = courseFixture([first], first.id), second = coursePlan('course-fictional-v2', first); change(second);
+    updateCheckpoint(f, n => { n.curriculum_plans.push(second); n.active_curriculum_id = second.id; });
+    reason(run(f), expected); assert.equal(f.s.writes, 0);
+  }
+});
+test('superseded, duplicated and branched catalogues never become the active pointer', () => {
+  const first = coursePlan(), second = coursePlan('course-fictional-v2', first);
+  const rollback = courseFixture([first, second], second.id); updateCheckpoint(rollback, n => { n.active_curriculum_id = first.id; }); reason(run(rollback), 'active_curriculum_superseded');
+  const duplicate = courseFixture([first], first.id); updateCheckpoint(duplicate, n => { n.curriculum_plans.push(copy(first)); }); reason(run(duplicate), 'curriculum_plan_id_invalid');
+  const branch = courseFixture([first, second], second.id), third = coursePlan('course-fictional-other-branch', first);
+  updateCheckpoint(branch, n => { n.curriculum_plans.push(third); n.active_curriculum_id = third.id; }); reason(run(branch), 'curriculum_revision_branch');
+  for (const f of [rollback, duplicate, branch]) assert.equal(f.s.writes, 0);
+});
+test('frozen course content cannot be rewritten, extended in place or resealed under its old ID', () => {
+  const first = coursePlan();
+  const cases = [[p => { p.lessons[0].title = 'Silently changed'; }, 'existing_checkpoint_content_changed'], [p => { p.lessons.push({id: 'extra-lesson'}); }, 'frozen_curriculum_history_changed'], [p => { p.new_field = 'Silent extension'; }, 'frozen_curriculum_history_changed'], [p => { p.definition_sha256 = hash('different sealed content'); }, 'existing_checkpoint_content_changed']];
+  for (const [change, expected] of cases) {
+    const f = courseFixture([first], first.id); updateCheckpoint(f, n => { change(n.curriculum_plans[0]); }); reason(run(f), expected); assert.equal(f.s.writes, 0);
+  }
+});
+test('lesson and voice histories append normally while retaining every existing response and field', () => {
+  const p = coursePlan(), initial = {active_goal_id: p.goal_id, goal_versions: [{id: p.goal_id, definition_sha256: p.goal_definition_sha256}], curriculum_plans: [p], active_curriculum_id: p.id, lesson_events: [{id: 'lesson-record-one', responses: ['ORIGINAL']}], voice_sessions: [{id: 'voice-record-one', transcript: 'ORIGINAL'}]};
+  const good = fixture('FICTIONAL-LEARNER', initial);
+  updateCheckpoint(good, n => { n.lesson_events.push({id: 'lesson-record-two'}); n.voice_sessions.push({id: 'voice-record-two'}); });
+  assert.equal(run(good).status, 'verified'); assert.equal(good.s.writes, 1);
+  const cases = [[n => { n.lesson_events = []; }, 'existing_checkpoint_history_lost'], [n => { n.voice_sessions[0].transcript = 'ALTERED'; }, 'existing_checkpoint_content_changed'], [n => { n.lesson_events[0].responses.push('EXTRA'); }, 'frozen_curriculum_history_changed']];
+  for (const [change, expected] of cases) { const f = fixture('FICTIONAL-LEARNER', initial); updateCheckpoint(f, change); reason(run(f), expected); assert.equal(f.s.writes, 0); }
+});
+test('a deliberate active-goal change may select that goal sealed catalogue without rewriting its predecessor', () => {
+  const first = coursePlan(), other = coursePlan('course-other-goal', null, 'goal-other'), f = courseFixture([first], first.id);
+  updateCheckpoint(f, n => { n.goal_versions.push({id: other.goal_id, definition_sha256: other.goal_definition_sha256}); n.active_goal_id = other.goal_id; n.curriculum_plans.push(other); n.active_curriculum_id = other.id; });
+  assert.equal(run(f).status, 'verified'); assert.equal(f.s.writes, 1);
+});
+test('callable curriculum cloud smoke test uses no Google services or persistent state', () => {
+  const isolated = vm.createContext({console});
+  for (const service of ['DriveApp', 'PropertiesService', 'LockService', 'ScriptApp', 'Utilities']) {
+    Object.defineProperty(isolated, service, {get() { throw Error('Smoke test attempted Google service access: ' + service); }});
+  }
+  vm.runInContext(fs.readFileSync(path.join(__dirname, 'Code.gs'), 'utf8'), isolated);
+  const result = isolated.testEnglishCurriculumCompatibility();
+  assert.equal(result.status, 'fictional_curriculum_compatibility_verified'); assert.equal(result.checks, 6);
+  assert.equal(result.drive_writes, 0); assert.equal(result.production_configuration_changed, false); assert.equal(result.trigger_changes, 0);
 });
 test('same ID with identical bytes across Drive IDs coalesces and archives every alias', () => {
   const f = fixture(); const r = f.s.read('request-file'); f.s.put('duplicate-request-file', f.c.inbox_folder_id, r.name, r.text);

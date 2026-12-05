@@ -13,8 +13,9 @@ from pathlib import Path
 from learning_engine import canonical, digest, instant, now, number, validate, write_new_output
 
 
-APPEND_FIELDS = ("goal_versions", "observations", "assessments", "sessions", "learning_items")
-CURRENT_FIELDS = ("status", "active_goal_id", "next_actions", "profile", "baseline_at")
+APPEND_FIELDS = ("goal_versions", "observations", "assessments", "sessions", "learning_items",
+                 "curriculum_plans", "lesson_events", "voice_sessions")
+CURRENT_FIELDS = ("status", "active_goal_id", "active_curriculum_id", "next_actions", "profile", "baseline_at")
 SUPPORTED_KINDS = {"goal_intent_and_routing_completed", "baseline_block_completed", "checkpoint_delta"}
 NEXT_BLOCK_LABELS = {
     "baseline_language_support_24": "语言运用初测（24题）",
@@ -418,7 +419,10 @@ def _delta_event(state, record):
     for field, records in appends.items():
         if not isinstance(records, list) or any(not isinstance(r, dict) for r in records):
             raise ValueError("Delta appended records must be object arrays")
-        by_id = {r["id"]: r for r in state[field]}
+        existing = state.setdefault(field, [])
+        if not isinstance(existing, list) or any(not isinstance(r, dict) or not r.get("id") for r in existing):
+            raise ValueError(f"Existing {field} extension is incompatible")
+        by_id = {r["id"]: r for r in existing}
         for entry in records:
             identity = entry.get("id")
             if not isinstance(identity, str) or not identity:
@@ -477,7 +481,8 @@ def restore_archive(bundle, *, forms=None, allow_legacy_missing_hash=False):
         result["event_ids"].append(identity)
         history.append(copy.deepcopy(record))
     for field in APPEND_FIELDS:
-        keep_existing(before[field], result[field], field)
+        if field in before or field in result:
+            keep_existing(before.get(field, []), result.get(field, []), field)
     for field, old in before.items():
         if field not in {*CURRENT_FIELDS, *APPEND_FIELDS, "revision", "updated_at", "event_ids", "event_history", "sync", "diagnostic"}:
             keep_existing(old, result.get(field), field)
