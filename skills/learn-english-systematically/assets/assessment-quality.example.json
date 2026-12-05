@@ -1,0 +1,35 @@
+{
+  "schema": "english-assessment-quality/1",
+  "example_only": true,
+  "review_id": "fictional-review-shape",
+  "reviewed_at": "2026-01-01T10:00:00+00:00",
+  "review_type": "pre_administration",
+  "reviewer": {
+    "id": "fictional-reviewer",
+    "kind": "ai",
+    "model": "fictional-model-identity"
+  },
+  "form": {
+    "form_id": "fictional-form",
+    "file_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "conditions_review": {
+    "status": "unverified",
+    "basis": "Illustration only; no actual administration has been observed."
+  },
+  "item_reviews": [
+    {
+      "item_id": "FICTIONAL-Q1",
+      "decision": "unverified",
+      "basis": "Record the actual source alignment, acceptable meanings and scoring rationale here after reviewing the real task.",
+      "evidence_refs": [],
+      "ambiguity": "unverified",
+      "scoring": "not_reviewed",
+      "next_action": "Review the real frozen material and record real evidence; do not infer completion from this example."
+    }
+  ],
+  "limitations": [
+    "Fictional field example; it contains no real learner or verified assessment evidence.",
+    "Replace example IDs, hashes and dates with actual private records before use."
+  ]
+}

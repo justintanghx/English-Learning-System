@@ -186,6 +186,10 @@ Calibrate interpretation using the original anchor examples before a new rater/m
 
 Every assessment event stores: unique IDs; learner and goal version; framework/blueprint/form versions; task/outcome IDs; intended descriptor tags; source/material/audio references; private pre-response key reference; raw response; timestamp/timezone; assistance and preparation; actual playback/transcript exposure; item validity/exposure; all dimension scores including nulls; critical-fact results; scorer identity/version; review/dispute status; evidence status; and the reason for any missing component. Preserve originals when a score is revised.
 
+### Executable quality records
+
+Use [assessment quality checks](assessment-quality.md) before a new scored form and for retrospective reviews of existing forms. The separate record binds the original form and, for a completed diagnostic, the checkpoint bytes. Record the actual review time; do not relabel a retrospective review as pre-administration QA. The checker validates structure, coverage, arithmetic and record bindings. A recorded reviewer judgment is not machine-observed independence, calibrated difficulty or proof of validity. Keep missing evidence and disputed judgments visible; preserve frozen originals and use the existing explicit revision process for confirmed defects.
+
 ## 9. Sources
 
 These support principles and boundaries, not the specific numerical defaults selected above. Accessed during skill preparation on 2026-11-30.

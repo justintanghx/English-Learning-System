@@ -14,22 +14,18 @@
   <a href="docs/BOOTSTRAP.md"><strong>安装与更新</strong></a> &nbsp; · &nbsp;
   <a href="docs/USE_WITH_AI.md"><strong>分享与跨 AI 使用</strong></a> &nbsp; · &nbsp;
   <a href="https://github.com/justintanghx/English-Learning-System/releases/latest"><strong>正式版本</strong></a> &nbsp; · &nbsp;
-  <a href="docs/releases/2026.12.05.3.md"><strong>查看版本验收</strong></a>
+  <a href="docs/releases/2026.12.05.4.md"><strong>查看版本验收</strong></a>
 </p>
 
-<p align="center"><sub>教学技能 1.1.2 &nbsp; / &nbsp; 英语专用仓库 &nbsp; / &nbsp; 个人学习档案独立保存</sub></p>
+<p align="center"><sub>教学技能 1.1.3 &nbsp; / &nbsp; 英语专用仓库 &nbsp; / &nbsp; 个人学习档案独立保存</sub></p>
 
-**当前版本为 `2026.12.05.3`，包含私有队列同步与交互学习报告。** 账号连接和私人部署需分别配置，更新仓库不会自动更新 Gemini。固定发行入口与实际验收范围见下方说明，以及[发布与验收记录](docs/releases/2026.12.05.3.md)。
+**本页对应部署版本 `2026.12.05.4`，新增可追溯的测评质量审查与报告摘要。** 审查与原学习档案分别保存，继续沿用原有教学协议、评分规则和学习断点。账号连接和私人部署需分别配置，更新仓库不会自动更新其他 AI 中的技能。
+
+**本轮已通过 216 项本地测试、Gemini 原技能更新及无附件新会话验收。** Full 实际运行质量检查与报告，并拒绝错误检查点绑定；Chat 实际读取新版教学和审查资料。报告通过静态与渲染检查，本轮未重新完成桌面、窄屏及打印的浏览器实测。CI、正式发布状态、固定提交与包指纹见[本轮发布与验收记录](docs/releases/2026.12.05.4.md)。
 
 ---
 
 <a id="start"></a>
-
-### 本轮：同步与测评质量
-
-**本轮 [私有 Apps Script 同步方案](tools/apps-script-sync/README.md)已通过完整链路验收：Gemini 上传增量 → 后台发布原 manifest → 核对回执 → 新会话恢复。** 独立虚构档案由 Gemini 实际上传，定时执行将修订从 2 发布至 3；相同请求重投后手动运行同一核心，确认零追加写入；全新 Gemini Task 在未给定预期修订或哈希的情况下，独立读取云盘恢复成功。验收触发器已清理，生产后台保留唯一的 15 分钟触发器；真实学习档案未因虚构验收改变。
-
-原版 166 项本地测试及所列源码提交的 Windows / Ubuntu CI、Gemini 两技能资源与执行检查、报告图表和动效检查保留；后续 sandbox 隔离入口另有 35 项 Apps Script 测试和独立代码复核。[官方 Drive MCP 接入](tools/drive-mcp-adapter/README.md)保留为可选路径，当前 Gemini 返回“This MCP server is not yet supported.”，连接未建立，不是所选私有队列方案的依赖。教学依据见[教学测评有效性审查](docs/ASSESSMENT_VALIDITY_REVIEW.md)，逐项状态见[本轮验收](docs/releases/2026.12.05.3.md)。其他使用者仍须独立配置自己的账号与私人档案。
 
 ## 01 / 开始今天的学习
 
@@ -38,8 +34,8 @@
 | 你现在的情况 | 直接对 AI 说 |
 | --- | --- |
 | **第一次开始** | 我的目标是在生活和工作会议中自然表达。先确认我每周能投入的时间和语音条件，再从第一小组初测开始，每次等我回答。 |
-| **继续上次课程** | 用系统英语学习读取我的最新档案和未合并记录，核对上次停在哪里，然后开始今天的第一项练习。 |
-| **换电脑或换 AI** | 使用同一份学习档案，恢复目标、已完成题目和下一步，从上次未完成的地方接着教。 |
+| **继续上次课程** | 用系统英语学习读取我的最新档案、未合并记录和适用的私人质量审查，核对上次停在哪里，然后开始今天的第一项练习。 |
+| **换电脑或换 AI** | 使用同一份学习档案，恢复目标、已完成题目、适用的审查结论和下一步，从上次未完成的地方接着教。 |
 
 ## 02 / 让学习形成闭环
 
@@ -58,6 +54,14 @@
 
 [教学入口](skills/learn-english-systematically/SKILL.md) · [教学方法](skills/learn-english-systematically/references/pedagogy.md) · [课程编排](skills/learn-english-systematically/references/curriculum.md) · [测评规则](skills/learn-english-systematically/references/assessment.md)
 
+### 让测评结论有可核对的依据
+
+教学技能 **1.1.3** 增加独立的[测评质量审查](skills/learn-english-systematically/references/assessment-quality.md)。工具检查试卷结构、蓝图覆盖、原记录算术、原卷与检查点的原始字节绑定，以及审查时间和证据是否齐备。听力需要真实音频检查；口语和写作需要四维量表、适用锚样与二次评分证据。
+
+这些检查帮助发现需要复核的地方。题意是否成立、替代答案是否合理、评分解释是否有证据，仍由审查者实际阅读、作答或听音后判断；程序不自动完成语义裁决，也不据此修改旧题、答案、分数或掌握门槛。旧卷缺少审查记录时，保留未知条件，按具体问题补证据或安排有针对性的任务，不要求重做全部初测。
+
+私人报告可附上与当前检查点严格匹配的质量摘要，只显示审查状态、日期和安全的汇总信息。质量摘要不输出原作答、答案键或私人证据链接。原有动态图表、动效开关、无 JavaScript 静态阅读、减少动效偏好及打印样式继续保留；报告展示的是生成时的档案，不会自行实时刷新。
+
 ## 03 / 换一个窗口，也接得上
 
 **教学规则和个人进展分别保存。** 本仓提供可安装、可核验的技能；你的目标、作答、评分、复习历史和下一步，保存在你指定并授权的学习档案中。
@@ -66,40 +70,35 @@
 | --- | --- |
 | 教学方法、测评蓝图、量表与复习规则 | 本仓已发布的完整技能目录。 |
 | 学员身份、当前目标、学习断点与新记录 | 最新 `manifest.json`、其指向的检查点，以及尚未合并的学习事件。 |
-| 本次课程结束后的保存结果 | 新记录写回同一档案后，重新读取核对，再报告已保存。 |
+| 已审查的歧义、漏判与证据限制 | 私人 `START_HERE.md` 或 manifest 指向的独立质量索引及适用审查记录；核对原卷和绑定的检查点。 |
+| 本次课程结束后的保存结果 | 新记录写回同一档案后，重新读取核对，再报告实际保存状态。 |
 
-维护版 1.1.2 保持已有教学协议和档案格式兼容，补齐云盘内容替换能力检查、独立保存回执和学习报告展示。更新时保留原始作答、已封存目标、试卷与历史评分；继续课程前仍需核对实际档案。多个 AI 轮流接续时，按单写者方式更新。
+更新时保留原始作答、已封存目标、试卷与历史评分；独立审查不覆盖主档。多个 AI 轮流接续时，按单写者方式更新。已启用[私有 Apps Script 队列](tools/apps-script-sync/README.md)时，宿主提交增量，由唯一发布者更新原 manifest，并核验匹配回执。该方案的独立虚构完整链路已在[上一轮验收](docs/releases/2026.12.05.3.md)通过；本轮沿用既有桥接核心和唯一的 15 分钟生产触发器，不重复声称已完成新的云端端到端验收。归档为异步过程，未核验成功回执时仍说明等待归档。
 
 [档案交接与恢复](skills/learn-english-systematically/references/cloud-handoff.md) · [数据约定](skills/learn-english-systematically/references/data-contract.md)
 
 ## 04 / 带到你常用的 AI
 
-**教学系统可以跨 AI 使用，完整功能取决于平台的资源读取、Python 执行与私人档案读写能力。** [分享与跨 AI 使用指南](docs/USE_WITH_AI.md)列出账号入口、安装方式和实际验收边界；每位学习者建立自己的私人档案，分享系统时不分享个人进度。
+**教学系统可以跨 AI 使用，完整功能取决于平台的资源读取、Python 执行与私人档案读写能力。** [分享与跨 AI 使用指南](docs/USE_WITH_AI.md)列出账号入口、安装方式和实际验收边界；每位学习者建立自己的私人档案，分享系统时只分享教学资源。
 
 | 使用方式 | 从这里开始 |
 | --- | --- |
 | **ChatGPT** | 有 Skills 入口时按账号与工作区支持的方式导入单项技能；只有文件上传时使用可携带教学包。完整执行与保存能力另行核验。 |
-| **Gemini 网页端** | `2026.12.05.3` 的 Full / Chat 均已保存启用；Full 通过 24 文件核验、程序运行和私人档案只读检查，Chat 通过指定资源读取。Full 的独立虚构增量已完成实际上传、定时原 ID 发布、回执核验、重复提交零写入及新 Task 恢复；详见[本轮验收](docs/releases/2026.12.05.3.md)。现有连接无需原 ID 内容更新工具，官方 MCP 仍为未连接的可选路径。[生成、替换与续学](docs/BOOTSTRAP.md#gemini-apps) |
+| **Gemini 网页端** | 本版 Full 27 文件与 Chat 14 文件已在维护账号更新启用，并通过无附件新会话验收。Full 实际执行质量工具与报告；Chat 读取教学与审查资料。其他账号仍须自行安装并授权私人档案。[本轮验收](docs/releases/2026.12.05.4.md) · [生成、替换与续学](docs/BOOTSTRAP.md#gemini-apps) |
 | **Codex / Antigravity / Gemini CLI / Claude Code** | 使用仓库安装器，安装后运行 `verify` 与 `selftest`。[部署说明](docs/BOOTSTRAP.md) |
-| **豆包** | 官方已提供 Skills／插件和桌面 CLI 接入路径；本仓尚未完成豆包插件包装与宿主验收。普通聊天能读取附件时可先使用教学资料。[能力与条件](docs/USE_WITH_AI.md#compatibility) |
+| **豆包** | 平台入口与本仓适配状态见[能力与条件](docs/USE_WITH_AI.md#compatibility)；普通聊天能读取附件时可先使用教学资料。 |
 | **只支持文件附件的 AI** | 导出可携带教学包，让 AI 先读取 `START_HERE.md`；接续已有学习时另行提供自己的档案。上传全仓 ZIP 不等于原生安装。 |
 
-GitHub 发布不会自动替另一平台更新已安装的技能。脚本执行、语音与云盘读写能力，以实际使用平台为准。
+Gemini 部署版本 **2026.12.05.4** 与教学技能 **1.1.3** 分别标识。Full 在执行允许的六个工具入口前核对包内资源、准备独立工作副本和时区数据；每次 `prepare` 与 `run` 重新运行 **7 项自检**。随后读取原学习档案、未同步增量与适用质量索引。程序可运行不等于已取得语音或云盘权限。
 
-分享给新使用者时，提供[固定发行 v2026.12.05.3](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.05.3)及其部署说明，并记录 tag 对应提交。其他版本见[正式发行列表](https://github.com/justintanghx/English-Learning-System/releases)。每位学习者建立自己的私人档案、授权与同步配置；公开教学包不包含个人学习数据。
-
-Gemini 部署版本 **2026.12.05.3** 与教学技能 **1.1.2** 分别标识。Task 入口在工具运行前核对包内资源，复用或恢复独立工作副本和所需时区数据，并重新执行 7 项自检；再读取原学习档案，核对目标、断点与未同步增量。原始字节读取、新建文件、按原 ID 替换内容分别检查；启用 Apps Script 队列模式后，宿主只提交增量，由一个私有脚本发布主指针。配置未知或未收到可核验成功回执时，保留待同步状态。
-
-发行版已通过 **166 项本地测试**及隔离安装、导出验证，源码提交 `ef2202fc69b6dec7059b0be6800da781151bd102` 的 Windows / Ubuntu CI 均通过。新版 Full 在无附件新 Task 中核对 24 个文件、23 个清单资源及 18 个教学源，**4 条验收命令均退出 0**；普通 Chat 独立读取指定教学与同步资料。后续 Full 完成私人档案原字节核验，虚构报告完成桌面 1280、手机 390 和窄屏 360 CSS 像素检查。既有续学入口维护保留学习指针、修订、检查点、原答案与评分。
-
-后续维护提交 `6bcf7a7a420c9be407d00e27f20853b986c7340c` 只为 Apps Script 增加隔离验收入口及相关测试、说明；原生产处理函数与发布核心逐字保留，35 项 Apps Script 测试和独立复核通过。Gemini 虚构档案的定时发布、读回、重投零写入、新会话恢复和验收触发器清理均已完成，证据按[宿主记录](docs/validation/SYNC_HOST_2026-12-05.json)逐项登记。真实学习档案原字节未因本次虚构验收改变，生产后台已启用；首次真实学习队列发布仍未观察，不为技术验收新增真实学习记录。此维护不替换已有发行 tag 或 ZIP。结果与包指纹见[发布与验收说明](docs/releases/2026.12.05.3.md)，[2026.12.05.2](docs/releases/2026.12.05.2.md)与[2026.12.04.1](docs/releases/2026.12.04.1.md)保留为历史记录。
+[官方 Drive MCP 接入](tools/drive-mcp-adapter/README.md)仍是可选且未连接的路径，现有私有队列方案不依赖它。本轮没有引入新的收费服务。GitHub 发布不会自动替另一平台更新技能；分享时选择[固定发行 v2026.12.05.4](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.05.4)，核对正式发布状态与对应提交。其他版本见[发行列表](https://github.com/justintanghx/English-Learning-System/releases)。
 
 <details>
 <summary><strong>让当前 AI 完成安装</strong></summary>
 
 让当前 AI 能读取本仓；仓库仍为私有时，先提供必要的只读授权，然后发送：
 
-> 请从仓库 `justintanghx/English-Learning-System` 的固定正式版本读取部署说明，先确认当前平台支持的安装与执行方式。支持仓库安装器时，安装 `english` 组合，使用当前用户范围，运行 verify 并报告实际技能和版本，再运行 selftest；其他平台按其 Skill 导入或教学资料方式使用。如果我已有学习档案，请读取最新 manifest、其指向的检查点及未合并事件，核对学员身份后从断点续学。首次学习则先和我确定目标，并建立独立的私人档案。
+> 请从仓库 `justintanghx/English-Learning-System` 的固定正式版本读取部署说明，先确认当前平台支持的安装与执行方式。支持仓库安装器时，安装 `english` 组合，使用当前用户范围，运行 verify 并报告实际技能和版本，再运行 selftest；其他平台按其 Skill 导入或教学资料方式使用。如果我已有学习档案，请读取最新 manifest、其指向的检查点、未合并事件及私人入口指向的适用质量审查，核对学员身份后从断点续学。首次学习则先和我确定目标，并建立独立的私人档案。
 
 纯聊天产品若有技能导入入口，可按其要求导入；只有文件上传时使用可携带教学包。Gemini 网页端按[部署说明](docs/BOOTSTRAP.md#gemini-apps)生成对应包并更新原技能，再核对实际入口和资源。两个包的根层都直接包含 `SKILL.md`；需要程序工具时使用 Full Task，并以该包本轮宿主验收为准。
 
@@ -131,7 +130,7 @@ python tools/skillhub.py selftest --agent antigravity --profile english
 python skills/learn-english-systematically/scripts/export_handoff.py "../English-Teaching-Pack"
 ```
 
-分享给新学习者时只提供教学包。自己换 AI 接续时，另行提供最新 manifest、其指向的检查点及未合并事件，或授权读取自己的私人学习空间。教学包不自动包含个人档案，也不传递云盘权限。具体步骤见[跨 AI 使用指南](docs/USE_WITH_AI.md#portable-pack)。
+分享给新学习者时只提供教学包。自己换 AI 接续时，另行提供最新 manifest、其指向的检查点、未合并事件及适用质量索引，或授权读取自己的私人学习空间。教学包不自动包含个人档案，也不传递云盘权限。具体步骤见[跨 AI 使用指南](docs/USE_WITH_AI.md#portable-pack)。
 
 </details>
 
@@ -139,18 +138,16 @@ python skills/learn-english-systematically/scripts/export_handoff.py "../English
 
 | 版本对象 | 当前版本 | 说明 |
 | --- | --- | --- |
-| 仓库 / Gemini 部署版本 | **2026.12.05.3** | 私有 Apps Script 队列在独立虚构档案中通过完整链路验收，真实配置已启用；官方 MCP 为可选未连接路径。 |
-| 英语教学技能 | **1.1.2** | 云盘能力检查、按原 ID 发布、独立回执与学习报告展示。 |
-| 教学协议 / 测评蓝图 / 档案结构 | **1.0.1 / 1.0.0 / 1.0** | 沿用现有规则和兼容范围。 |
+| 仓库 / Gemini 部署版本 | **2026.12.05.4** | 打包、运行入口和报告加入独立测评质量审查；Full 27 文件，Chat 14 文件。 |
+| 英语教学技能 | **1.1.3** | 21 个正式源文件；新增质量检查工具、审查手册与虚构示例。 |
+| 教学协议 / 测评蓝图 / 档案结构 | **1.0.1 / 1.0.0 / 1.0** | 沿用现有规则和兼容范围，不更改旧题、原评分或掌握门槛。 |
 
-历史教学技能 1.1.1 完成的 **59 项回归测试、7 项安装自测**及 Windows / Linux 验证保留在原验收记录。1.1.2 的源码和资源指纹已改变，须使用本轮结果；实际教学仍以学习者表现和当前平台能力为依据。
+本版源文件和资源指纹已经改变，验收结论须绑定本版具体提交与包。历史安装、同步及报告验收保留在原记录；软件通过检查不等于题目已完成教育测量校准，也不代表所有 AI 账号具有同样能力。
 
-本次同步改进的测试范围和宿主状态单独记录在[发布说明](docs/releases/2026.12.05.3.md)，不改变原教学规则或学习档案格式。
-
-[最新正式发行](https://github.com/justintanghx/English-Learning-System/releases/latest) · [本轮同步更新](docs/releases/2026.12.05.3.md) · [历史保存与报告更新](docs/releases/2026.12.05.2.md) · [历史启动恢复更新](docs/releases/2026.12.04.1.md) · [仓库更名](docs/releases/2026.12.03.5.md) · [1.1.1 验收记录](docs/VALIDATION_1.1.1.md) · [自动验证](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml)
+[本轮测评质量更新](docs/releases/2026.12.05.4.md) · [历史完整同步验收](docs/releases/2026.12.05.3.md) · [历史保存与报告更新](docs/releases/2026.12.05.2.md) · [1.1.1 验收记录](docs/VALIDATION_1.1.1.md) · [自动验证](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml)
 
 ---
 
-**专注学习，按需维护。** 本仓只收录英语相关技能、教学资源与工具。后续维护由真实的续学、记录或教学问题触发；每位学习者的目标、答案、成绩、录音和凭据保存在其独立授权的位置。
+**专注学习，按需维护。** 本仓只收录英语相关技能、教学资源与工具。后续维护由真实的续学、记录或教学问题触发；每位学习者的目标、答案、成绩、录音、审查证据和凭据保存在其独立授权的位置。
 
 <p align="center"><sub><a href="catalog.json">技能目录</a> &nbsp; · &nbsp; <a href="docs/BOOTSTRAP.md">更新与回滚</a> &nbsp; · &nbsp; <a href="docs/UPGRADE_ASSESSMENT.md">历史升级评估</a></sub></p>

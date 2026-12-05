@@ -40,13 +40,14 @@ def lifecycle():
             raw = (exported / name).read_bytes()
             if hashlib.sha256(raw).hexdigest() != entry["file_sha256"] or len(raw) != entry["bytes"]:
                 raise RuntimeError(f"Exported file fingerprint differs: {name}")
-        required = {"scripts/runtime_checks.py", "scripts/learning_archive.py", "scripts/learning_engine.py"}
+        required = {"scripts/runtime_checks.py", "scripts/learning_archive.py", "scripts/learning_engine.py", "scripts/assessment_quality.py"}
         if not required <= index["files"].keys():
             raise RuntimeError("Portable export omitted a runtime dependency")
         run([exported / "scripts/learning_engine.py", "init", "--name", "Fictional", "--out", project / "state.json"], env=env)
         run([exported / "scripts/learning_engine.py", "validate", project / "state.json"], env=env)
         run([exported / "scripts/review_scheduler.py", "--selftest"], env=env)
         run([exported / "scripts/learning_archive.py", "--help"], env=env)
+        run([exported / "scripts/assessment_quality.py", "--help"], env=env)
         return {"install": "passed", "verify": "passed", "repeat": "unchanged",
                 "registered_selftests": sum(line.startswith("PASS ") for line in checks.splitlines()),
                 "portable_files_verified": len(index["files"]), "portable_runtime": "passed"}

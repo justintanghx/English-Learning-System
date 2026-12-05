@@ -1,0 +1,221 @@
+{
+  "date": "2026-12-05",
+  "deployment": "2026.12.05.4",
+  "teaching_skill": "1.1.3",
+  "protocol_version": "1.0.1",
+  "assessment_blueprint": "1.0.0",
+  "learner_schema": "1.0",
+  "source_commit": "78e83a40af5509fc8e18d352454915f9c1f9caad",
+  "pull_request": "https://github.com/justintanghx/English-Learning-System/pull/9",
+  "evidence_source": "Browser-observed account skill update, independent saved-resource management checks, a completed no-attachment Gemini Full Task using installed original resources and fictional records, and a separate no-attachment Chat reading specified resources. Local test results and code-commit CI are recorded separately. Private task URLs, learner identifiers, file locators, credentials, original learner forms, answers and scores are excluded.",
+  "canonical_source": {
+    "files": 21,
+    "sha256": "2f97d424de13b50f535fca1a5c0adbcd7750eff70db973d973c23a711d4a5785",
+    "git_tree": "227f9b0b7ade67b4573d780ea4d7b1e513063a18"
+  },
+  "packages": {
+    "full": {
+      "filename": "learn-english-systematically-full-1.1.3-2026.12.05.4.zip",
+      "files": 27,
+      "bytes": 302404,
+      "sha256": "c27ae76f379e4bb43ee20f26dfd493e5e457ddec6ce613df8d244794c3452721"
+    },
+    "chat": {
+      "filename": "learn-english-systematically-1.1.3-gemini-chat-2026.12.05.4.zip",
+      "files": 14,
+      "bytes": 89745,
+      "sha256": "386f3df0007debb37de5db04e3e0915ad7882cc61d0eaf64e9f9966f2d33ae78"
+    }
+  },
+  "local_validation": {
+    "repository_python_tests_passed": 158,
+    "drive_adapter_tests_passed": 23,
+    "apps_script_tests_passed": 35,
+    "total_tests_passed": 216,
+    "isolated_install": "passed",
+    "verify": "passed",
+    "repeat_install": "unchanged",
+    "registered_selftests_passed": 7,
+    "portable_export_files": 23,
+    "portable_hashes_and_execution": "passed",
+    "selftests_and_export_added_to_total_again": false
+  },
+  "code_commit_ci": {
+    "head_sha": "78e83a40af5509fc8e18d352454915f9c1f9caad",
+    "run_id": 47511168413,
+    "url": "https://github.com/justintanghx/English-Learning-System/actions/runs/47511168413",
+    "status": "completed",
+    "conclusion": "success",
+    "python": "3.12",
+    "ubuntu_job": 145646524520,
+    "windows_job": 145646524753,
+    "all_required_steps": "success"
+  },
+  "final_documentation_ci": {
+    "required_at_merge": true,
+    "evidence_url": "https://github.com/justintanghx/English-Learning-System/pull/9/checks",
+    "required_jobs": [
+      "Python 3.12 / ubuntu-latest",
+      "Python 3.12 / windows-latest"
+    ],
+    "status_authority": "GitHub required checks for the actual final PR head; final commit and run recorded in PR and formal Release."
+  },
+  "gemini_account_skills": {
+    "update_route": "Edit with Gemini for the existing named skills",
+    "independent_management_page_checked": true,
+    "full": {
+      "saved": true,
+      "enabled": true,
+      "teaching_skill": "1.1.3",
+      "deployment": "2026.12.05.4",
+      "files": 27
+    },
+    "chat": {
+      "saved": true,
+      "enabled": true,
+      "teaching_skill": "1.1.3",
+      "deployment": "2026.12.05.4",
+      "files": 14
+    },
+    "other_account_skills_changed": false
+  },
+  "full_new_task": {
+    "status": "passed_for_recorded_scope",
+    "attachment": false,
+    "resource_source": "selected_account_installed_skill_resources",
+    "original_programs_used": true,
+    "files_read": 27,
+    "manifest_entries_verified": 26,
+    "manifest_entry_mismatches": 0,
+    "unexpected_files": 0,
+    "integrity_manifest_sha256": "5387b70d94f651bce543b535d61779c1fd8c1c737c2717e55dda651df8cd0e3c",
+    "canonical_files_verified": 21,
+    "canonical_sha256": "2f97d424de13b50f535fca1a5c0adbcd7750eff70db973d973c23a711d4a5785",
+    "workspace": "new_independent_runtime_directory",
+    "timezone": "Asia/Shanghai",
+    "prepare": {
+      "exit_code": 0,
+      "status": "ready",
+      "action": "created",
+      "selftests_passed": 7
+    },
+    "commands": {
+      "learning_engine_init": 0,
+      "learning_engine_validate_initial": 0,
+      "learning_engine_render_without_review": 0,
+      "assessment_quality_help": 0,
+      "assessment_quality_inspect": 0,
+      "assessment_quality_review": 0,
+      "learning_engine_validate_fictional_diagnostic": 0,
+      "learning_engine_render_with_quality_pair": 0
+    },
+    "fictional_form_inspection": {
+      "domain": "language",
+      "items_total": 24,
+      "status": "structure_checked",
+      "semantic_answers_checked_by_program": false
+    },
+    "fictional_retrospective_review": {
+      "status": "needs_review",
+      "exit_code": 0,
+      "items_reviewed": 24,
+      "unresolved_items": 1,
+      "scoring_disputes": 1,
+      "original_score_preserved": true,
+      "zero_exit_described_as_all_quality_passed": false
+    },
+    "rendered_report_checks": {
+      "quality_summary_present": true,
+      "review_type_and_pending_counts_present": true,
+      "original_fictional_score_present": true,
+      "save_status_without_cloud_receipt": "pending_sync",
+      "charts_or_progress_visuals_present": true,
+      "controls_present": [
+        "motion-toggle",
+        "print-report"
+      ],
+      "browser_interaction_acceptance": "not_performed_in_this_task"
+    },
+    "wrong_checkpoint_hash_negative_case": {
+      "binding_changed_in_fictional_review_only": true,
+      "runtime_wrapper_exit_code": 1,
+      "runtime_status": "tool_failed",
+      "reason": "invalid quality review: review checkpoint identity/revision/original-byte hash differs",
+      "output_file_created": false
+    },
+    "learner_archive": "not_checked",
+    "cloud_sync": "not_checked",
+    "network_used": false,
+    "global_environment_changed": false
+  },
+  "chat_new_conversation": {
+    "status": "passed_for_specified_resource_reading",
+    "attachment": false,
+    "mode": "Chat",
+    "actual_resource_tool": "skills:get_skill_resources",
+    "listed_resource_files": 13,
+    "entry_file_additional_to_resources": "SKILL.md",
+    "resources_read": [
+      "SKILL.md",
+      "references/assessment-quality.md",
+      "assets/assessment-quality.example.json",
+      "references/runtime-recovery.md",
+      "references/cloud-handoff.md",
+      "references/drive-sync.md"
+    ],
+    "specified_resources_missing": 0,
+    "teaching_skill_read": "1.1.3",
+    "deployment_read": "2026.12.05.4",
+    "rules_explained": [
+      "actual retrospective review time and original-record preservation",
+      "zero CLI exit is not proof of complete review",
+      "audio and spoken-delivery evidence requirements",
+      "evidence-based resolution of rating disagreement",
+      "private quality index and historical checkpoint bindings",
+      "Apps Script as the sole configured manifest publisher",
+      "motion is not live cloud saving or CEFR certification"
+    ],
+    "unchanged_sync_module_version_header": {
+      "deployment": "2026.12.05.3",
+      "teaching_skill": "1.1.2",
+      "interpretation": "Retained applicable-version header for the unchanged sync module; overall installed entry and runtime recovery identify 2026.12.05.4 and 1.1.3."
+    },
+    "all_resources_byte_hash_acceptance": "not_performed",
+    "python_execution": "not_performed",
+    "drive_access": "not_performed"
+  },
+  "report_acceptance": {
+    "current_static_and_render_regressions": "passed",
+    "new_quality_summary_rendered_in_actual_full_task": true,
+    "current_browser_visual_acceptance": "not_performed",
+    "reason": "Cloud browser policy rejected opening the local report file; no bypass was used.",
+    "current_responsive_browser_acceptance": "not_performed",
+    "current_no_javascript_browser_acceptance": "not_performed",
+    "current_reduced_motion_browser_acceptance": "not_performed",
+    "current_print_or_pdf_acceptance": "not_performed",
+    "historical_browser_baseline": "SYNC_HOST_2026-12-05.json browser_qa, deployment 2026.12.05.3",
+    "historical_visual_results_claimed_as_current_pass": false,
+    "physical_mobile_acceptance": "not_performed"
+  },
+  "existing_save_route": {
+    "path": "private_apps_script_single_writer_queue",
+    "publishing_core_changed_in_this_release": false,
+    "historical_end_to_end_evidence": "SYNC_HOST_2026-12-05.json",
+    "historical_results_claimed_as_new_host_sync_execution": false,
+    "official_drive_mcp": "optional_not_connected",
+    "official_mcp_required_by_selected_delivery": false,
+    "new_paid_services_enabled": false
+  },
+  "educational_boundaries": {
+    "automatic_semantic_regrading": false,
+    "original_scores_or_mastery_thresholds_changed_by_tool": false,
+    "cefr_score_conversion_validated": false,
+    "item_bank_psychometric_calibration_claimed": false,
+    "independent_educational_effectiveness_certification_claimed": false
+  },
+  "formal_release": {
+    "tag": "v2026.12.05.4",
+    "url": "https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.05.4",
+    "status_authority": "GitHub Release publication state, tag target, and attached assets; compare package bytes and hashes above."
+  }
+}
