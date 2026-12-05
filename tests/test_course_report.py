@@ -64,6 +64,22 @@ class CourseReportTests(unittest.TestCase):
         self.assertIn('逐课课程表尚未封存', html)
         self.assertEqual(Document(html).root.find('div', 'course-stats'), [])
 
+    def test_adaptive_schedule_is_visible_and_staleness_is_explicit(self):
+        from test_adaptive_learning import apply, schedule_spec, BASE
+        import adaptive_learning
+        state = fictional_state()
+        state = apply(state, adaptive_learning.schedule(state, schedule_spec(), BASE))
+        before = copy.deepcopy(state)
+        html = self.render(state)
+        self.assertIn('教学调整与学习排程', html)
+        self.assertIn('fictional-forecast', html)
+        self.assertIn('每次学习上限', html)
+        self.assertIn('满足前置条件后', html)
+        self.assertNotIn('<strong>排程待刷新', html)
+        self.assertEqual(state, before)
+        state['lesson_events'].append(event(at='2026-01-02T11:00:00Z'))
+        self.assertIn('<strong>排程待刷新', self.render(state))
+
 
 if __name__ == '__main__':
     unittest.main()

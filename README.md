@@ -19,10 +19,10 @@
   <a href="#english"><strong>English</strong></a> &nbsp; · &nbsp;
   <a href="#architecture"><strong>实现方式 / Architecture</strong></a> &nbsp; · &nbsp;
   <a href="#start"><strong>开始学习 / Get started</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.05.6"><strong>正式版本 / Release</strong></a>
+  <a href="https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.06.1"><strong>正式版本 / Release</strong></a>
 </p>
 
-<p align="center"><sub>Teaching skill 1.2.0 &nbsp; / &nbsp; Deployment 2026.12.05.6 &nbsp; / &nbsp; Personal learning records stay separate</sub></p>
+<p align="center"><sub>Teaching skill 1.3.0 &nbsp; / &nbsp; Deployment 2026.12.06.1 &nbsp; / &nbsp; Personal learning records stay separate</sub></p>
 
 ---
 
@@ -85,6 +85,16 @@
 **文字、视频、语音围绕同一节课工作。** 视频教学把可播放素材、字幕、分段提问和后续表达任务组织在一起；观看后仍需实际作答与教师核对。语音按当前宿主的能力探测选择实时调用工具，或结束后把实际转写与音频证据交回可执行环境。两条路线共用课程、活动和档案编号，保留中断位置；只有转写时不据此补造听说成绩。播放器和语音桥接器记录学习过程，掌握判断仍走统一证据规则。
 
 [完整课程设计](docs/COURSE_DESIGN.md) · [视频教学](skills/learn-english-systematically/references/multimodal.md) · [语音接续](skills/learn-english-systematically/references/voice-sessions.md)
+
+### 学不会时改变教法，时间改变时重排未来
+
+**课程有完整地图，也能对真实学习情况作出有依据的调整。** 学习者反馈“没理解”“跟不上”时，教师先辨明阻碍，记录实际表现，选择分段、示范、支架渐退或有限补强，并在后续任务中复查效果。学习者改为每次十五分钟时，系统重新分配未完成活动，保持逻辑课编号和有效断点；增加同目标教学时间使用独立预算，无须重建能力目标。
+
+常规支持由教师推进。正式路线变更依据已接受的调整政策或明确新要求执行；超出累计新增时间上限、改变目标标准或出现期限取舍时，先呈现具体方案。旧目录、已学内容、首答、评分与实际投入保留。课堂完成、后续任务准备程度和独立延迟掌握分别计算，预测也不会把耗时当成已经学会。
+
+实现由 `adaptive_learning.py`、课程运行时和原档案发布链路共同承担：保存触发、理由、授权、版本映射、未来课次和复查结果；报告并列展示原预算、当前预算、剩余工作与调整记录。每个预测绑定当时的进度，学习继续后明确提示刷新。形成性评价及有原则的课程调整参考 Cambridge、British Council 与 Council of Europe 的公开指导；研究出处和适用边界见[适应性教学设计](docs/ADAPTIVE_TEACHING.md)。
+
+[教师执行手册](skills/learn-english-systematically/references/adaptive-teaching.md) · [虚构课次演示](docs/demos/adaptive-teaching.html) · [本版验收记录](docs/releases/2026.12.06.1.md)
 
 ### 学习如何形成闭环
 
@@ -176,6 +186,14 @@ The personal HTML dashboard combines charts, tables, motion and expandable detai
 
 Reports support a motion toggle, reduced-motion preferences, static reading without JavaScript and print styles. Each report is a generated snapshot; it must be regenerated to show later changes.
 
+### Adapt the route while preserving continuity
+
+**An accepted curriculum provides a coherent route and a record of how that route evolves.** When a learner struggles, the tutor diagnoses the specific obstacle, selects a proportionate form of support and checks its effect through a subsequent task. A new time constraint repacks unfinished activities into manageable sessions while retaining lesson identities, completed evidence and the point of return. Additional teaching time can be budgeted under the same capability goal.
+
+The implementation separates stable goals, versioned teaching plans and actual delivery sessions. Accepted adaptation policies bound the tutor's authority and cumulative additional workload; changes beyond those bounds require an explicit decision on concrete alternatives. Immutable adaptation records connect the observed difficulty, action, authorization and follow-up. Course completion, prerequisite readiness and independently demonstrated mastery remain separate.
+
+The dashboard shows original and current budgets, remaining activities, session forecasts and a change history. A forecast becomes visibly outdated after new learning evidence; historical estimates never masquerade as a current promise. These choices draw on formative assessment and principled adaptation, with the professional guidance, research findings and engineering decisions distinguished in the [adaptive-teaching guide](docs/ADAPTIVE_TEACHING.md). The complete software has not undergone independent learning-outcome validation.
+
 Assessment-quality tools check record structure, blueprint coverage, arithmetic, original-file hashes, checkpoint binding and required evidence fields. Reviewers must still examine the actual items, responses and, where relevant, audio. Software checks cannot establish semantic correctness, genuine independence or psychometric validity. Reviews are stored separately from original answers and historical scores.
 
 ### Continuity across sessions
@@ -212,6 +230,7 @@ flowchart TB
 | [视频教学 / Lesson media](skills/learn-english-systematically/scripts/lesson_media.py) | 校验视频课规格，生成带分段任务与作答记录的教学播放器。 / Validate video-lesson specifications and generate a player with segment tasks and response capture. |
 | [语音桥接 / Voice bridge](skills/learn-english-systematically/scripts/voice_bridge.py) | 根据宿主探测选择执行路线，把实际语音活动转为同一档案的追加事件。 / Route by verified host capabilities and reconcile actual voice activity into the shared archive. |
 | [复习调度 / Review scheduler](skills/learn-english-systematically/scripts/review_scheduler.py) | 根据已有尝试记录与显式规则安排复习。 / Schedule review from recorded attempts and explicit rules. |
+| [教学调整 / Adaptive teaching](skills/learn-english-systematically/scripts/adaptive_learning.py) | 将有证据的教学决定、授权内的未来修订、短会话排程和效果复查转为可恢复事件。 / Turn evidence-led decisions, authorized future revisions, session forecasts and follow-up into recoverable events. |
 | [档案工具 / Archive tools](skills/learn-english-systematically/scripts/learning_archive.py) | 检查事件和检查点，支持现有协议内的恢复与无冲突追加。 / Validate events and checkpoints; support recovery and conflict-free appends within the supported protocol. |
 | [质量审查 / Assessment quality](skills/learn-english-systematically/scripts/assessment_quality.py) | 检查原卷、记录与审查证据的结构和绑定关系。 / Check the structure and binding of forms, records and review evidence. |
 | [可视化 / Dashboard](skills/learn-english-systematically/scripts/learning_dashboard.py) | 从结构化档案生成可离线阅读的 HTML 报告。 / Generate an offline-readable HTML report from structured records. |
@@ -233,14 +252,14 @@ Depending on host capabilities, use the private Apps Script queue or the Drive A
 
 ## 跨 AI 使用 / Portability and capability boundaries
 
-正式教学源包含 **28 个文件**。Gemini 的两种部署包来自同一份教学源，功能取决于包内容和宿主实际能力。
+正式教学源包含 **30 个文件**。Gemini 的两种部署包来自同一份教学源，功能取决于包内容和宿主实际能力。
 
-The canonical teaching source contains **28 files**. Gemini's two deployment packages derive from that source, with capabilities determined by their contents and the host environment.
+The canonical teaching source contains **30 files**. Gemini's two deployment packages derive from that source, with capabilities determined by their contents and the host environment.
 
 | 部署方式 / Deployment | 包含内容与条件 / Contents and requirements |
 | --- | --- |
-| **Gemini Full · 34 files** | 完整教学资源、课程／视频／语音工具与运行适配。程序功能须在支持执行的 Task 中运行，并另行核验音频与档案权限。 / Full teaching resources, curriculum, video and voice tools, and runtime support; requires an execution-capable Task and separate checks for audio and archive access. |
-| **Gemini Chat · 18 files** | 教学、课程、视频、语音与审查资料，不含 Python 执行脚本。适用于对话引导与资料阅读，不能据此声称已完成程序校验或自动同步。 / Teaching, curriculum, multimedia and review materials without Python scripts; supports conversational guidance and reading, without implying executable validation or automatic synchronization. |
+| **Gemini Full · 36 files** | 完整教学资源、课程／视频／语音工具与运行适配。程序功能须在支持执行的 Task 中运行，并另行核验音频与档案权限。 / Full teaching resources, curriculum, video and voice tools, and runtime support; requires an execution-capable Task and separate checks for audio and archive access. |
+| **Gemini Chat · 19 files** | 教学、课程、视频、语音与审查资料，不含 Python 执行脚本。适用于对话引导与资料阅读，不能据此声称已完成程序校验或自动同步。 / Teaching, curriculum, multimedia and review materials without Python scripts; supports conversational guidance and reading, without implying executable validation or automatic synchronization. |
 | **CLI / Agent installation** | 安装器提供 Codex、Antigravity、Gemini CLI、Claude Code 的部署路径，安装后运行 `verify` 与 `selftest`；适配路径不等于每个平台、账号均已实测。 / Installer targets are available for these agents; verify the actual installation and environment. |
 | **ChatGPT、豆包及其他 AI / Other hosts** | 按宿主实际开放的技能或附件入口使用；逐项核验读取、执行、音频和存档能力。 / Use the skill or attachment mechanisms actually available, then verify reading, execution, audio and persistence capabilities. |
 
@@ -248,7 +267,7 @@ The canonical teaching source contains **28 files**. Gemini's two deployment pac
 
 Integrity checks detect missing, changed or mismatched resources; they do not replace a trusted source or host verification. Full exposes nine tool entry points and runs seven baseline self-checks on each `prepare` and `run`. Curriculum, video and voice regressions are checked separately; real microphone interaction, media playback and cloud persistence each require their own acceptance evidence. See the deployment and cross-AI guides for the recorded scope.
 
-GitHub 发布不会自动更新已导入其他平台的技能。分享时使用[固定正式版本](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.05.6)，只分享教学资源；个人进展和权限另行管理。所选 AI 与云服务的账号条件、额度和费用由各自平台决定。
+GitHub 发布不会自动更新已导入其他平台的技能。分享时使用[固定正式版本](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.06.1)，只分享教学资源；个人进展和权限另行管理。所选 AI 与云服务的账号条件、额度和费用由各自平台决定。
 
 A GitHub release does not automatically update skills already imported into another platform. Share a fixed official release and keep learner records and permissions separate. Account availability, quotas and any charges depend on the chosen AI and storage providers.
 
@@ -321,21 +340,21 @@ Share only the teaching pack with a new learner. To continue your own learning e
 
 | 版本对象 / Layer | 当前版本 / Version | 范围 / Scope |
 | --- | --- | --- |
-| 仓库与 Gemini 部署 / Deployment | **2026.12.05.6** | Full 34 files · Chat 18 files |
-| 英语教学技能 / Teaching skill | **1.2.0** | 28 canonical source files |
+| 仓库与 Gemini 部署 / Deployment | **2026.12.06.1** | Full 36 files · Chat 19 files |
+| 英语教学技能 / Teaching skill | **1.3.0** | 30 canonical source files |
 | 教学协议 / Teaching protocol | **1.0.1** | 教学与证据规则 / Instruction and evidence rules |
 | 测评蓝图 / Assessment blueprint | **1.0.0** | 测评结构 / Assessment structure |
 | 档案结构 / Learner schema | **1.0** | 独立的私人学习记录 / Separate private learner records |
 
-本版新增可封存的完整课程目录、课次与活动进度、视频教学播放器和语音档案桥接，继续保留教师负责默认接续、原测评与历史记录的规则。当前代码、安装包、宿主与 CI 的实际验收范围集中登记在[2026.12.05.6 发布记录](docs/releases/2026.12.05.6.md)。未登记的宿主实测不视为完成；代码测试不代表真人语音、所有设备或整套教学效果已经验证。
+本版加入有依据的动态调课、同目标独立教学预算、半课连续性、课次预测与调整效果跟踪，继续使用原有视频、语音、测评和档案链路。当前代码、安装包、宿主与 CI 的实际验收范围集中登记在[2026.12.06.1 发布记录](docs/releases/2026.12.06.1.md)。未登记的宿主实测不视为完成；代码测试不代表真人语音、所有设备或整套教学效果已经验证。
 
-This release adds a frozen curriculum catalogue, lesson and activity progress, a video-teaching player and a voice archive bridge while preserving tutor-led continuation and original assessment records. The release record states the actual scope for code, packages, hosts and CI. Unrecorded host checks remain unverified; software tests do not establish real microphone performance, universal device support or educational effectiveness.
+This release adds evidence-led adaptation, separate teaching budgets, continuity through partial lessons, session forecasts and intervention follow-up, using the existing multimedia, assessment and archive pathways. The release record states the actual scope for code, packages, hosts and CI. Unrecorded host checks remain unverified; software tests do not establish real microphone performance, universal device support or educational effectiveness.
 
 [2026.12.05.5 的教师接续验收](docs/releases/2026.12.05.5.md)及 [2026.12.05.4](docs/releases/2026.12.05.4.md) 的 216 项本地测试与 Gemini 账号验收保留为历史证据；其他账号仍须独立配置与核验。软件验证与教育效果验证分别看待。
 
 Tutor-continuation checks from 2026.12.05.5 and the 216 local tests and Gemini account checks from 2026.12.05.4 remain historical evidence. Other accounts require their own configuration and verification. Software checks and educational outcome validation are separate.
 
-[当前发布记录 / Release record](docs/releases/2026.12.05.6.md) · [历史完整同步验收 / Sync validation](docs/releases/2026.12.05.3.md) · [历史报告更新 / Report update](docs/releases/2026.12.05.2.md) · [自动验证 / CI](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml) · [更新与回滚 / Update and rollback](docs/BOOTSTRAP.md)
+[当前发布记录 / Release record](docs/releases/2026.12.06.1.md) · [历史完整同步验收 / Sync validation](docs/releases/2026.12.05.3.md) · [历史报告更新 / Report update](docs/releases/2026.12.05.2.md) · [自动验证 / CI](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml) · [更新与回滚 / Update and rollback](docs/BOOTSTRAP.md)
 
 <a id="research"></a>
 

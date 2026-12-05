@@ -87,6 +87,26 @@ function coursePlan(id = 'course-fictional-v1', prior = null, goalId = 'goal-fic
 function courseFixture(plans = [], active = null) {
   return fixture('FICTIONAL-LEARNER', {active_goal_id: 'goal-fictional', goal_versions: [{id: 'goal-fictional', definition_sha256: hash('fictional sealed goal goal-fictional'), frozen_at: '2026-01-01T09:00:00Z'}], curriculum_plans: plans, active_curriculum_id: active, lesson_events: [], voice_sessions: []});
 }
+function teachingBudget(plan) {
+  return {schema_version: '1.0', baseline_goal_sha256: plan.goal_definition_sha256, unit_minutes: {'fictional-unit': 65}, reason: 'Fictional approved future teaching time', authorization_ref: plan.change.approval_ref, authorized_at: plan.change.approved_at};
+}
+function adaptationPolicy(id = 'fictional-policy') {
+  const p = coursePlan();
+  return {id, learner_id: p.learner_id, goal_id: p.goal_id, goal_definition_sha256: p.goal_definition_sha256, occurred_at: '2026-01-01T09:03:00Z', accepted_at: '2026-01-01T09:03:00Z', acceptance_ref: 'fictional-policy-acceptance', allowed_actions: ['scaffold', 'reschedule', 'recheck'], max_added_minutes: 30};
+}
+function planningForecast(id = 'fictional-forecast', p = coursePlan(), baseRevision = 1) {
+  return {id, learner_id: p.learner_id, goal_id: p.goal_id, plan_id: p.id, plan_definition_sha256: p.definition_sha256, occurred_at: new Date(Date.parse(p.frozen_at) + 3600000).toISOString(), base_revision: baseRevision, base_checkpoint_sha256: hash('fictional checkpoint only'), progress_sha256: hash('fictional progress only'), request_ref: 'fictional-time-request', constraints: {session_minutes: 15, weekly_minutes: 90}, sessions: [{id: 'fictional-planned-session', ordinal: 1, minutes: 15, blocks: [{lesson_id: 'fictional-lesson', activity_id: 'fictional-activity', minutes: 15, part: 1, conditional: false}]}], remaining_minutes: {min_minutes: 15, likely_minutes: 15, max_minutes: 15}, nominal_weeks: {min: 1 / 6, likely: 1 / 6, max: 1 / 6}, excluded_lesson_ids: [], status: 'ready'};
+}
+function readinessEvent(id = 'fictional-readiness', p = coursePlan()) {
+  return {id, learner_id: p.learner_id, goal_id: p.goal_id, plan_id: p.id, lesson_id: 'fictional-lesson', occurred_at: new Date(Date.parse(p.frozen_at) + 7200000).toISOString(), status: 'needs_support', evidence_refs: ['fictional-evidence'], reason: 'Fictional support check'};
+}
+function adaptationEvent(id = 'fictional-decision', p = coursePlan()) {
+  return {id, learner_id: p.learner_id, goal_id: p.goal_id, plan_id: p.id, occurred_at: new Date(Date.parse(p.frozen_at) + 10800000).toISOString(), kind: 'decision', action: 'scaffold', reason: 'Fictional support decision', lesson_ids: ['fictional-lesson'], trigger: {kind: 'learner_difficulty', detail: 'Fictional difficulty feedback', evidence_refs: ['fictional-evidence']}, authorization: {kind: 'learner_request', ref: 'fictional-feedback'}, review_after_ref: 'fictional-next-check'};
+}
+function adaptiveFixture(extra = {}) {
+  const p = coursePlan();
+  return fixture('FICTIONAL-LEARNER', {active_goal_id: p.goal_id, goal_versions: [{id: p.goal_id, definition_sha256: p.goal_definition_sha256}], curriculum_plans: [p], active_curriculum_id: p.id, lesson_events: [], voice_sessions: [], adaptation_policies: [], adaptation_events: [], planning_forecasts: [], readiness_events: [], active_forecast_id: null, ...extra});
+}
 function advanceAgain(f) {
   const state = copy(f.next); state.revision = 3; state.event_ids.push('event-fictional-later');
   const r = f.s.put('checkpoint-later', f.c.checkpoints_folder_id, 'state-r0003-fictional.json', state);
@@ -173,6 +193,49 @@ test('approved course revision advances its pointer while preserving the complet
   assert.equal(run(f).status, 'verified'); assert.equal(f.s.writes, 1); assert.equal(f.s.read('checkpoint-base').text, original);
   assert.deepEqual(JSON.parse(f.s.read('checkpoint-next').text).curriculum_plans[0], first);
 });
+test('approved teaching budget changes preserve goal seals, old course bytes and assessment evidence', () => {
+  const first = coursePlan(), second = coursePlan('course-fictional-v2', first), f = courseFixture([first], first.id);
+  second.teaching_budget = teachingBudget(second);
+  second.teaching_budget.authorized_at = '2026-01-03T17:01:00+08:00';
+  const original = f.s.read('checkpoint-base').text;
+  updateCheckpoint(f, n => { n.curriculum_plans.push(second); n.active_curriculum_id = second.id; });
+  assert.equal(run(f).status, 'verified'); assert.equal(f.s.writes, 1);
+  const result = JSON.parse(f.s.read('checkpoint-next').text);
+  assert.equal(f.s.read('checkpoint-base').text, original);
+  assert.deepEqual(result.goal_versions, f.base.goal_versions);
+  assert.deepEqual(result.sessions, f.base.sessions);
+  assert.deepEqual(result.observations, f.base.observations);
+});
+test('teaching budgets require a revision and matching goal seal, approval and authorization instant', () => {
+  const first = coursePlan();
+  const cases = [
+    [p => { p.teaching_budget.schema_version = '2.0'; }, 'curriculum_teaching_budget_invalid'],
+    [p => { p.teaching_budget.baseline_goal_sha256 = hash('another goal'); }, 'curriculum_teaching_budget_binding_invalid'],
+    [p => { p.teaching_budget.authorization_ref = 'unapproved'; }, 'curriculum_teaching_budget_binding_invalid'],
+    [p => { p.teaching_budget.authorized_at = '2026-01-03T09:00:59Z'; }, 'curriculum_teaching_budget_binding_invalid'],
+    [p => { p.teaching_budget.authorized_at = '2026-01-03T09:01:00'; }, 'curriculum_teaching_budget_binding_invalid'],
+    [p => { p.teaching_budget.authorized_at = p.change.approved_at = '2025-12-31T09:01:00Z'; }, 'curriculum_teaching_budget_binding_invalid'],
+    [p => { p.teaching_budget.reason = ''; }, 'curriculum_teaching_budget_binding_invalid'],
+    [p => { p.teaching_budget.unit_minutes = {}; }, 'curriculum_teaching_budget_invalid'],
+    [p => { p.teaching_budget.unit_minutes['fictional-unit'] = 0; }, 'curriculum_teaching_budget_invalid'],
+    [p => { p.teaching_budget.unit_minutes['fictional-unit'] = '65'; }, 'curriculum_teaching_budget_invalid']
+  ];
+  for (const [change, expected] of cases) {
+    const f = courseFixture([first], first.id), second = coursePlan('course-fictional-v2', first);
+    second.teaching_budget = teachingBudget(second); change(second);
+    updateCheckpoint(f, n => { n.curriculum_plans.push(second); n.active_curriculum_id = second.id; });
+    reason(run(f), expected); assert.equal(f.s.writes, 0);
+  }
+  const f = courseFixture(), p = coursePlan(), revised = coursePlan('course-fictional-v2', p);
+  p.teaching_budget = teachingBudget(revised);
+  updateCheckpoint(f, n => { n.curriculum_plans.push(p); n.active_curriculum_id = p.id; });
+  reason(run(f), 'curriculum_teaching_budget_invalid'); assert.equal(f.s.writes, 0);
+});
+test('a revision cannot borrow a different goal course as its parent', () => {
+  const first = coursePlan(), other = coursePlan('course-other-goal', first, 'goal-other'), f = courseFixture([first], first.id);
+  updateCheckpoint(f, n => { n.goal_versions.push({id: other.goal_id, definition_sha256: other.goal_definition_sha256}); n.active_goal_id = other.goal_id; n.curriculum_plans.push(other); n.active_curriculum_id = other.id; });
+  reason(run(f), 'curriculum_revision_required'); assert.equal(f.s.writes, 0);
+});
 test('current catalogue pointer cannot be cleared, deleted, malformed or directed outside the active goal', () => {
   const first = coursePlan();
   for (const [change, expected] of [[n => { n.active_curriculum_id = null; }, 'active_curriculum_required'], [n => { delete n.active_curriculum_id; }, 'existing_checkpoint_field_lost'], [n => { n.active_curriculum_id = 'missing-course'; }, 'active_curriculum_reference_invalid'], [n => { n.active_curriculum_id = []; }, 'active_curriculum_reference_invalid']]) {
@@ -235,6 +298,153 @@ test('callable curriculum cloud smoke test uses no Google services or persistent
   const result = isolated.testEnglishCurriculumCompatibility();
   assert.equal(result.status, 'fictional_curriculum_compatibility_verified'); assert.equal(result.checks, 6);
   assert.equal(result.drive_writes, 0); assert.equal(result.production_configuration_changed, false); assert.equal(result.trigger_changes, 0);
+});
+test('adaptive records publish through the same original manifest without changing goals or scores', () => {
+  const f = adaptiveFixture(), policy = adaptationPolicy(), forecast = planningForecast(), event = adaptationEvent();
+  event.authorization = {kind: 'policy', ref: policy.acceptance_ref}; event.policy_id = policy.id;
+  const schedule = {...adaptationEvent('fictional-schedule'), kind: 'schedule', action: 'reschedule', lesson_ids: [], forecast_id: forecast.id, authorization: {kind: 'learner_request', ref: forecast.request_ref}};
+  updateCheckpoint(f, n => { n.adaptation_policies.push(policy); n.planning_forecasts.push(forecast); n.active_forecast_id = forecast.id; n.readiness_events.push(readinessEvent()); n.adaptation_events.push(event, schedule); });
+  assert.equal(run(f).status, 'verified'); assert.equal(f.s.writes, 1);
+  assert.equal(f.s.read(f.c.manifest_file_id).sha256, f.s.read('candidate-file').sha256);
+  const next = JSON.parse(f.s.read('checkpoint-next').text);
+  for (const field of ['goal_versions', 'observations', 'assessments', 'sessions', 'learning_items']) assert.deepEqual(next[field], f.base[field]);
+  assert.equal(f.s.read('checkpoint-base').text, f.baseRecord.text);
+});
+test('all optional adaptive arrays retain immutable prefixes and unique saved IDs', () => {
+  const records = {adaptation_policies: adaptationPolicy(), adaptation_events: adaptationEvent(), planning_forecasts: planningForecast(), readiness_events: readinessEvent()};
+  for (const [field, record] of Object.entries(records)) {
+    const initial = {[field]: [record]}; if (field === 'planning_forecasts') initial.active_forecast_id = record.id;
+    for (const [change, expected] of [
+      [n => { n[field][0].silent_addition = true; }, 'frozen_adaptive_history_changed'],
+      [n => { n[field].push(copy(record)); }, 'adaptive_record_id_invalid'],
+      [n => { n[field] = []; }, 'existing_checkpoint_history_lost'],
+      [n => { delete n[field]; }, 'existing_checkpoint_field_lost']
+    ]) {
+      const f = adaptiveFixture(initial); updateCheckpoint(f, change); reason(run(f), expected); assert.equal(f.s.writes, 0);
+    }
+    const malformed = adaptiveFixture(); updateCheckpoint(malformed, n => { n[field] = {}; }); reason(run(malformed), 'existing_checkpoint_content_changed'); assert.equal(malformed.s.writes, 0);
+  }
+  const legacy = courseFixture([coursePlan()], coursePlan().id);
+  updateCheckpoint(legacy, n => { n.adaptation_policies = []; n.adaptation_events = []; n.planning_forecasts = []; n.readiness_events = []; n.active_forecast_id = null; });
+  assert.equal(run(legacy).status, 'verified');
+});
+test('adaptive identity, optional schema and plan bindings fail closed before publishing', () => {
+  const records = {adaptation_policies: adaptationPolicy(), adaptation_events: adaptationEvent(), planning_forecasts: planningForecast(), readiness_events: readinessEvent()};
+  for (const [field, record] of Object.entries(records)) {
+    for (const change of [r => { r.learner_id = 'FICTIONAL-OTHER'; }, r => { r.goal_id = 'missing-goal'; }, r => { r.schema_version = '2.0'; }]) {
+      const f = adaptiveFixture(), bad = copy(record); change(bad);
+      updateCheckpoint(f, n => { n[field].push(bad); if (field === 'planning_forecasts') n.active_forecast_id = bad.id; });
+      reason(run(f), 'adaptive_identity_mismatch'); assert.equal(f.s.writes, 0);
+    }
+    if (field !== 'adaptation_policies') {
+      const f = adaptiveFixture(), bad = {...record, plan_id: 'missing-plan'};
+      updateCheckpoint(f, n => { n[field].push(bad); if (field === 'planning_forecasts') n.active_forecast_id = bad.id; });
+      reason(run(f), 'adaptive_plan_binding_invalid'); assert.equal(f.s.writes, 0);
+    }
+  }
+});
+test('forecast pointer follows the latest current-plan record, permits stale history, and clears only for an inapplicable plan', () => {
+  const first = planningForecast(), later = planningForecast('fictional-forecast-next', coursePlan(), 2);
+  const good = adaptiveFixture({planning_forecasts: [first], active_forecast_id: first.id});
+  updateCheckpoint(good, n => { n.planning_forecasts.push(later); n.active_forecast_id = later.id; }); assert.equal(run(good).status, 'verified');
+  for (const pointer of [null, first.id, 'missing-forecast']) {
+    const f = adaptiveFixture({planning_forecasts: [first], active_forecast_id: first.id});
+    updateCheckpoint(f, n => { n.planning_forecasts.push(later); n.active_forecast_id = pointer; }); reason(run(f), 'active_forecast_latest_required'); assert.equal(f.s.writes, 0);
+  }
+  const stale = adaptiveFixture({planning_forecasts: [first], active_forecast_id: first.id});
+  updateCheckpoint(stale, n => { n.readiness_events.push(readinessEvent()); }); assert.equal(run(stale).status, 'verified');
+  const previous = coursePlan(), revised = coursePlan('fictional-plan-revised', previous);
+  for (const [pointer, success] of [[null, true], [first.id, false]]) {
+    const f = adaptiveFixture({planning_forecasts: [first], active_forecast_id: first.id});
+    updateCheckpoint(f, n => { n.curriculum_plans.push(revised); n.active_curriculum_id = revised.id; n.active_forecast_id = pointer; });
+    const out = run(f); if (success) assert.equal(out.status, 'verified'); else { reason(out, 'active_forecast_reference_invalid'); assert.equal(f.s.writes, 0); }
+  }
+});
+test('forecast baselines never regress and hash, constraints and ordered ranges remain bound', () => {
+  const first = planningForecast();
+  const cases = [
+    [r => { r.base_revision = 0; }, 'adaptive_forecast_revision_regressed'],
+    [r => { r.base_revision = 3; }, 'adaptive_forecast_base_invalid'],
+    [r => { r.base_checkpoint_sha256 = 'not-a-hash'; }, 'adaptive_forecast_base_invalid'],
+    [r => { r.progress_sha256 = 'not-a-hash'; }, 'adaptive_forecast_progress_invalid'],
+    [r => { r.plan_definition_sha256 = hash('another course'); }, 'adaptive_forecast_seal_invalid'],
+    [r => { r.constraints.session_minutes = 4; }, 'adaptive_forecast_constraints_invalid'],
+    [r => { r.constraints.weekly_minutes = 10; }, 'adaptive_forecast_constraints_invalid'],
+    [r => { r.remaining_minutes.max_minutes = 1; }, 'adaptive_forecast_range_invalid']
+  ];
+  for (const [change, expected] of cases) {
+    const f = adaptiveFixture({planning_forecasts: [first], active_forecast_id: first.id}), next = planningForecast('fictional-forecast-next'); change(next);
+    updateCheckpoint(f, n => { n.planning_forecasts.push(next); n.active_forecast_id = next.id; }); reason(run(f), expected); assert.equal(f.s.writes, 0);
+  }
+  const equal = adaptiveFixture({planning_forecasts: [first], active_forecast_id: first.id}), next = planningForecast('fictional-forecast-equal'); delete next.progress_sha256;
+  updateCheckpoint(equal, n => { n.planning_forecasts.push(next); n.active_forecast_id = next.id; }); assert.equal(run(equal).status, 'verified');
+});
+test('policies keep goal seals, explicit acceptance, supported actions and chronological append order', () => {
+  const first = adaptationPolicy();
+  const cases = [
+    [p => { p.goal_definition_sha256 = hash('another goal'); }, 'adaptive_policy_seal_invalid'],
+    [p => { p.accepted_at = '2026-01-02T09:03:00Z'; }, 'adaptive_policy_acceptance_invalid'],
+    [p => { p.acceptance_ref = ''; }, 'adaptive_policy_acceptance_invalid'],
+    [p => { p.allowed_actions = ['grant_mastery']; }, 'adaptive_policy_bounds_invalid'],
+    [p => { p.max_added_minutes = -1; }, 'adaptive_policy_bounds_invalid'],
+    [p => { p.occurred_at = p.accepted_at = '2026-01-01T09:02:59Z'; }, 'adaptive_policy_order_invalid']
+  ];
+  for (const [change, expected] of cases) {
+    const f = adaptiveFixture({adaptation_policies: [first]}), next = adaptationPolicy('fictional-policy-next'); change(next);
+    updateCheckpoint(f, n => { n.adaptation_policies.push(next); }); reason(run(f), expected); assert.equal(f.s.writes, 0);
+  }
+});
+test('readiness evidence stays tied to an existing lesson and that plan active lifetime', () => {
+  const first = coursePlan(), second = coursePlan('fictional-plan-revised', first);
+  const cases = [
+    [r => { r.lesson_id = 'missing-lesson'; }, 'adaptive_lesson_binding_invalid'],
+    [r => { r.evidence_refs = []; }, 'adaptive_readiness_evidence_invalid'],
+    [r => { r.evidence_refs = ['same', 'same']; }, 'adaptive_readiness_evidence_invalid'],
+    [r => { r.status = 'mastered'; }, 'adaptive_readiness_evidence_invalid'],
+    [r => { r.occurred_at = '2026-01-01T09:01:00Z'; }, 'adaptive_plan_time_invalid'],
+    [r => { r.occurred_at = '2026-01-03T09:03:00Z'; }, 'adaptive_plan_time_invalid']
+  ];
+  for (const [change, expected] of cases) {
+    const f = adaptiveFixture({curriculum_plans: [first, second], active_curriculum_id: second.id}), event = readinessEvent(); change(event);
+    updateCheckpoint(f, n => { n.readiness_events.push(event); }); reason(run(f), expected); assert.equal(f.s.writes, 0);
+  }
+  const f = adaptiveFixture({curriculum_plans: [first, second], active_curriculum_id: second.id});
+  updateCheckpoint(f, n => { n.readiness_events.push(readinessEvent()); }); assert.equal(run(f).status, 'verified');
+});
+test('revision, policy, schedule and follow-up references bind to the same learner and goal', () => {
+  const first = coursePlan(), second = coursePlan('fictional-plan-revised', first), policy = adaptationPolicy(), forecast = planningForecast(), decision = adaptationEvent();
+  const revision = {...adaptationEvent('fictional-revision'), kind: 'revision', target_plan_id: second.id, added_minutes: 15, occurred_at: second.frozen_at, authorization: {kind: 'learner_request', ref: second.change.approval_ref}};
+  const schedule = {...adaptationEvent('fictional-schedule'), kind: 'schedule', action: 'reschedule', lesson_ids: [], forecast_id: forecast.id, authorization: {kind: 'learner_request', ref: forecast.request_ref}};
+  const follow = {...adaptationEvent('fictional-follow-up'), kind: 'follow_up', trigger: {kind: 'follow_up', detail: 'Fictional follow-up', evidence_refs: ['fictional-evidence']}, follow_up_of: decision.id, outcome: 'still_needs_support'};
+  const cases = [
+    [revision, e => { e.target_plan_id = first.id; }, 'adaptive_target_plan_invalid'],
+    [revision, e => { e.added_minutes = -1; }, 'adaptive_revision_budget_invalid'],
+    [revision, e => { e.authorization.ref = 'another-approval'; }, 'adaptive_authorization_invalid'],
+    [revision, e => { e.authorization.kind = 'proposal'; }, 'adaptive_authorization_invalid'],
+    [schedule, e => { e.forecast_id = 'missing-forecast'; }, 'adaptive_forecast_binding_invalid'],
+    [schedule, e => { e.authorization.ref = 'another-request'; }, 'adaptive_authorization_invalid'],
+    [follow, e => { e.follow_up_of = e.id; }, 'adaptive_follow_up_binding_invalid'],
+    [follow, e => { e.outcome = 'mastered'; }, 'adaptive_follow_up_binding_invalid'],
+    [decision, e => { e.id += '-invalid'; e.authorization = {kind: 'policy', ref: policy.acceptance_ref}; e.policy_id = 'missing-policy'; }, 'adaptive_policy_binding_invalid'],
+    [decision, e => { e.id += '-invalid'; e.trigger.evidence_refs = []; }, 'adaptive_trigger_evidence_invalid']
+  ];
+  const initial = {curriculum_plans: [first, second], active_curriculum_id: second.id, adaptation_policies: [policy], adaptation_events: [decision], planning_forecasts: [forecast]};
+  const good = adaptiveFixture(initial);
+  updateCheckpoint(good, n => { n.adaptation_events.push(revision, schedule, follow); }); assert.equal(run(good).status, 'verified');
+  for (const [record, change, expected] of cases) {
+    const f = adaptiveFixture(initial), bad = copy(record); change(bad);
+    updateCheckpoint(f, n => { n.adaptation_events.push(bad); }); reason(run(f), expected); assert.equal(f.s.writes, 0);
+  }
+});
+test('callable adaptive cloud smoke is pure memory, preserves evidence and leaves every Google service unused', () => {
+  const isolated = vm.createContext({console});
+  for (const service of ['DriveApp', 'PropertiesService', 'LockService', 'ScriptApp', 'Utilities', 'CacheService']) {
+    Object.defineProperty(isolated, service, {get() { throw Error('Adaptive smoke attempted Google service access: ' + service); }});
+  }
+  vm.runInContext(fs.readFileSync(path.join(__dirname, 'Code.gs'), 'utf8'), isolated);
+  const result = isolated.testEnglishAdaptiveCompatibility();
+  assert.equal(result.status, 'fictional_adaptive_compatibility_verified'); assert.equal(result.checks, 12);
+  assert.equal(result.drive_writes, 0); assert.equal(result.production_configuration_changed, false); assert.equal(result.trigger_changes, 0); assert.equal(result.mastery_changes, 0);
 });
 test('same ID with identical bytes across Drive IDs coalesces and archives every alias', () => {
   const f = fixture(); const r = f.s.read('request-file'); f.s.put('duplicate-request-file', f.c.inbox_folder_id, r.name, r.text);

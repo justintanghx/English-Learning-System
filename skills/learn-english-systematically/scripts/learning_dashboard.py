@@ -476,7 +476,7 @@ def curriculum_view(state, goals, tz):
     course = curriculum_metrics(state)
     opening = ('<section class="section-block curriculum-panel"><div class="section-heading"><div>'
                '<p class="eyebrow">YOUR COURSE · STABLE BY DESIGN</p><h2>完整课程地图</h2></div>'
-               '<p>目录固定 · 课次接续 · 每课留证</p></div>')
+               '<p>目标稳定 · 路径有据调整 · 每课留证</p></div>')
     if course.get("status") == "not_planned":
         return (opening + '<div class="course-empty"><strong>逐课课程表尚未封存</strong>'
                 '<p>完成必要诊断后，教师会呈现阶段、单元、每课内容、时间预算与验收安排，'
@@ -491,18 +491,27 @@ def curriculum_view(state, goals, tz):
              '<div class="course-stats">']
     stats = [("已完成课次", f'{completed} / {total}', f'剩余 {course["remaining_lessons"]} 课'),
              ("课程完成率", percentage(course["course_pct"]) + '%', "按完整完成的课次计算"),
-             ("计划工作量完成率", percentage(course["course_minutes_pct"]) + '%', "按冻结计划分钟计算"),
-             ("实际学习时间", number(course["actual_minutes"]) + ' 分钟', "不等于已掌握能力")]
+             ("活动工作量完成率", percentage(course["course_minutes_pct"]) + '%', "按已完成且证据齐备的计划活动计算"),
+             ("本目标累计时间", number(course.get("goal_actual_minutes", course["actual_minutes"])) + ' 分钟', "跨课程版本去重，不等于已掌握能力")]
     for label, value, note in stats:
         parts.append('<div class="metric-card"><span>' + label + '</span><strong>' + safe(value) +
                      '</strong><small>' + safe(note) + '</small></div>')
     parts.append('</div><div class="course-budget"><p><strong>全程预算</strong> ' + duration_range(planned) +
                  '</p><p><strong>未完成课次预算</strong> ' + duration_range(remaining) + '</p>')
+    baseline_goal = next((g for g in state.get("goal_versions", []) if g["id"] == course["goal_id"]), {})
+    baseline_minutes = sum(u.get("planned_minutes", 0) for u in baseline_goal.get("units", []))
+    parts.append('<p><strong>原始目标预算</strong> ' + number(baseline_minutes) + ' 分钟 · '
+                 '<strong>当前课程预算</strong> ' + number(planned["likely_minutes"]) + ' 分钟</p>' +
+                 '<p>本版本新增实际投入 ' + number(course.get("current_plan_actual_minutes", course["actual_minutes"])) +
+                 ' 分钟；全档案课程累计 ' + number(course["actual_minutes"]) + ' 分钟。</p>')
+    if abs(baseline_minutes - planned["likely_minutes"]) > 0.001:
+        parts.append('<p class="runtime-note">教学预算已按保存的课程修订调整。活动工作量百分比使用当前目录分母，'
+                     '不能直接与旧版百分比比较；原目标标准和能力证据保持独立。</p>')
     weekly = state.get("profile", {}).get("weekly_minutes")
     if numeric(weekly) and weekly > 0:
         parts.append('<p>按每周 ' + number(weekly) + ' 分钟估计，未完成课次约需 ' +
                      f'{remaining["min_minutes"] / weekly:.1f}–{remaining["max_minutes"] / weekly:.1f}' +
-                     ' 个学习周；延迟验收窗口另须满足。部分课剩余时间尚无可靠估计时保留整课预算。</p>')
+                     ' 个工作量学习周；按未完成活动估计，延迟验收窗口与实际日历安排另须满足。</p>')
     parts.append('</div><p class="section-note">课次完成记录实际活动与产出。目标达标另由独立、未见和延迟证据计算；'
                  '视频播放或语音通话不会自动增加掌握率。</p>')
     next_lesson = course.get("next_lesson")
@@ -566,11 +575,71 @@ def curriculum_view(state, goals, tz):
         parts.append('</details>')
     plans = state.get("curriculum_plans", [])
     if len(plans) > 1:
-        parts.append('<details><summary>课程版本记录</summary>' + table(("版本", "接受时间", "变更原因"), [
-            (safe(p["id"]), date(p.get("accepted_at"), tz), safe(p.get("change", {}).get("reason", "首次课程")))
+        parts.append('<details><summary>课程版本记录</summary>' + table(("版本", "接受时间", "计划分钟", "变更原因"), [
+            (safe(p["id"]), date(p.get("accepted_at"), tz), number(sum(l["budget"]["likely_minutes"] for l in p["lessons"])),
+             safe(p.get("change", {}).get("reason", "首次课程")))
             for p in plans]) + '</details>')
     parts.append('<p class="section-note">本页是当前档案快照。换窗口后读取同一课程版本和课次事件；'
-                 '目录、课序、课量变动须另存经学习者接受的版本，旧目录保留。</p></section>')
+                 '目录、课序、课量变动须依据已接受的调整政策或明确新要求另存版本，旧目录保留。</p></section>')
+    return ''.join(parts)
+
+
+def adaptive_view(state, tz):
+    from adaptive_learning import metrics as adaptive_metrics
+    view = adaptive_metrics(state)
+    opening = ('<section class="section-block adaptive-panel"><div class="section-heading"><div>'
+               '<p class="eyebrow">ADAPTIVE TEACHING · CONTINUOUS MEMORY</p><h2>教学调整与学习排程</h2></div>'
+               '<p>记录原因 · 保留已学 · 检查效果</p></div>')
+    forecast = view.get("forecast")
+    parts = [opening]
+    if forecast is None:
+        parts.append('<p class="empty-note">尚未保存课次排程。完成必要诊断并接受课程后，'
+                     '教师依据每次可用时间分配活动；不会为展示而生成虚构课次。</p>')
+    else:
+        constraints = forecast["constraints"]
+        stale = view.get("stale", False)
+        parts.append('<div class="course-stats">')
+        stats = [("每次学习上限", number(constraints["session_minutes"]) + ' 分钟'),
+                 ("每周可用时间", number(constraints["weekly_minutes"]) + ' 分钟'),
+                 ("本次预测课次", str(len(forecast["sessions"])) + ' 次'),
+                 ("剩余活动工作量", number(forecast["remaining_minutes"]["likely_minutes"]) + ' 分钟')]
+        for label, value in stats:
+            parts.append('<div class="metric-card"><span>' + label + '</span><strong>' + safe(value) + '</strong></div>')
+        parts.append('</div>')
+        if stale:
+            parts.append('<p class="runtime-note"><strong>排程待刷新。</strong>预测后已有新的学习或准备度记录，'
+                         '下列安排保留为历史快照；教师须据当前断点重排再接续。</p>')
+        elif forecast["status"] == "blocked":
+            parts.append('<p class="runtime-note">部分活动需要补足前置能力、教师复核或重新拆分任务，'
+                         '未把受阻活动强行塞入短课；完成支持后重新生成安排。</p>')
+        parts.append('<p class="section-note">以下课次按当前目录的未完成活动分配，不改变逻辑课程编号。'
+                     '条件课次须先满足前置任务或日期；工作量周数不是毕业日期。实际学习时间与掌握程度分别记录。</p>')
+        lessons = {l["id"]: l for p in state.get("curriculum_plans", []) if p["id"] == forecast["plan_id"] for l in p["lessons"]}
+        rows = []
+        for session in forecast["sessions"]:
+            blocks = []
+            for block in session["blocks"]:
+                lesson = lessons[block["lesson_id"]]
+                activity = next(a for a in lesson["activities"] if a["id"] == block["activity_id"])
+                blocks.append(lesson["title"] + ' / ' + activity["title"] + ' · ' + number(block["minutes"]) + ' 分钟' +
+                              (' · 第 ' + str(block["part"]) + ' 段' if block["part"] > 1 else ''))
+            rows.append((str(session["ordinal"]), number(session["minutes"]) + ' 分钟', safe('；'.join(blocks)),
+                         '满足前置条件后' if any(b["conditional"] for b in session["blocks"]) else '按当前断点接续'))
+        parts.append('<details open><summary>可接续课次 · ' + safe(forecast["id"]) + '</summary>' +
+                     table(("次序", "时间", "学习任务", "条件"), rows) + '</details>')
+        if forecast["excluded_lesson_ids"]:
+            parts.append('<p>需先处理的课程：' + safe('、'.join(forecast["excluded_lesson_ids"])) + '</p>')
+    labels = {"scaffold": "调整支架", "targeted_practice": "针对性练习", "reorder_future": "调整未来顺序",
+              "reschedule": "调整课时安排", "recheck": "再次诊断", "escalate": "呈现取舍方案", "continue": "继续原路径"}
+    if view["events"]:
+        parts.append('<details><summary>教学调整记录 · ' + str(len(view["events"])) + ' 条</summary>' +
+                     table(("时间", "动作", "原因", "后续核查"), [
+                         (date(e["occurred_at"], tz), labels[e["action"]], safe(e["reason"]),
+                          safe(e.get("outcome", e["review_after_ref"]))) for e in view["events"]]) + '</details>')
+    if view["pending_follow_up_ids"]:
+        parts.append('<p>待检查调整效果：' + str(len(view["pending_follow_up_ids"])) + ' 项。'
+                     '一次完成或一次未通过都不会自动更改目标标准。</p>')
+    parts.append('</section>')
     return ''.join(parts)
 
 
@@ -592,6 +661,7 @@ def render_page(state, goals, verification_receipt=None, quality_review=None):
             parts.append(goal_view(g, g["goal_id"] == state["active_goal_id"], tz))
         parts.append('</section>')
     parts.append(curriculum_view(state, goals, tz))
+    parts.append(adaptive_view(state, tz))
     parts.append(quality_view(state, tz, quality_review))
     if state["next_actions"]:
         parts.extend(('<section class="next-panel"><p class="eyebrow">NEXT SESSION</p><h2>下一步</h2>',

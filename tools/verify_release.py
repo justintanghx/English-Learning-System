@@ -40,7 +40,7 @@ def lifecycle():
             raw = (exported / name).read_bytes()
             if hashlib.sha256(raw).hexdigest() != entry["file_sha256"] or len(raw) != entry["bytes"]:
                 raise RuntimeError(f"Exported file fingerprint differs: {name}")
-        required = {"scripts/runtime_checks.py", "scripts/learning_archive.py", "scripts/learning_engine.py", "scripts/assessment_quality.py", "scripts/curriculum_runtime.py", "scripts/lesson_media.py", "scripts/voice_bridge.py"}
+        required = {"scripts/runtime_checks.py", "scripts/learning_archive.py", "scripts/learning_engine.py", "scripts/assessment_quality.py", "scripts/curriculum_runtime.py", "scripts/lesson_media.py", "scripts/voice_bridge.py", "scripts/adaptive_learning.py"}
         if not required <= index["files"].keys():
             raise RuntimeError("Portable export omitted a runtime dependency")
         run([exported / "scripts/learning_engine.py", "init", "--name", "Fictional", "--out", project / "state.json"], env=env)
@@ -50,6 +50,7 @@ def lifecycle():
         run([exported / "scripts/assessment_quality.py", "--help"], env=env)
         run([exported / "scripts/curriculum_runtime.py", "validate", project / "state.json"], env=env)
         run([exported / "scripts/voice_bridge.py", "--help"], env=env)
+        run([exported / "scripts/adaptive_learning.py", "metrics", "--state", project / "state.json"], env=env)
         run([exported / "scripts/lesson_media.py", "--help"], env=env)
         return {"install": "passed", "verify": "passed", "repeat": "unchanged",
                 "registered_selftests": sum(line.startswith("PASS ") for line in checks.splitlines()),

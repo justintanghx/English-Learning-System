@@ -505,6 +505,8 @@ def validate(state, allow_unsealed=False):
     errors.extend(validate_voice(state))
     from lesson_media import validate_reviews
     errors.extend(validate_reviews(state))
+    from adaptive_learning import validate_state as validate_adaptive
+    errors.extend(validate_adaptive(state))
     return errors
 
 

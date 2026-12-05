@@ -14,8 +14,9 @@ from learning_engine import canonical, digest, instant, now, number, validate, w
 
 
 APPEND_FIELDS = ("goal_versions", "observations", "assessments", "sessions", "learning_items",
-                 "curriculum_plans", "lesson_events", "voice_sessions")
-CURRENT_FIELDS = ("status", "active_goal_id", "active_curriculum_id", "next_actions", "profile", "baseline_at")
+                 "curriculum_plans", "lesson_events", "voice_sessions", "adaptation_policies",
+                 "adaptation_events", "planning_forecasts", "readiness_events")
+CURRENT_FIELDS = ("status", "active_goal_id", "active_curriculum_id", "active_forecast_id", "next_actions", "profile", "baseline_at")
 SUPPORTED_KINDS = {"goal_intent_and_routing_completed", "baseline_block_completed", "checkpoint_delta"}
 NEXT_BLOCK_LABELS = {
     "baseline_language_support_24": "语言运用初测（24题）",

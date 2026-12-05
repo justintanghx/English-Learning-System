@@ -24,9 +24,9 @@ import zipfile
 import zlib
 
 
-DEPLOYMENT_RELEASE = "2026.12.05.6"
-TEACHING_VERSION = "1.2.0"
-CANONICAL_SHA256 = "2c1269ac53aba03b94d48cb144ca0dd3db1442555229a8564f58299d0fb52d05"
+DEPLOYMENT_RELEASE = "2026.12.06.1"
+TEACHING_VERSION = "1.3.0"
+CANONICAL_SHA256 = "5fe4254b7edc29503fec535f67b9d5da74ced54ecbafb2669ad4027a9e57de40"
 REPOSITORY_ID = "1478894447"
 MANIFEST = "assets/runtime-integrity.json"
 TIMEZONES = "assets/timezone-data.json"
@@ -40,6 +40,7 @@ CANONICAL_FILES = (
     "assets/video-lesson.example.json", "assets/voice-session.example.json",
     "references/assessment.md", "references/assessment-quality.md",
     "references/cloud-handoff.md", "references/curriculum.md",
+    "references/adaptive-teaching.md",
     "references/multimodal.md", "references/voice-sessions.md",
     "references/data-contract.md", "references/memory-and-feedback.md",
     "references/pedagogy.md", "scripts/learning_engine.py",
@@ -47,6 +48,7 @@ CANONICAL_FILES = (
     "scripts/learning_archive.py", "scripts/export_handoff.py",
     "scripts/review_scheduler.py", "scripts/assessment_quality.py",
     "scripts/curriculum_runtime.py", "scripts/lesson_media.py", "scripts/voice_bridge.py",
+    "scripts/adaptive_learning.py",
 )
 PACKAGE_FILES = set(CANONICAL_FILES) | {
     "references/release-entry.md", "scripts/gemini_runtime.py", MANIFEST,
@@ -54,12 +56,12 @@ PACKAGE_FILES = set(CANONICAL_FILES) | {
 }
 TOOLS = ("learning_engine", "learning_archive", "runtime_checks",
          "review_scheduler", "export_handoff", "assessment_quality",
-         "curriculum_runtime", "lesson_media", "voice_bridge")
+         "curriculum_runtime", "lesson_media", "voice_bridge", "adaptive_learning")
 HASH_RE = re.compile(r"[0-9a-f]{64}\Z")
 GENERATION_RE = re.compile(r"runtime-[0-9a-f]{32}\Z")
 CACHE_RE = re.compile(r"scripts/__pycache__/(?:learning_engine|learning_dashboard|"
                       r"runtime_checks|learning_archive|export_handoff|review_scheduler|"
-                      r"assessment_quality|curriculum_runtime|lesson_media|voice_bridge|gemini_runtime)\.[A-Za-z0-9_-]+(?:\.opt-[0-2])?\.pyc\Z")
+                      r"assessment_quality|curriculum_runtime|lesson_media|voice_bridge|adaptive_learning|gemini_runtime)\.[A-Za-z0-9_-]+(?:\.opt-[0-2])?\.pyc\Z")
 
 
 class RecoveryError(ValueError):
@@ -382,6 +384,7 @@ def smoke_tests(skill, workspace, tz_name, env):
             ("fictional_init", "learning_engine.py", ["init", "--out", str(state), "--name", "RuntimeRecoveryCheck", "--timezone", tz_name]),
             ("fictional_validate", "learning_engine.py", ["validate", str(state)]),
             ("fictional_metrics", "learning_engine.py", ["metrics", str(state)]),
+            ("adaptive_metrics", "adaptive_learning.py", ["metrics", "--state", str(state)]),
             ("fictional_dashboard", "learning_engine.py", ["render", str(state), "--out", str(root / "dashboard.html")]),
             ("teaching_export", "export_handoff.py", [str(root / "teaching-export")]),
         )
