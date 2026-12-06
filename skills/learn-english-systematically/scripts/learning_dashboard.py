@@ -105,6 +105,44 @@ def score_source(source, tz):
             " · " + date(source.get("occurred_at"), tz) + " · " + safe(source.get("id", "")))
 
 
+def graduation_evidence_view(g, tz):
+    """Explain the final-assessment source without fabricating a new score."""
+    status = g.get("graduation_applicability_status")
+    if status is None:
+        return ""
+    labels = {
+        "missing": "尚无本目标可用的正式终测",
+        "current_goal_final": "本目标正式终测符合要求",
+        "current_final_not_eligible": "本目标最新终测尚不符合结业要求",
+        "reused": "原正式终测经复核适用于当前课程结构",
+        "revoked": "原终测的本次适用性引用已撤销",
+        "withdrawn": "原终测已退出当前结业判断",
+        "superseded": "已有后续终测，需要重新核对适用性",
+        "later_failure": "后续独立表现未通过，需要补强与复核",
+        "needs_review": "证据存在争议，需要复核",
+        "incompatible": "终测引用条件不相容，需要重新判断",
+    }
+    parts = ['<div class="graduation-evidence"><h3>正式结业证据</h3><p><strong>' +
+             safe(labels.get(status, "正式终测适用性待复核")) + '</strong></p>']
+    source = g.get("graduation_assessment_source")
+    if isinstance(source, dict):
+        rows = [("原终测记录", safe(source.get("assessment_id") or "待核对")),
+                ("证据所属目标", safe(source.get("source_goal_id") or "待核对"))]
+        if source.get("revision_id"):
+            rows.append(("适用性复核版本", safe(source["revision_id"])))
+        if source.get("occurred_at"):
+            rows.append(("原终测时间", date(source["occurred_at"], tz)))
+        parts.append(table(("依据", "来源"), rows))
+    if status == "reused" and g.get("graduation_assessment_reused") is True:
+        parts.append('<p>引用原终测的适用性复核结果。原卷与旧分数继续保留原归属，'
+                     '本目标没有因此新增考试、初测或增分；能力条目的独立掌握证据仍须满足结业要求。</p>')
+    elif status in {"revoked", "withdrawn", "superseded", "later_failure", "needs_review", "incompatible"}:
+        parts.append('<p>原始记录继续保留，当前结业判断已停止使用这项引用。'
+                     '教师应依据具体缺口安排复核，不重做无关的已完成初测。</p>')
+    parts.append('</div>')
+    return ''.join(parts)
+
+
 def goal_view(g, active, tz):
     gid = g["goal_id"]
     if not gid:
@@ -158,6 +196,7 @@ def goal_view(g, active, tz):
                       f'<p>技能　{SKILLS[a["skill"]]}　　权重　{a["weight"]:g}　　验收条件　{safe(condition)}</p>',
                       '<p>必要检查　' + safe("、".join(checks)) + '。两次不同新情境独立通过并间隔至少 7 天。</p>',
                       "<p>证据记录　" + safe("、".join(a["evidence_ids"]) or "尚无合格记录") + "</p></details>"))
+    parts.append(graduation_evidence_view(g, tz))
     if g["graduation_ready"]:
         parts.append("<p>已满足本目标结业条件。</p>")
     parts.append("</details>")

@@ -114,11 +114,21 @@ request_id=<UNIQUE_ASCII_FICTIONAL_REQUEST_ID>，event_id=<UNIQUE_ASCII_FICTIONA
 
 ### 课程修订与教学时间预算
 
-`curriculum_plans`、`lesson_events`、`voice_sessions` 保持只追加，已保存记录连新增内部字段也不能就地改变。课程可以在同一学习者、同一目标下追加已批准的新版本，`active_curriculum_id` 随修订链前进；原课程和原作答保持完整。跨目标借用旧课程作为父版本、退回已被替代的课程、没有批准记录的替换均被拒绝。
+`curriculum_plans`、`lesson_events`、`voice_sessions` 保持只追加，已保存记录连新增内部字段也不能就地改变。课程可以在同一学习者、同一目标下追加已批准的新版本，`active_curriculum_id` 随修订链前进；原课程和原作答保持完整。跨目标沿用父课程必须绑定下节说明的已接受目标修订；没有该记录、退回已被替代的课程或没有批准依据的替换均被拒绝。
 
 课程仍使用 `schema_version=1.0`。新课程修订可以附带可选 `teaching_budget`，明确记录原目标哈希、各单元新的教学分钟、原因、授权引用与授权时刻。发布器检查预算仍绑定原目标封存哈希，授权引用等于本次 `change.approval_ref`，授权时刻等于 `change.approved_at` 的同一时刻，并位于前后课程封存时间之间；单元分钟必须为有限正数，至少 `0.1`。**增加教学时间不会修改目标标准、原成绩或已获得的掌握证据。**
 
 这里的云端检查范围是身份、引用、不可变历史与发布指针。正式 Python 引擎仍负责完整课程摘要、单元覆盖、课时合计、先修关系、活动等价性、调整授权范围与证据含义。脚本不会用 JavaScript 序列化结果重算 Python 的课程封存哈希，也不会把时间预算、日期或课程完成率解释成能力等级。
+
+### 目标协商与正式终测适用性
+
+`goal_proposals` 保存可审阅的变更方案，`goal_revisions` 保存已经接受的目标与课程转换。两者使用唯一 ID，并严格保留已保存的数组前缀。提案本身不改变当前目标；切换当前目标须在同一候选中提供唯一的新接受记录，绑定前后目标、前后课程及其封存摘要、原提案摘要、接受时间与学习者的明确要求。课程历史映射须与所接受的提案一致，不能在发布时增加未复核的来源。
+
+目标变更清空当前排程指针，之后按新目标的未完成工作建立新预测。恢复旧方向也建立新修订，不能把档案直接指回旧目标、旧课程或旧检查点。旧的测评、初测小块、活动断点和实际时间始终保留。
+
+纯 `curriculum_restructure` 可在提案中包含经过明确复核的 `final_applicability`，引用原正式终测及其摘要、比较条件摘要与复核记录；接受记录必须原样保留这份引用。发布器检查原测评确为已有 `final`、来源目标存在、复核早于提案且晚于测评，以及范围与条件匹配声明。它不复制一份新的测评、不重写旧分数，也不在 JavaScript 中判定目标能力等价性。
+
+可选 `assessment_applicability_events` 记录 `revoke_reference` 或 `withdraw_source`。撤销引用须绑定接受版本及原终测，撤回来源须绑定原终测；记录包含复核人、原因、证据引用与时间。所有事件只追加，原始 assessment 保留。正式 Python 引擎核对完整对象摘要、能力标准与模态、验收范围、材料暴露、后续失败和争议，并计算当前结业资格；云端回执仅证明该检查点按协议保存成功。
 
 ### 自适应教学与排课预测
 
@@ -138,7 +148,7 @@ request_id=<UNIQUE_ASCII_FICTIONAL_REQUEST_ID>，event_id=<UNIQUE_ASCII_FICTIONA
 
 这些是**发布一致性检查**。单次活动是否可以拆分、完整课程覆盖、先修准备度、哪些课应暂缓、累计新增教学时间是否仍在批准范围内、排课分钟合计、能力掌握与教学效果，均由正式 Python 校验器和教学流程负责。宿主提交前仍须通过这些完整校验；云端成功回执只证明指定检查点已被发布，并不认证其中的教学效果。
 
-升级已有私有脚本时只替换 `Code.gs`，保留现有 Script Properties、固定 manifest ID 和原有唯一生产定时触发器；本次功能不需要重新安装触发器。可先手动运行 `testEnglishCurriculumCompatibility()` 和 `testEnglishAdaptiveCompatibility()`：两者只使用虚构内存对象，不访问 Google 服务、不读写生产配置、不写 Drive，也不增加或删除触发器。自适应自测返回 `fictional_adaptive_compatibility_verified`、`checks=12`、`drive_writes=0`、`trigger_changes=0`、`mastery_changes=0`；这证明代码内的发布检查可运行，**不替代真实 Drive 传输或正式学习进度同步的验收**。
+升级已有私有脚本时只替换 `Code.gs`，保留现有 Script Properties、固定 manifest ID 和原有唯一生产定时触发器；本次功能不需要重新安装触发器。可先运行课程、自适应、目标变更和终测适用性的四个纯内存自测，分别检查 6、12、7、8 项，共 33 项。它们只使用虚构内存对象，不访问 Google 服务、不读写生产配置、不写 Drive，也不增加或删除触发器；这证明代码内的发布检查可运行，**不替代真实 Drive 传输或正式学习进度同步的验收**。
 
 | 情况 | 处理 |
 | --- | --- |
@@ -166,6 +176,8 @@ Google 官方 [Apps Script 配额](https://developers.google.com/apps-script/gui
 | --- | --- |
 | `testEnglishCurriculumCompatibility()` | 纯内存虚构课程修订检查，不访问 Google 服务或生产状态 |
 | `testEnglishAdaptiveCompatibility()` | 纯内存虚构自适应历史、预算、预测指针及准备度绑定检查，无云端写入 |
+| `testEnglishGoalChangeCompatibility()` | 纯内存提案、明确接受、跨目标课程及历史绑定检查，无云端写入 |
+| `testEnglishFinalApplicabilityCompatibility()` | 纯内存终测引用、撤销、来源撤回与原答案保留检查，无云端写入 |
 | `diagnoseEnglishSync()` | 只读检查生产配置，报告实际触发器数量；不测试内容写入 |
 | `runEnglishSyncOnce()` | 取得 ScriptLock 后处理一次队列；未启用/非本发布模式时不写 |
 | `installEnglishSyncTrigger()` | 仅在 enabled 且 apps_script 模式下显式创建一个定时触发器 |
