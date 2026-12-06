@@ -14,8 +14,10 @@ from learning_engine import canonical, digest, instant, now, number, validate, w
 
 
 APPEND_FIELDS = ("goal_versions", "observations", "assessments", "sessions", "learning_items",
-                 "curriculum_plans", "lesson_events", "voice_sessions")
-CURRENT_FIELDS = ("status", "active_goal_id", "active_curriculum_id", "next_actions", "profile", "baseline_at")
+                 "curriculum_plans", "lesson_events", "voice_sessions", "adaptation_policies",
+                 "adaptation_events", "planning_forecasts", "readiness_events",
+                 "goal_proposals", "goal_revisions", "assessment_applicability_events")
+CURRENT_FIELDS = ("status", "active_goal_id", "active_curriculum_id", "active_forecast_id", "next_actions", "profile", "baseline_at")
 SUPPORTED_KINDS = {"goal_intent_and_routing_completed", "baseline_block_completed", "checkpoint_delta"}
 NEXT_BLOCK_LABELS = {
     "baseline_language_support_24": "语言运用初测（24题）",
@@ -410,6 +412,7 @@ def _diagnostic_event(state, record, forms):
 
 def _delta_event(state, record):
     """Append records; current-field changes require exact before-value checks."""
+    before = copy.deepcopy(state)
     event = record["event"]
     appends, current = event.get("append", {}), event.get("set_fields", {})
     if not isinstance(appends, dict) or not isinstance(current, dict):
@@ -438,6 +441,13 @@ def _delta_event(state, record):
             raise ValueError("Each set_fields entry needs exactly before and after")
         if state.get(field) != change["before"]:
             raise ValueError(f"Concurrent or stale change to {field}; no last-writer-wins")
+        if field == "active_goal_id" and change["before"] is not None and change["before"] != change["after"]:
+            revisions = [r for r in appends.get("goal_revisions", [])
+                         if r.get("status") == "accepted"
+                         and r.get("from_goal_id") == change["before"]
+                         and r.get("to_goal_id") == change["after"]]
+            if len(revisions) != 1:
+                raise ValueError("Changing an active goal requires one accepted goal revision")
         if field == "profile":
             if not isinstance(change["after"], dict):
                 raise ValueError("Profile must remain an object")
@@ -452,6 +462,10 @@ def _delta_event(state, record):
         if field == "baseline_at":
             keep_existing(state["baseline_at"], change["after"], "baseline_at")
         state[field] = copy.deepcopy(change["after"])
+    from goal_management import validate_transition
+    errors = validate_transition(before, state)
+    if errors:
+        raise ValueError("Invalid goal transition: " + "; ".join(errors))
 
 
 def restore_archive(bundle, *, forms=None, allow_legacy_missing_hash=False):

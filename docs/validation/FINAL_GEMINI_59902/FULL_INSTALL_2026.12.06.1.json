@@ -1,0 +1,43 @@
+{
+  "record_type": "full_in_place_update",
+  "status": "updated_and_verified",
+  "tested_canonical_sha256": "59902fffb0becb46b80c76fc09f96f671ebb2a662b8d10153fcfe706c08b3149",
+  "evidence_classification": {
+    "independent_browser_observations": "Original skill manager still shows 15 installed skills; the original named Full has Use now and Uninstall. A new Task was then launched from its Use now entry.",
+    "host_tool_trace": "Latest attached Full ZIP hash checked, original skill updated and enabled, only current task local Full cache refreshed, official lookup/resource tools read installed resources and compared all files.",
+    "host_report": "Saved-resource digests and counts below were captured from the actual maintenance task response. Fresh independent runtime verification is recorded separately."
+  },
+  "host_result": {
+    "skill": "learn-english-systematically-full",
+    "update_status": "updated",
+    "enabled": true,
+    "version": "1.3.0",
+    "deployment": "2026.12.06.1",
+    "chat_skill_modified": false,
+    "source_zip": {
+      "bytes": 418538,
+      "sha256": "5c803a1eff6a7830c9416690ddb2ef96e681147ff1e2dfe711d0a42c410b44b6"
+    },
+    "counts": {
+      "total_files": 38,
+      "manifest_files": 37,
+      "canonical_files": 32,
+      "saved_supporting_resources": 37
+    },
+    "hashes": {
+      "canonical_sha256": "59902fffb0becb46b80c76fc09f96f671ebb2a662b8d10153fcfe706c08b3149",
+      "manifest_sha256": "5fd8b9be19078e518f382faf78a50cb9bd33aaf75db6919a403cd6d4598ebfb4",
+      "gemini_runtime_py": "f0cd3b99bd2d8769efda4f7ec7f6bc79f5588679a11f55bcb7680d08c2578a4d",
+      "scripts": {
+        "curriculum_runtime.py": "fcc2782eec9913beb262fc9bc6d572653b6ac2596dda77e2b8381114e6d26020",
+        "adaptive_learning.py": "4f3c07cab3944147f7361fef2ddea3b7a2bb875a8eddc79799b9d206ffa25e88",
+        "goal_management.py": "3c4a1749d3bc0d32cd2a71b2a239831a769e154303c684077c01868630d07c8d",
+        "learning_dashboard.py": "2883a2db69d9fb1b0ada5907c1ad2c42d80856b592086653a86f9443c9b7aa89"
+      }
+    },
+    "manifest_all_37_match": true,
+    "canonical_all_32_match": true,
+    "per_file_diffs": [],
+    "skill_md_note": "lookup_skills injects platform frontmatter (user: prefix and file_names list) in its preamble; SKILL.md body and all 37 supporting resources match the attachment byte-for-byte after refreshing this task's local Full cache."
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "deployment_release": "2026.12.06.1",
+  "status": "historical_appsscript_evidence_partially_recovered",
+  "evidence_provenance": {
+    "recovery_status": "reconstructed_from_preserved_historical_host_responses",
+    "original_execution_release": "2026.12.06.1",
+    "restored_on": "2026-12-06",
+    "new_host_execution_performed_during_recovery": false,
+    "method": "Read-only DOM extraction of existing private Gemini task replies; JSON parsed locally. The original annotated report file was lost, so this is a new evidence envelope and does not claim the old report-file hash.",
+    "original_response_digests": [
+      {
+        "file": "recovered-sandbox-host-01-queued.json",
+        "bytes": 1794,
+        "sha256": "a2c57316d9d85fafef5cab2b3ebeb2934ea6523d1e0711dc3c03d419cf4b3120"
+      },
+      {
+        "file": "recovered-sandbox-host-02-queued.json",
+        "bytes": 1709,
+        "sha256": "3958985ed5cacb2bd4c1630fdcac0cfc1bc7b8987c49c17d218b7cb001e32344"
+      },
+      {
+        "file": "recovered-sandbox-host-02-publication-and-duplicate.json",
+        "bytes": 1659,
+        "sha256": "0d302f0125bb8dfd84302d17bbbdd5e11fc4e33e73bc9783912d64eed7e370de"
+      }
+    ],
+    "privacy": "Private task URLs, Drive IDs and private workspace identifiers are omitted from this report."
+  },
+  "source_recovery": {
+    "method": "Original Apps Script project exported by the existing Drive connector; Code server_js source UTF-8 bytes extracted without normalization.",
+    "bytes": 80090,
+    "sha256": "b6045c35e8276a5c7e44edb052bc4ab87311d3d4f6fbb63fd18037af6fb0ba8f",
+    "matches_frozen_release_source": true,
+    "new_script_execution_during_recovery": false
+  },
+  "preserved_task_reports": {
+    "host01_queued": {
+      "status": "queued_pending_backend_sync",
+      "revision_transition": "3 -> 4",
+      "folder_parent_check": "verified_all_under_isolated_fictional_hub",
+      "m0_manifest": {
+        "file_sha256": "8224203c8be7b478a29b312f5016a70aafebbe0988d04b05629e3eb850f6d6b5",
+        "readback_verified": true
+      },
+      "c0_checkpoint": {
+        "file_sha256": "46841ebbb7c5785ee986acc2350efda846e9170bf6ed2e2b5a069b19dd18bb1d",
+        "readback_verified": true
+      },
+      "created_and_verified": {
+        "event": {
+          "file_sha256": "adef779d3db6b7c25a80482f8c3d0853fa12ddf730b3bbbd2a402ffca6dae918",
+          "readback_verified": true
+        },
+        "c1_checkpoint": {
+          "title": "state-r0004-fictional-host.json",
+          "file_sha256": "c427f261145c3c5a6aa220868a2bdf03d85a9dc96c9b5ccfe4767382cd1223c2",
+          "readback_verified": true
+        },
+        "candidate_manifest": {
+          "title": "candidate-manifest-r0004-fictional-host.json",
+          "file_sha256": "60f0fced7477601bfd990590fbb8ec8d490414c1a7ae58fa858eeff39135d0a2",
+          "readback_verified": true
+        },
+        "sync_request": {
+          "title": "sync-request-fictional-sync-20261206-1-host-01.json",
+          "request_sha256": "2afdea79c0b5879a4bbfe06e758a6888d9663451c07961af0ed2ac2b7c0caa7a",
+          "readback_verified": true
+        }
+      },
+      "preserved_bytes_dirs": {
+        "outbound": "sandbox_work",
+        "readback": "downloads"
+      }
+    },
+    "host02_queued": {
+      "status": "queued_pending_backend_sync",
+      "revision_transition": "4 -> 5",
+      "m0_manifest": {
+        "file_sha256": "52441c8aada634e3c371602aef61e0862da992c6c26eb3879cfe61dc8e0559f4",
+        "readback_verified": true
+      },
+      "c0_checkpoint": {
+        "file_sha256": "0c8ca946e8a8797925e87f28daba6a5c1524c0b3fe3406e9de5b5d6fb688f435",
+        "readback_verified": true
+      },
+      "created_and_verified": {
+        "event": {
+          "file_sha256": "703506678355ade5d93fc9dcbe7f887047b0fc82cfc3c9b7132c0f50d36c291d",
+          "readback_verified": true
+        },
+        "c1_checkpoint": {
+          "title": "state-r0005-fictional-host.json",
+          "file_sha256": "92e68fc748413745f8dcae25f3f30c4eec7001ac060b388cd675729f189eb2d7",
+          "readback_verified": true
+        },
+        "candidate_manifest": {
+          "title": "candidate-manifest-r0005-fictional-host.json",
+          "file_sha256": "e45c88025409b93803a27ed04771ef5177c85d99fd219717e4b2d5fa9ba1937c",
+          "readback_verified": true
+        },
+        "sync_request": {
+          "title": "sync-request-fictional-sync-20261206-1-host-02.json",
+          "request_sha256": "60a95cc83b616644654e06a59b0c5d9ef1c385ca9a4c0c384cf115cca984e391",
+          "readback_verified": true
+        }
+      },
+      "preserved_bytes_dirs": {
+        "outbound": "sandbox_work",
+        "readback": "downloads"
+      }
+    },
+    "host02_publication_and_duplicate_upload": {
+      "status": "verified",
+      "publication_readback": {
+        "manifest_sha256": "e45c88025409b93803a27ed04771ef5177c85d99fd219717e4b2d5fa9ba1937c",
+        "revision": 5,
+        "checkpoint_sha256": "92e68fc748413745f8dcae25f3f30c4eec7001ac060b388cd675729f189eb2d7",
+        "event_sha256": "703506678355ade5d93fc9dcbe7f887047b0fc82cfc3c9b7132c0f50d36c291d"
+      },
+      "receipt_bindings": {
+        "receipt_title": "verification-fictional-sync-20261206-1-host-02.json",
+        "receipt_status": "verified",
+        "learner_id_match": true,
+        "manifest_file_id_match": true,
+        "request_id_match": true,
+        "request_sha256_match": true,
+        "revision_match": true,
+        "manifest_snapshot_sha256_match": true,
+        "checkpoint_sha256_match": true,
+        "last_event_id_match": true,
+        "event_sha256_verified": true
+      },
+      "duplicate_request_upload": {
+        "title": "sync-request-fictional-sync-20261206-1-host-02.json",
+        "readback_verified": true
+      },
+      "unchanged_request_bytes": {
+        "exact_byte_match": true,
+        "bytes": 921,
+        "request_sha256": "60a95cc83b616644654e06a59b0c5d9ef1c385ca9a4c0c384cf115cca984e391"
+      }
+    }
+  },
+  "historical_operator_record_not_recovered_as_raw_logs": {
+    "evidence_level": "Retained operator conversation summary only. These are historical claims, not new cloud execution results and not independently reconstructed from source.",
+    "pure_memory_checks_reported": {
+      "curriculum": 6,
+      "adaptive": 12,
+      "goal": 7,
+      "total": 25,
+      "result_reported": "passed",
+      "drive_writes_reported": 0
+    },
+    "queue_results_reported": [
+      {
+        "stage": "competing r3 candidates",
+        "result": "competing_candidates",
+        "fixed_manifest_publications": 0
+      },
+      {
+        "stage": "existing bootstrap r3 to r4",
+        "result": "verified",
+        "fixed_manifest_publications": 1
+      },
+      {
+        "stage": "host02 r4 to r5",
+        "result": "verified",
+        "fixed_manifest_publications": 1
+      },
+      {
+        "stage": "host02 identical request duplicate",
+        "result": "already_verified",
+        "fixed_manifest_publications": 0
+      }
+    ],
+    "configuration_preservation_reported": {
+      "three_existing_script_property_raw_strings": "unchanged",
+      "original_trigger_count": 1,
+      "original_trigger": "runEnglishSyncOnce / Head / time driven every 15 minutes; no save performed in inspection dialog",
+      "production_manifest": "Metadata-only before/after comparison reported unchanged; no production contents were read."
+    },
+    "write_counter_scope": "The queue writes count refers to fixed manifest publication, not all event/checkpoint/receipt/journal file operations.",
+    "limits": "Manual isolated queue execution and scheduled execution metadata do not prove a real learner publication occurred."
+  },
+  "safety_scope": {
+    "real_learner_archive_accessed_during_recovery": false,
+    "software_deployed_during_recovery": false,
+    "production_config_or_triggers_changed_during_recovery": false
+  }
+}

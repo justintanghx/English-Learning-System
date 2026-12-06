@@ -505,6 +505,10 @@ def validate(state, allow_unsealed=False):
     errors.extend(validate_voice(state))
     from lesson_media import validate_reviews
     errors.extend(validate_reviews(state))
+    from adaptive_learning import validate_state as validate_adaptive
+    errors.extend(validate_adaptive(state))
+    from goal_management import validate_state as validate_goal_changes
+    errors.extend(validate_goal_changes(state))
     return errors
 
 
@@ -640,11 +644,14 @@ def metrics(state, goal_id=None):
              "trend": [], "graduation_ready": False, "total_units": 0, "completed_units": 0,
              "remaining": state.get("next_actions", [])[:3], "gap_closure_pct": None,
              "baseline_assessment": None, "current_assessment": None,
+             "graduation_assessment_source": None, "graduation_assessment_reused": False,
+             "graduation_applicability_status": "missing",
              "runtime_warnings": runtime_warnings(state)}
     if not goal:
         empty["curriculum"] = curriculum_metrics(state)
         return empty
-    obs = [o for o in state["observations"] if o["goal_id"] == gid]
+    from goal_management import effective_observations
+    obs = effective_observations(state, gid)
     atoms = []
     for atom in goal["atoms"]:
         relevant = [o for o in obs if o["atom_id"] == atom["id"]]
@@ -731,17 +738,11 @@ def metrics(state, goal_id=None):
         mastered_w = sum(a["weight"] for a in goal["atoms"] if atom_status(a, [o for o in obs if o["atom_id"] == a["id"]], date)["mastered"])
         all_at = all(atom_status(a, [o for o in obs if o["atom_id"] == a["id"]], date)["mastered"] for a in goal["atoms"])
         trend.append({"at": date, "mastery_pct": percentage(mastered_w, total, all_at)})
-    finals = [a for a in assessments if a.get("kind") == "final"]
-    final = finals[-1] if finals else None
-    capstone_refs = final.get("capstone_evidence_refs", []) if final else []
-    final_scores = usable_scores(final) if final else {}
-    final_ok = bool(
-        final and final.get("review_status") in ("reviewed", "single_rater_disclosed")
-        and final.get("capstone_pass") is True
-        and isinstance(capstone_refs, list) and capstone_refs
-        and all(nonempty_string(ref) for ref in capstone_refs)
-        and all(final_scores.get(skill) is not None for skill in required_domains)
-    )
+    # Preserve native grades and baselines. A separately reviewed accepted
+    # structural successor may reference a Final without creating an assessment.
+    from goal_management import graduation_assessment
+    graduation = graduation_assessment(state, gid)
+    final_ok = graduation["eligible"]
     mastery = pct(lambda a: a["mastered"])
     return {**empty, "goal_title": goal.get("title", gid), "mastery_pct": mastery,
             "coverage_pct": pct(lambda a: a["covered"]),
@@ -757,6 +758,9 @@ def metrics(state, goal_id=None):
             "assessment_scope_source": "explicit_goal" if "required_assessment_domains" in goal else "legacy_full",
             "stages": stages, "atoms": atoms, "trend": trend,
             "graduation_ready": all(a["mastered"] for a in atoms) and final_ok,
+            "graduation_assessment_source": graduation["source"],
+            "graduation_assessment_reused": graduation["reused"],
+            "graduation_applicability_status": graduation["status"],
             "gap_closure_pct": gap_pct, "remaining": [a["title"] for a in atoms if not a["mastered"]][:3],
             "baseline_assessment": assessment_source(baseline),
             "current_assessment": assessment_source(current), "curriculum": course}
@@ -855,7 +859,8 @@ def main():
         write_new_output(args.out, json.dumps(result, ensure_ascii=False, indent=2) + "\n")
         print(json.dumps({"created": args.out, "status": result["status"], "runtime_warnings": runtime_warnings(result)}, ensure_ascii=False))
         return
-    state = json.loads(Path(args.state).read_text(encoding="utf-8"))
+    from learning_archive import read_object
+    state, _ = read_object(args.state)
     errors = validate(state, allow_unsealed=args.command == "seal-goal")
     if errors:
         raise SystemExit(json.dumps({"valid": False, "errors": errors}, ensure_ascii=False, indent=2))

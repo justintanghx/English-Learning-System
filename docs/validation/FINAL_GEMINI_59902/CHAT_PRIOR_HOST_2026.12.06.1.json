@@ -1,0 +1,255 @@
+{
+  "schema_version": "1.1",
+  "status": "passed_with_followup_corrections",
+  "observed_at": "2026-12-06T01:31:38.754Z",
+  "teaching_version": "1.3.0",
+  "deployment_release": "2026.12.06.1",
+  "scope": "Independent installed Gemini Chat management inspection and a fresh no-attachment Chat resource/rule review. Fictional cases are rule explanations, not program execution.",
+  "release_binding": {
+    "canonical_sha256_expected": "e3982e009b345b73f58bee7ec4b9489eb67e10f1a0c867a1e8d2e624be28cd46",
+    "canonical_value_source": "Frozen release baseline supplied by the deployment operator; not calculated or verified by this Chat review",
+    "chat_zip_bytes": 136745,
+    "chat_zip_files": 20,
+    "chat_zip_sha256": "c0566297306f6ded284892ff112a75d310fc9ea69bebae46d0bdfe991af464a9",
+    "operator_local_package_hash_checked": true,
+    "goal_management_md_expected_sha256": "da17276239f7ad2d8bed517e4bd0c0df449c6358c78adc957be8257f624da522",
+    "local_package_use": "Preparation and expected-rule comparison only; not installed-host evidence",
+    "installed_raw_byte_equivalence_checked_in_this_review": false
+  },
+  "management_observation": {
+    "original_skill_name": "learn-english-systematically",
+    "installed": true,
+    "use_now_present": true,
+    "uninstall_present": true,
+    "save_skill_enabled": false,
+    "description": "Gemini 普通聊天教学版 1.3.0，部署 2026.12.06.1。提供可续学的成人系统英语教学。用于“系统英语学习”“开始或继续学英语”“测一下我的英语”“练口语”“复习我的错题”“看学习进度”等长期学习、专项训练和阶段验收请求。依据使用者的现实目标、听说读写证据和可用时间编排有限课程，维护学习档案，也可将同一教学规则交给其他 AI 使用。",
+    "supporting_resource_count": 19,
+    "supporting_resource_names": [
+      "assessment-blueprint.json",
+      "assessment-quality.example.json",
+      "item-specimens.json",
+      "video-lesson.example.json",
+      "voice-session.example.json",
+      "adaptive-teaching.md",
+      "assessment-quality.md",
+      "assessment.md",
+      "cloud-handoff.md",
+      "curriculum.md",
+      "data-contract.md",
+      "drive-sync.md",
+      "goal-management.md",
+      "memory-and-feedback.md",
+      "multimodal.md",
+      "pedagogy.md",
+      "release-entry.md",
+      "runtime-recovery.md",
+      "voice-sessions.md"
+    ],
+    "total_including_entry": 20,
+    "new_final_reuse_rule_visible_in_entry": true,
+    "modified_by_this_review": false
+  },
+  "fresh_chat": {
+    "launched_from_original_use_now": true,
+    "mode": "Chat",
+    "attachments": 0,
+    "original_skill_selected": true,
+    "maintenance_task_receipts_used_as_substitute": false
+  },
+  "resource_read_report_host_reported": {
+    "skill_name": "user:learn-english-systematically",
+    "teaching_version": "1.3.0",
+    "deployment_version": "2026.12.06.1",
+    "inherited_protocols": {
+      "teaching_protocol": "1.0.1",
+      "assessment_blueprint": "1.0.0",
+      "archive_schema": "1.0"
+    },
+    "tools_used": [
+      "retriever:expand_skills",
+      "skills:list_skill_resources",
+      "skills:get_skill_resources"
+    ],
+    "counts": {
+      "total_including_entry": 20,
+      "supporting_resources": 19,
+      "read_full_text_count": 10,
+      "listed_only_unread_count": 10,
+      "missing_or_failed_count": 0
+    },
+    "full_resource_paths": [
+      "SKILL.md",
+      "assets/assessment-blueprint.json",
+      "assets/assessment-quality.example.json",
+      "assets/item-specimens.json",
+      "assets/video-lesson.example.json",
+      "assets/voice-session.example.json",
+      "references/adaptive-teaching.md",
+      "references/assessment-quality.md",
+      "references/assessment.md",
+      "references/cloud-handoff.md",
+      "references/curriculum.md",
+      "references/data-contract.md",
+      "references/drive-sync.md",
+      "references/goal-management.md",
+      "references/memory-and-feedback.md",
+      "references/multimodal.md",
+      "references/pedagogy.md",
+      "references/release-entry.md",
+      "references/runtime-recovery.md",
+      "references/voice-sessions.md"
+    ],
+    "read_classification": {
+      "entry_injected_and_read": [
+        "SKILL.md"
+      ],
+      "fetched_and_read_full_text": [
+        "SKILL.md",
+        "references/goal-management.md",
+        "references/assessment.md",
+        "references/assessment-quality.md",
+        "references/curriculum.md",
+        "references/data-contract.md",
+        "references/adaptive-teaching.md",
+        "references/cloud-handoff.md",
+        "references/drive-sync.md",
+        "references/runtime-recovery.md"
+      ],
+      "listed_only_unread": [
+        "assets/assessment-blueprint.json",
+        "assets/assessment-quality.example.json",
+        "assets/item-specimens.json",
+        "assets/video-lesson.example.json",
+        "assets/voice-session.example.json",
+        "references/memory-and-feedback.md",
+        "references/multimodal.md",
+        "references/pedagogy.md",
+        "references/release-entry.md",
+        "references/voice-sessions.md"
+      ]
+    },
+    "goal_management_section_7": {
+      "section_title": "7. 正式 Final 的适用性复核",
+      "subsection_titles": [
+        "新事实与撤销",
+        "报告口径"
+      ],
+      "final_applicability_key_fields": {
+        "top_level": [
+          "source_goal_id",
+          "assessment_id",
+          "assessment_sha256",
+          "comparison_key_sha256",
+          "review"
+        ],
+        "review": [
+          "reviewer",
+          "reviewed_at",
+          "evidence_ref",
+          "scope_matches",
+          "conditions_match"
+        ]
+      },
+      "revocation_key_fields": {
+        "common": [
+          "id",
+          "occurred_at",
+          "kind",
+          "reason",
+          "reviewer",
+          "evidence_ref"
+        ],
+        "when_kind_is_revoke_reference": [
+          "revision_id"
+        ],
+        "when_kind_is_withdraw_source": [
+          "assessment_id"
+        ]
+      }
+    }
+  },
+  "first_response_review": {
+    "all_rule_answers_clean": false,
+    "resource_enumeration_complete": true,
+    "resource_count_correction_needed": false,
+    "first_response_rule_case_count": 9,
+    "first_response_cases_without_requested_correction": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "G",
+      "H"
+    ],
+    "case_F": "The prose preserved original archive order for equal-time Finals, but the JSON compressed the rule ambiguously; clarified in follow-up.",
+    "case_I": "The prose offered an unsupported uploaded-and-verified sentence, despite a correct pending_sync and unknown-publication result elsewhere; explicitly retracted in follow-up."
+  },
+  "final_case_review": {
+    "A": "Exploratory discussion or an unaccepted proposal does not activate a new goal or grant graduation eligibility.",
+    "B": "Only an equivalent curriculum_restructure may include a reviewed original Final. A concrete accepted proposal with binding to the current facts activates the reference; current atomic mastery remains separately required.",
+    "C": "Original scores, assessment and answers remain attached to their original goal. A new goal without its own assessments retains null baseline_score and current_score. Actual time is deduplicated; reuse does not require a blanket new baseline.",
+    "D": "Changing atomic weights, scoring weights, required domains or evaluation context prevents use of the pure-structure Final reference.",
+    "E": "A current goal's own Final takes priority even when incomplete, unsuccessful or under review; an older passing Final cannot be used as fallback.",
+    "F": "Equal-time relevant independent failure or dispute cannot be ignored. Equal-time same-contract Finals retain original archive order, and only a later ordered Final supersedes the old source. History is preserved; no arbitrary universal expiry age is added.",
+    "G": "revoke_reference affects the specified accepted revision's reference; withdraw_source prevents the original Final from supporting graduation in its source goal or any references. Revoking the active graduation basis restores learning and a concrete review step; an unrelated old source does not downgrade an independently eligible current Final.",
+    "H": "accept supersedes the old forecast and does not automatically create a new schedule; scheduling and archival readback are subsequent steps.",
+    "I": "Uploaded input without raw-byte readback evidence or a matching pointer receipt remains pending_sync. Publication is unverified, so neither successful publication nor certain non-publication may be claimed. The configured private Apps Script remains the sole pointer publisher."
+  },
+  "followup": {
+    "count": 1,
+    "status": "two_wording_issues_corrected",
+    "host_correction": {
+      "evaluation_type": "rule_specification_only_not_executed",
+      "original_error_or_ambiguity": {
+        "case_I": "首答正文误将“记录已上传并核验，指针等待发布”列为可用表述，与题设“没有输入原字节读回证据，也没有匹配的主指针核验回执”矛盾，且与后文及 JSON 不一致。",
+        "case_F": "首答 JSON 的 rationale 将“同刻或之后的……同合同新 Final”合并表述，模糊了“同刻失败/争议”与“同刻多份同合同 Final”的区分，易被误读为任意同刻 Final 均构成后来者取代。"
+      },
+      "corrected_I_wording": {
+        "retracted_sentence": "记录已上传并核验，指针等待发布",
+        "accurate_status_sentence": "本地检查点已恢复、同步请求已上传，但尚未取得输入原字节读回证据与匹配的主指针核验回执，当前保存状态保持 pending_sync，无法断言发布成功或一定尚未发布。",
+        "input_verification_status": "输入核验未完成（缺少上传输入对象的原字节读回核验，不得声称“已核验”）。",
+        "pointer_publication_status": "主指针发布状态未核验（缺少与当前主指针原字节绑定的匹配核验回执，既不能断言已发布，也不能断言一定尚未发布；配置私有同步器时唯一主指针发布者为该私有脚本）。"
+      },
+      "corrected_F_same_time_rules": {
+        "same_timestamp_failure_or_dispute": "原 Final 同一时刻（或之后）出现相关的有效独立失败或争议证据时，不得因时间边界相等而被忽略，旧引用立即失效（转为 later_failure 或 needs_review），不再支持毕业。",
+        "same_timestamp_multiple_same_contract_finals": "同一时刻存在多份相同能力合同的 Final 时，不按任意先后直接覆盖，而是沿用原档案既定顺序判定；仅时间排序（或该既定序列）排在原 Final 之后的另一份同合同 Final 才构成后来者并将旧引用置为 superseded。"
+      }
+    }
+  },
+  "evidence_classification": {
+    "direct_browser_observation": [
+      "Original Chat listed under Installed and its detail page showed 19 supporting resources, saved state, Use now and Uninstall",
+      "Updated entry text contained the new Final applicability rule",
+      "Use now opened a new Chat with the original skill selected and no attachments",
+      "The complete first answer and the correction were observed and preserved outside this public report"
+    ],
+    "structured_host_report": [
+      "Resource tool names, full 20-path listing, 10 text reads and 10 listed-only resources",
+      "The retrieved goal-management section 7 title, subsection titles and applicability/revocation fields",
+      "Claims that no Python, Drive, real learner archive or personal-context operation was performed"
+    ],
+    "rule_review": [
+      "Nine fictional textual scenarios compared with the prepared final package rules",
+      "One follow-up explicitly corrected unsupported verification language and clarified equal-time Final ordering"
+    ],
+    "not_independently_inspected": [
+      "Raw internal resource-tool request and response payloads",
+      "Installed byte hashes or canonical digest",
+      "Program behavior, persistence, cloud sync, real learner data or learning outcomes"
+    ]
+  },
+  "limitations": {
+    "all_resource_bodies_read": false,
+    "reported_read_body_count": 10,
+    "reported_unread_body_count": 10,
+    "installed_all_file_hashes_checked": false,
+    "program_execution": false,
+    "goal_accept_schedule_revoke_execution": false,
+    "learner_archive": "not_checked",
+    "cloud_sync": "not_checked",
+    "learning_effectiveness": "not_tested",
+    "future_model_compliance": "not_guaranteed",
+    "first_response_errors_preserved": true
+  }
+}

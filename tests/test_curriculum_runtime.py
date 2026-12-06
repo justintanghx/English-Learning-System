@@ -96,6 +96,24 @@ def event(eid="event-one", *, status="completed", lesson_id="lesson-one",
             "resume_activity_id": None if status == "completed" else "act-output"}
 
 
+def completed_required_only_state():
+    """Two valid completed lessons, each with a four-minute optional task left."""
+    state = fictional_state()
+    plan = state["curriculum_plans"][0]
+    for lesson in plan["lessons"]:
+        lesson["activities"][0]["required"] = False
+        lesson["completion"]["required_activity_ids"] = ["act-output"]
+        lesson["completion"]["rule"] = "Complete the required output; the optional example remains planned work."
+        lesson["completion"]["evidence_requirements"] = ["Reviewed required output retained."]
+    plan["definition_sha256"] = curriculum.plan_digest(plan)
+    state["lesson_events"] = [
+        event("required-one", activities=["act-output"], minutes=6),
+        event("required-two", lesson_id="lesson-two", at="2026-01-02T09:30:00Z",
+              activities=["act-output"], minutes=6),
+    ]
+    return state
+
+
 def revise(state, *, changed=False):
     previous = state["curriculum_plans"][-1]
     plan = copy.deepcopy(previous)
@@ -113,6 +131,23 @@ def revise(state, *, changed=False):
     state["curriculum_plans"].append(plan)
     state["active_curriculum_id"] = plan["id"]
     return plan
+
+
+def approve_teaching_budget(state, plan, unit_minutes=25):
+    plan["teaching_budget"] = {
+        "schema_version": "1.0", "baseline_goal_sha256": state["goal_versions"][0]["definition_sha256"],
+        "unit_minutes": {"unit-one": unit_minutes}, "reason": "Allow more supported practice within the same goal",
+        "authorization_ref": plan["change"]["approval_ref"], "authorized_at": plan["change"]["approved_at"],
+    }
+    plan["definition_sha256"] = curriculum.plan_digest(plan)
+
+
+def readiness(eid="readiness-one", *, status="ready", lesson_id="lesson-one",
+              plan_id="fictional-plan-v1", at="2026-01-02T09:05:00Z"):
+    return {"id": eid, "learner_id": "fictional-curriculum-learner", "goal_id": "fictional-goal",
+            "plan_id": plan_id, "lesson_id": lesson_id, "occurred_at": at, "status": status,
+            "evidence_refs": ["fictional-readiness-evidence-" + eid],
+            "reason": "Teacher reviewed the learner's prerequisite performance."}
 
 
 class CurriculumTests(unittest.TestCase):
@@ -164,7 +199,7 @@ class CurriculumTests(unittest.TestCase):
         self.assertEqual(metrics["completed_lessons"], 0)
         self.assertEqual(metrics["actual_minutes"], 4)
         self.assertEqual(metrics["next_lesson"]["resume_activity_id"], "act-output")
-        self.assertEqual(metrics["remaining_minutes"]["likely_minutes"], 20)
+        self.assertEqual(metrics["remaining_minutes"]["likely_minutes"], 16)
         state["lesson_events"].append(event("finish", at="2026-01-02T10:00:00Z",
                                             activities=["act-output"], minutes=6))
         metrics = curriculum.curriculum_metrics(state)
@@ -212,13 +247,376 @@ class CurriculumTests(unittest.TestCase):
         self.assertEqual([], curriculum.validate_state(state))
         metrics = curriculum.curriculum_metrics(state)
         self.assertEqual(metrics["completed_lessons"], 1)
-        self.assertEqual(metrics["actual_minutes"], 0)
+        self.assertEqual(metrics["actual_minutes"], 10)
+        self.assertEqual(metrics["current_plan_actual_minutes"], 0)
         self.assertEqual(state["curriculum_plans"][0], previous)
         self.assertEqual(curriculum.curriculum_metrics(state, previous["id"])["actual_minutes"], 10)
         state = fictional_state()
         state["lesson_events"] = [event()]
         revise(state, changed=True)
         self.assertEqual(curriculum.curriculum_metrics(state)["completed_lessons"], 0)
+
+    def test_future_edit_preserves_paused_cursor_material_and_evidence(self):
+        state = fictional_state()
+        item = event(status="paused", activities=["act-video"], minutes=4)
+        item["material_bindings"] = [{
+            "content_id": "content-video", "source_ref": "fictional-original-video",
+            "content_sha256": "a" * 64, "verified_at": "2026-01-02T08:59:00Z",
+            "verification_ref": "fictional-review", "reviewer": "fictional-teacher",
+            "same_spec_confirmed": True}]
+        state["lesson_events"] = [item]
+        original = copy.deepcopy(state)
+        plan = revise(state)
+        plan["lessons"][1]["activities"][1]["instructions"] += " Also confirm the revised inspection date."
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        self.assertEqual([], curriculum.validate_state(state))
+        lesson = curriculum.curriculum_metrics(state)["next_lesson"]
+        self.assertEqual(lesson["status"], "paused")
+        self.assertEqual(lesson["resume_activity_id"], "act-output")
+        self.assertEqual(lesson["completed_activity_ids"], ["act-video"])
+        self.assertEqual(lesson["activity_evidence"], item["activity_evidence"])
+        self.assertEqual(lesson["material_bindings"][0]["source_event_id"], item["id"])
+        self.assertEqual(lesson["remaining_minutes"]["likely_minutes"], 6)
+        self.assertEqual(lesson["actual_minutes"], 4)
+        self.assertEqual(lesson["current_plan_actual_minutes"], 0)
+        self.assertEqual(state["curriculum_plans"][0], original["curriculum_plans"][0])
+        self.assertEqual(state["lesson_events"], original["lesson_events"])
+
+    def test_schedule_and_title_changes_preserve_completed_work(self):
+        state = fictional_state()
+        state["lesson_events"] = [event(), event("second", lesson_id="lesson-two", at="2026-01-02T10:00:00Z")]
+        plan = revise(state)
+        plan["lessons"][0]["title"] = "A clearer display title"
+        plan["lessons"][0]["activities"][0]["title"] = "A clearer activity label"
+        plan["lessons"][1]["prerequisite_lesson_ids"] = []
+        plan["lessons"][1]["not_before"] = "2026-01-03T10:00:00Z"
+        plan["lessons"][0]["activities"][0]["minutes"] = 9
+        plan["lessons"][0]["budget"] = {"min_minutes": 12, "likely_minutes": 15, "max_minutes": 20}
+        approve_teaching_budget(state, plan)
+        self.assertEqual([], curriculum.validate_state(state))
+        metrics = curriculum.curriculum_metrics(state)
+        self.assertEqual(metrics["completed_lessons"], 2)
+        self.assertEqual(metrics["actual_minutes"], 20)
+        self.assertEqual(metrics["current_plan_actual_minutes"], 0)
+        self.assertEqual(metrics["remaining_minutes"]["likely_minutes"], 0)
+
+    def test_changed_activity_preserves_only_identical_activity_evidence(self):
+        state = fictional_state()
+        state["lesson_events"] = [event()]
+        plan = revise(state)
+        plan["lessons"][0]["activities"][1]["instructions"] += " Explain an additional changed constraint."
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        metrics = curriculum.curriculum_metrics(state)
+        lesson = metrics["lessons"][0]
+        self.assertEqual(lesson["status"], "partial")
+        self.assertEqual(lesson["completed_activity_ids"], ["act-video"])
+        self.assertEqual(set(lesson["activity_evidence"]), {"act-video"})
+        self.assertIsNone(lesson["completed_at"])
+        self.assertEqual(metrics["completed_lessons"], 0)
+        empty_review = event("empty-new-review", at="2026-01-04T09:00:00Z", activities=[], minutes=0)
+        empty_review["plan_id"] = plan["id"]
+        state["lesson_events"].append(empty_review)
+        self.assertTrue(any("required activities" in e for e in curriculum.validate_state(state)))
+        empty_review.update(completed_activity_ids=["act-output"],
+                            activity_evidence={"act-output": ["fictional-new-condition-response"]})
+        self.assertEqual([], curriculum.validate_state(state))
+
+    def test_changed_evidence_standard_and_retention_window_do_not_inherit_completion(self):
+        state = fictional_state()
+        state["lesson_events"] = [event(), event("second", lesson_id="lesson-two", at="2026-01-02T10:00:00Z")]
+        plan = revise(state)
+        plan["lessons"][0]["completion"]["evidence_requirements"].append("An independent unfamiliar transfer response")
+        plan["lessons"][1]["release_condition"] = {"after_lesson_id": "lesson-one", "min_elapsed_hours": 168}
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        metrics = curriculum.curriculum_metrics(state, at="2026-01-04T09:00:00Z")
+        self.assertEqual(metrics["completed_lessons"], 0)
+        self.assertEqual(metrics["lessons"][0]["completed_activity_ids"], [])
+        self.assertEqual(metrics["lessons"][1]["completed_activity_ids"], [])
+        self.assertEqual(metrics["lessons"][1]["availability"], "waiting_for_prerequisite")
+
+    def test_actual_minutes_survive_revisions_removed_lessons_and_duplicate_replay(self):
+        state = fictional_state()
+        item = event(status="paused", activities=["act-video"], minutes=4)
+        state["lesson_events"] = [item, copy.deepcopy(item)]
+        plan = revise(state)
+        finish = event("new-plan-finish", at="2026-01-04T09:00:00Z", activities=["act-output"], minutes=7)
+        finish["plan_id"] = plan["id"]
+        state["lesson_events"].append(finish)
+        metrics = curriculum.curriculum_metrics(state)
+        self.assertEqual(metrics["actual_minutes"], 11)
+        self.assertEqual(metrics["goal_actual_minutes"], 11)
+        self.assertEqual(metrics["current_plan_actual_minutes"], 7)
+        self.assertEqual(metrics["lessons"][0]["actual_minutes"], 11)
+        self.assertEqual(metrics["lessons"][0]["current_plan_actual_minutes"], 7)
+        self.assertEqual(metrics["completed_lessons"], 1)
+        state = fictional_state()
+        state["lesson_events"] = [event()]
+        plan = revise(state)
+        plan["lessons"][0]["id"] = "new-lesson"
+        plan["lessons"][1]["prerequisite_lesson_ids"] = ["new-lesson"]
+        plan["change"]["lesson_mapping"]["lesson-one"] = None
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        metrics = curriculum.curriculum_metrics(state)
+        self.assertEqual(metrics["actual_minutes"], 10)
+        self.assertEqual(metrics["current_plan_actual_minutes"], 0)
+        self.assertEqual(sum(l["actual_minutes"] for l in metrics["lessons"]), 0)
+
+    def test_remaining_estimate_uses_unfinished_evidenced_activities_not_elapsed_time(self):
+        state = fictional_state()
+        state["lesson_events"] = [event(status="paused", activities=["act-video"], minutes=100)]
+        metrics = curriculum.curriculum_metrics(state)
+        self.assertEqual(metrics["actual_minutes"], 100)
+        self.assertEqual(metrics["remaining_minutes"], {"min_minutes": 12.8, "likely_minutes": 16, "max_minutes": 24})
+        self.assertEqual(metrics["lessons"][0]["remaining_required_activity_ids"], ["act-output"])
+        state["lesson_events"][0]["activity_evidence"] = {}
+        metrics = curriculum.curriculum_metrics(state)
+        self.assertEqual(metrics["remaining_minutes"]["likely_minutes"], 20)
+        self.assertEqual(metrics["lessons"][0]["remaining_required_activity_ids"], ["act-video", "act-output"])
+
+    def test_completed_required_work_keeps_optional_budget_and_prerequisite_credit(self):
+        state = completed_required_only_state()
+        original = copy.deepcopy(state)
+        self.assertEqual([], engine.validate(state))
+        metrics = curriculum.curriculum_metrics(state)
+        self.assertEqual(2, metrics["completed_lessons"])
+        self.assertEqual(0, metrics["remaining_lessons"])
+        self.assertEqual(100, metrics["course_pct"])
+        self.assertEqual(60, metrics["course_minutes_pct"])
+        self.assertEqual(8, metrics["remaining_minutes"]["likely_minutes"])
+        self.assertEqual(12, metrics["actual_minutes"])
+        self.assertEqual("lesson-one", metrics["next_lesson"]["id"])
+        self.assertEqual(["act-video"], metrics["next_lesson"]["remaining_activity_ids"])
+        self.assertEqual([], metrics["next_lesson"]["remaining_required_activity_ids"])
+        # Unfinished optional work in lesson one cannot revoke the completed
+        # prerequisite that allowed lesson two to be completed.
+        self.assertEqual("ready", metrics["lessons"][1]["availability"])
+        self.assertEqual(["unit-one"], metrics["completed_unit_ids"])
+        self.assertEqual(original, state)
+
+    def test_optional_activity_id_without_required_evidence_remains_unfinished(self):
+        state = completed_required_only_state()
+        state["lesson_events"][0]["completed_activity_ids"].append("act-video")
+        self.assertEqual([], engine.validate(state))
+        metrics = curriculum.curriculum_metrics(state)
+        self.assertEqual(8, metrics["remaining_minutes"]["likely_minutes"])
+        self.assertEqual(["act-video"], metrics["lessons"][0]["remaining_activity_ids"])
+        state["lesson_events"][0]["activity_evidence"]["act-video"] = ["fictional-reviewed-optional-evidence"]
+        metrics = curriculum.curriculum_metrics(state)
+        self.assertEqual(4, metrics["remaining_minutes"]["likely_minutes"])
+        self.assertEqual("lesson-two", metrics["next_lesson"]["id"])
+        self.assertEqual(100, metrics["course_pct"])
+        self.assertEqual(80, metrics["course_minutes_pct"])
+
+    def test_optional_completion_adds_only_real_minutes_without_reopening_lessons(self):
+        state = completed_required_only_state()
+        original_events = copy.deepcopy(state["lesson_events"])
+        state["lesson_events"].append(event("later-optional", at="2026-01-03T09:00:00Z",
+                                            activities=["act-video"], minutes=4))
+        self.assertEqual([], engine.validate(state))
+        metrics = curriculum.curriculum_metrics(state)
+        self.assertEqual(2, metrics["completed_lessons"])
+        self.assertEqual(100, metrics["course_pct"])
+        self.assertEqual(80, metrics["course_minutes_pct"])
+        self.assertEqual(4, metrics["remaining_minutes"]["likely_minutes"])
+        self.assertEqual(16, metrics["actual_minutes"])
+        self.assertEqual("lesson-two", metrics["next_lesson"]["id"])
+        self.assertEqual(original_events[0]["occurred_at"], metrics["lessons"][0]["completed_at"])
+        self.assertEqual(original_events, state["lesson_events"][:2])
+
+    def test_activity_budget_can_finish_before_logical_completion_review(self):
+        state = fictional_state()
+        state["lesson_events"] = [event(), event("pending-review", lesson_id="lesson-two",
+            at="2026-01-02T09:30:00Z")]
+        state["lesson_events"][-1]["status"] = "partial"
+        metrics = curriculum.curriculum_metrics(state)
+        self.assertEqual(50, metrics["course_pct"])
+        self.assertEqual(100, metrics["course_minutes_pct"])
+        self.assertEqual(0, metrics["remaining_minutes"]["likely_minutes"])
+        self.assertEqual(1, metrics["remaining_lessons"])
+        self.assertEqual("lesson-two", metrics["next_lesson"]["id"])
+
+    def test_global_actual_minutes_are_distinct_from_current_goal_and_plan(self):
+        state = fictional_state()
+        state["lesson_events"] = [event()]
+        another_goal = copy.deepcopy(state["goal_versions"][0])
+        another_goal["id"] = "fictional-other-goal"
+        another_goal["definition_sha256"] = engine.goal_digest(another_goal)
+        state["goal_versions"].append(another_goal)
+        another_plan = copy.deepcopy(state["curriculum_plans"][0])
+        another_plan.update(id="fictional-other-plan", goal_id=another_goal["id"],
+                            goal_definition_sha256=another_goal["definition_sha256"])
+        another_plan["definition_sha256"] = curriculum.plan_digest(another_plan)
+        state["curriculum_plans"].append(another_plan)
+        another_event = event("other-goal-work", minutes=12)
+        another_event["plan_id"] = another_plan["id"]
+        state["lesson_events"].append(another_event)
+        metrics = curriculum.curriculum_metrics(state)
+        self.assertEqual(metrics["actual_minutes"], 22)
+        self.assertEqual(metrics["goal_actual_minutes"], 10)
+        self.assertEqual(metrics["current_plan_actual_minutes"], 10)
+
+    def test_remaining_budget_stays_finite_despite_float_equality_tolerance(self):
+        state = fictional_state()
+        plan = state["curriculum_plans"][0]
+        plan["lessons"][0]["activities"][0]["minutes"] += 0.0000005
+        plan["lessons"][0]["budget"]["max_minutes"] = sys.float_info.max
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        self.assertEqual([], curriculum.validate_state(state))
+        metrics = curriculum.curriculum_metrics(state)
+        self.assertEqual(metrics["remaining_minutes"]["max_minutes"], sys.float_info.max)
+        json.dumps(metrics, allow_nan=False)
+
+    def test_budget_can_change_with_approved_revision_without_goal_rewrite(self):
+        state = fictional_state()
+        original_goal = copy.deepcopy(state["goal_versions"][0])
+        plan = revise(state)
+        plan["lessons"][1]["activities"][1]["minutes"] += 5
+        plan["lessons"][1]["budget"]["likely_minutes"] += 5
+        plan["lessons"][1]["budget"]["max_minutes"] += 5
+        approve_teaching_budget(state, plan)
+        self.assertEqual([], curriculum.validate_state(state))
+        self.assertEqual(state["goal_versions"][0], original_goal)
+        self.assertEqual(curriculum.curriculum_metrics(state)["planned_minutes"]["likely_minutes"], 25)
+
+    def test_budget_requires_exact_coverage_authorization_time_and_goal_seal(self):
+        mutations = [
+            ("wrong_goal", lambda b: b.update(baseline_goal_sha256="0" * 64)),
+            ("wrong_authority", lambda b: b.update(authorization_ref="another-approval")),
+            ("wrong_time", lambda b: b.update(authorized_at="2026-01-03T09:00:00Z")),
+            ("missing_unit", lambda b: b.update(unit_minutes={})),
+            ("wrong_total", lambda b: b.update(unit_minutes={"unit-one": 21})),
+            ("zero", lambda b: b.update(unit_minutes={"unit-one": 0})),
+            ("infinite", lambda b: b.update(unit_minutes={"unit-one": float("inf")})),
+        ]
+        for label, mutate in mutations:
+            with self.subTest(label=label):
+                state = fictional_state()
+                plan = revise(state)
+                approve_teaching_budget(state, plan, 20)
+                mutate(plan["teaching_budget"])
+                try:
+                    plan["definition_sha256"] = curriculum.plan_digest(plan)
+                except ValueError:
+                    pass
+                self.assertTrue(curriculum.validate_state(state))
+        state = fictional_state()
+        plan = revise(state)
+        approve_teaching_budget(state, plan, 20)
+        plan["change"]["approved_at"] = plan["teaching_budget"]["authorized_at"] = "2025-12-31T09:00:00Z"
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        self.assertTrue(any("revision window" in e for e in curriculum.validate_state(state)))
+        state = fictional_state()
+        plan = state["curriculum_plans"][0]
+        plan["teaching_budget"] = {"schema_version": "1.0", "unit_minutes": {"unit-one": 20}}
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        self.assertTrue(any("approved curriculum revision" in e for e in curriculum.validate_state(state)))
+
+    def test_needs_support_blocks_dependents_even_after_lesson_completion(self):
+        state = fictional_state()
+        state["lesson_events"] = [event()]
+        state["readiness_events"] = [readiness(status="needs_support")]
+        blocked = curriculum.curriculum_metrics(state, at="2026-01-02T09:06:00Z")
+        self.assertEqual(blocked["completed_lessons"], 1)
+        self.assertIsNone(blocked["next_lesson"])
+        self.assertEqual(blocked["lessons"][0]["readiness_status"], "needs_support")
+        before = curriculum.curriculum_metrics(state, at="2026-01-02T09:01:00Z")
+        self.assertEqual(before["next_lesson"]["id"], "lesson-two")
+        state["readiness_events"].append(readiness("support-resolved", at="2026-01-02T09:10:00Z"))
+        resumed = curriculum.curriculum_metrics(state, at="2026-01-02T09:11:00Z")
+        self.assertEqual(resumed["next_lesson"]["id"], "lesson-two")
+        self.assertEqual(resumed["lessons"][0]["readiness_event_id"], "support-resolved")
+        self.assertEqual(engine.metrics(state)["mastery_pct"], 0)
+
+    def test_explicit_ready_gate_and_default_completed_gate_stay_distinct(self):
+        state = fictional_state()
+        plan = state["curriculum_plans"][0]
+        plan["lessons"][1]["prerequisite_requirements"] = {"lesson-one": "ready"}
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        state["lesson_events"] = [event(status="partial", activities=["act-video"], minutes=4)]
+        state["readiness_events"] = [readiness()]
+        second = event("ready-dependent", lesson_id="lesson-two", at="2026-01-02T09:10:00Z")
+        state["lesson_events"].append(second)
+        self.assertEqual([], curriculum.validate_state(state))
+        self.assertEqual(curriculum.curriculum_metrics(state)["lessons"][0]["status"], "partial")
+        plan["lessons"][1]["prerequisite_requirements"] = {"lesson-one": "completed"}
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        self.assertTrue(any("precedes prerequisite" in e for e in curriculum.validate_state(state)))
+        state["lesson_events"] = [event()]
+        state["readiness_events"] = []
+        plan["lessons"][1]["prerequisite_requirements"] = {"lesson-one": "ready"}
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        self.assertIsNone(curriculum.curriculum_metrics(state)["next_lesson"])
+
+    def test_ready_does_not_bypass_retention_interval_or_completion_timestamp(self):
+        state = fictional_state()
+        plan = state["curriculum_plans"][0]
+        plan["lessons"][1]["prerequisite_requirements"] = {"lesson-one": "ready"}
+        plan["lessons"][1]["release_condition"] = {"after_lesson_id": "lesson-one", "min_elapsed_hours": 168}
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        state["readiness_events"] = [readiness()]
+        metrics = curriculum.curriculum_metrics(state, at="2026-01-10T09:00:00Z")
+        self.assertEqual(metrics["lessons"][1]["availability"], "waiting_for_prerequisite")
+        state["lesson_events"] = [event()]
+        metrics = curriculum.curriculum_metrics(state, at="2026-01-03T09:00:00Z")
+        self.assertEqual(metrics["lessons"][1]["availability"], "waiting_for_date")
+        self.assertEqual(metrics["lessons"][1]["available_at"], "2026-01-09T09:00:00+00:00")
+
+    def test_readiness_carries_only_through_equivalent_task_revision(self):
+        state = fictional_state()
+        state["lesson_events"] = [event()]
+        state["readiness_events"] = [readiness(status="needs_support")]
+        plan = revise(state)
+        plan["lessons"][0]["title"] = "Schedule label changed"
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        metrics = curriculum.curriculum_metrics(state)
+        self.assertEqual(metrics["lessons"][0]["readiness_status"], "needs_support")
+        self.assertIsNone(metrics["next_lesson"])
+        plan["lessons"][0]["assessment"]["conditions"] += " This now requires an unaided response."
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        metrics = curriculum.curriculum_metrics(state)
+        self.assertIsNone(metrics["lessons"][0]["readiness_status"])
+        self.assertEqual(metrics["lessons"][0]["completed_activity_ids"], [])
+        self.assertEqual(metrics["lessons"][1]["availability"], "waiting_for_prerequisite")
+
+    def test_future_readiness_cannot_retroactively_authorize_participation(self):
+        state = fictional_state()
+        plan = state["curriculum_plans"][0]
+        plan["lessons"][1]["prerequisite_requirements"] = {"lesson-one": "ready"}
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        state["readiness_events"] = [readiness(at="2026-01-02T10:00:00Z")]
+        state["lesson_events"] = [event("too-early", lesson_id="lesson-two", at="2026-01-02T09:00:00Z")]
+        self.assertTrue(any("precedes prerequisite" in e for e in curriculum.validate_state(state)))
+        state["lesson_events"][0]["occurred_at"] = "2026-01-02T10:01:00Z"
+        self.assertEqual([], curriculum.validate_state(state))
+        state["readiness_events"].append(readiness("later-support", status="needs_support", at="2026-01-02T11:00:00Z"))
+        self.assertEqual([], curriculum.validate_state(state))
+        self.assertEqual(curriculum.curriculum_metrics(state, at="2026-01-02T09:30:00Z")["actual_minutes"], 0)
+
+    def test_readiness_rejects_conflicting_ids_identity_time_or_missing_evidence(self):
+        for patch in ({"learner_id": "another-learner"}, {"goal_id": "another-goal"},
+                      {"status": "mastered"}, {"evidence_refs": []}, {"reason": ""},
+                      {"occurred_at": "2026-01-01T08:00:00Z"}, {"occurred_at": "2026-01-02T09:05:00"}):
+            with self.subTest(patch=patch):
+                state = fictional_state()
+                item = readiness()
+                item.update(patch)
+                state["readiness_events"] = [item]
+                self.assertTrue(curriculum.validate_state(state))
+        state = fictional_state()
+        state["readiness_events"] = [readiness(), readiness()]
+        self.assertTrue(any("unique stable ids" in e for e in curriculum.validate_state(state)))
+        state["readiness_events"] = [readiness(), readiness("conflict", status="needs_support")]
+        self.assertTrue(any("same instant" in e for e in curriculum.validate_state(state)))
+        revise(state)
+        state["readiness_events"] = [readiness(at="2026-01-04T09:00:00Z")]
+        self.assertTrue(any("superseded" in e for e in curriculum.validate_state(state)))
+
+    def test_readiness_requirements_cannot_reference_unlisted_or_unknown_prerequisite(self):
+        state = fictional_state()
+        plan = state["curriculum_plans"][0]
+        plan["lessons"][0]["prerequisite_requirements"] = {"lesson-two": "ready"}
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        self.assertTrue(any("prerequisite_requirements" in e for e in curriculum.validate_state(state)))
 
     def test_revision_requires_explicit_approval_and_complete_mapping(self):
         state = fictional_state()
@@ -331,6 +729,78 @@ class CurriculumTests(unittest.TestCase):
         state = fictional_state()
         state["active_curriculum_id"] = None
         self.assertTrue(any("active_curriculum_id is required" in e for e in engine.validate(state)))
+
+    def test_multigeneration_history_cannot_credit_one_source_to_two_lessons(self):
+        """A restored task can continue once; a separately planned repetition needs new work."""
+        from test_goal_management import proposal_spec, acceptance, apply, goals, BASE
+
+        def accept_spec(state, spec, revision_id, at):
+            pending = apply(state, goals.propose(state, spec, BASE))
+            approved = acceptance(pending, revision_id, at, proposal_id=spec["id"])
+            return apply(pending, goals.accept(pending, approved, BASE))
+
+        for status, minutes, activities in (("completed", 10, ["act-video", "act-output"]),
+                                             ("paused", 4, ["act-video"])):
+            with self.subTest(status=status):
+                initial = fictional_state()
+                initial["lesson_events"] = [event(status=status, activities=activities, minutes=minutes)]
+                original_events = copy.deepcopy(initial["lesson_events"])
+                original_plan = copy.deepcopy(initial["curriculum_plans"][0])
+
+                # Retire the task from an intermediate course without deleting its work.
+                retire = proposal_spec(initial, "retire-source", at="2026-01-04T09:00:00Z")
+                retire["proposed_curriculum"]["lessons"][0]["id"] = "lesson-intermediate"
+                retire["proposed_curriculum"]["lessons"][1]["prerequisite_lesson_ids"] = ["lesson-intermediate"]
+                retire["lesson_mapping"]["lesson-one"] = None
+                middle = accept_spec(initial, retire, "retire-source-revision", "2026-01-04T09:05:00Z")
+
+                # A later accepted rollback explicitly resumes the original historical task.
+                restore = proposal_spec(middle, "restore-source", at="2026-01-06T09:00:00Z")
+                restore.update(change_kind="rollback", rollback_of_goal_id=initial["active_goal_id"])
+                restore["proposed_goal"] = {**copy.deepcopy(initial["goal_versions"][0]), "id": "goal-source-restored"}
+                restore["proposed_curriculum"] = {**copy.deepcopy(original_plan), "id": "plan-source-restored"}
+                restore["lesson_mapping"] = {"lesson-intermediate": None, "lesson-two": "lesson-two"}
+                historical = {"from_plan_id": original_plan["id"],
+                              "from_plan_sha256": original_plan["definition_sha256"],
+                              "from_lesson_id": "lesson-one", "to_lesson_id": "lesson-one"}
+                restore["historical_lesson_mappings"] = [historical]
+                restored = accept_spec(middle, restore, "restore-source-revision", "2026-01-06T09:05:00Z")
+
+                # Carry the restored task through another generation; add a fresh repetition.
+                repeat = proposal_spec(restored, "new-repetition", at="2026-01-08T09:00:00Z")
+                repeat["proposed_goal"]["units"][0]["planned_minutes"] = 30
+                extra = copy.deepcopy(repeat["proposed_curriculum"]["lessons"][0])
+                extra.update(id="lesson-separate-repetition", order=3,
+                             title="A separately planned repetition requiring its own work")
+                repeat["proposed_curriculum"]["lessons"].append(extra)
+                current = accept_spec(restored, repeat, "new-repetition-revision", "2026-01-08T09:05:00Z")
+                self.assertEqual([], curriculum.validate_state(current))
+                course = curriculum.curriculum_metrics(current)
+                continued = next(lesson for lesson in course["lessons"] if lesson["id"] == "lesson-one")
+                separate = next(lesson for lesson in course["lessons"] if lesson["id"] == extra["id"])
+                self.assertEqual(status, continued["status"])
+                self.assertEqual(set(activities), set(continued["completed_activity_ids"]))
+                self.assertEqual("act-output" if status == "paused" else None, continued["resume_activity_id"])
+                self.assertEqual("planned", separate["status"])
+                self.assertEqual([], separate["completed_activity_ids"])
+                self.assertEqual(0, separate["actual_minutes"])
+                self.assertEqual(minutes, course["actual_minutes"])
+                self.assertEqual(minutes, sum(lesson["actual_minutes"] for lesson in course["lessons"]))
+                self.assertEqual(1 if status == "completed" else 0, course["completed_lessons"])
+                self.assertEqual(original_events, current["lesson_events"])
+                self.assertEqual([], current["observations"])
+
+                # A resealed hand-written target must not reuse that older ancestor a second time.
+                forged = copy.deepcopy(current)
+                target = forged["curriculum_plans"][-1]
+                target["change"]["historical_lesson_mappings"] = [{**historical, "to_lesson_id": extra["id"]}]
+                target["definition_sha256"] = curriculum.plan_digest(target)
+                forged["goal_revisions"][-1]["to_plan_sha256"] = target["definition_sha256"]
+                errors = curriculum.validate_state(forged)
+                self.assertTrue(any("lineage" in error.lower() for error in errors), errors)
+                with self.assertRaisesRegex(ValueError, "lineage"):
+                    curriculum.curriculum_metrics(forged)
+                self.assertEqual(original_events, forged["lesson_events"])
 
     def test_cli_seals_new_file_without_rewriting_original(self):
         state = fictional_state()

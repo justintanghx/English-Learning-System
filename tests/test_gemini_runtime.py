@@ -83,7 +83,7 @@ class GeminiRuntimeTests(unittest.TestCase):
         self.assertEqual(report["status"], "ready")
         self.assertEqual(report["action"], "created")
         self.assertEqual(report["timezone"]["source"], "bundled")
-        self.assertEqual(len(report["selftests"]["checks"]), 7)
+        self.assertEqual(len(report["selftests"]["checks"]), 9)
         self.assertTrue(all(item["exit_code"] == 0 for item in report["selftests"]["checks"]))
         restored = Path(report["runtime_path"])
         actual = {name: (restored / name).read_bytes() for name in RUNTIME.CANONICAL_FILES}

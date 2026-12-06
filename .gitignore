@@ -8,3 +8,5 @@ __pycache__/
 .skillhub-install.json
 .skillhub.lock
 .skillhub-stage-*/
+tools/acceptance/run-*/
+tools/acceptance/session-run-*/

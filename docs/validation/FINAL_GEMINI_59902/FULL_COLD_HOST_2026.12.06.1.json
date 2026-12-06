@@ -1,0 +1,131 @@
+{
+  "record_type": "fresh_full_host_cold_verification",
+  "status": "passed",
+  "tested_canonical_sha256": "59902fffb0becb46b80c76fc09f96f671ebb2a662b8d10153fcfe706c08b3149",
+  "evidence_classification": {
+    "independent_browser_observations": [
+      "Original enabled Full selected through Use now",
+      "A new Task was launched with no attachments",
+      "Actual execution trace showed host resource retrieval, mounted file inspection, per-file manifest/canonical hashing and prepare in a new private workspace"
+    ],
+    "host_report": "The machine-readable counts, digests and self-test results below were captured from the actual completed host response, not inferred from local regression results.",
+    "scope": "This phase verifies current installed source and cold preparation. The optional-workload CLI/archive/report scenario is recorded separately. Runtime outbound network use was reported false; fetching installed skill resources used the host interface."
+  },
+  "host_result": {
+    "teaching_version": "1.3.0",
+    "deployment_release": "2026.12.06.1",
+    "resource_acquisition": {
+      "method": "lookup_skills + get_skill_resources on user:learn-english-systematically-full",
+      "source_dir": "<installed-full-resource>",
+      "preamble_vs_raw_bytes": "lookup_skills injects user: prefix and file_names YAML list into prompt view; raw SKILL.md on disk (cbe42d63...) matches manifest files['SKILL.md'], while references/release-entry.md (0e62df5d...) matches manifest canonical_files['SKILL.md']"
+    },
+    "counts": {
+      "total_files": 38,
+      "manifest_files": 37,
+      "canonical_files": 32,
+      "manifest_missing": [],
+      "manifest_mismatches": [],
+      "canonical_mismatches": []
+    },
+    "fingerprints": {
+      "canonical_sha256_expected": "59902fffb0becb46b80c76fc09f96f671ebb2a662b8d10153fcfe706c08b3149",
+      "canonical_sha256_actual": "59902fffb0becb46b80c76fc09f96f671ebb2a662b8d10153fcfe706c08b3149",
+      "canonical_match": true,
+      "assets/runtime-integrity.json": "5fd8b9be19078e518f382faf78a50cb9bd33aaf75db6919a403cd6d4598ebfb4",
+      "scripts/gemini_runtime.py": "f0cd3b99bd2d8769efda4f7ec7f6bc79f5588679a11f55bcb7680d08c2578a4d",
+      "SKILL.md": "cbe42d6361245f487f31b49fcf3fb586c93a600b9a304432184fe4e96752dc2d",
+      "references/release-entry.md": "0e62df5dd1e6c2847db7d645ed5cd3f25efdc37afc60f595a41ca017fae8b378",
+      "modified_scripts_sha256": {
+        "scripts/curriculum_runtime.py": "fcc2782eec9913beb262fc9bc6d572653b6ac2596dda77e2b8381114e6d26020",
+        "scripts/adaptive_learning.py": "4f3c07cab3944147f7361fef2ddea3b7a2bb875a8eddc79799b9d206ffa25e88",
+        "scripts/goal_management.py": "3c4a1749d3bc0d32cd2a71b2a239831a769e154303c684077c01868630d07c8d",
+        "scripts/learning_dashboard.py": "2883a2db69d9fb1b0ada5907c1ad2c42d80856b592086653a86f9443c9b7aa89"
+      },
+      "differences": []
+    },
+    "prepare": {
+      "command": "python3 skills/user/learn-english-systematically-full/scripts/gemini_runtime.py prepare --source skills/user/learn-english-systematically-full --workspace <fresh-private-runtime-workspace> --timezone Asia/Shanghai --timezone-source bundled",
+      "exit_code": 0,
+      "status": "ready",
+      "action": "created",
+      "python": {
+        "executable": "python3",
+        "version": "3.11.2 (main, Oct  7 2026, 12:35:07) [GCC 12.2.0]"
+      },
+      "workspace": "<fresh-private-runtime-workspace>",
+      "runtime_path": "<fresh-private-runtime-generation>",
+      "timezone": {
+        "name": "Asia/Shanghai",
+        "source": "bundled",
+        "bundle_version": "2026.6",
+        "iana_version": "2026f",
+        "utc_status": "ok",
+        "target_status": "ok"
+      },
+      "selftests_9": [
+        {
+          "name": "review_selftest",
+          "exit_code": 0,
+          "stdout_sha256": "a8eb5596863b21873a94e3fbe4bf8b3c289c43294b7a67d2664a4b9d199208ac"
+        },
+        {
+          "name": "archive_entry",
+          "exit_code": 0,
+          "stdout_sha256": "a95acdfd3910f64c80d98deb8134a8e33522aa002ff0fba1e9d5d46979dd2a10"
+        },
+        {
+          "name": "fictional_init",
+          "exit_code": 0,
+          "stdout_sha256": "30afee5441dfcfe73248599dc870981cf8c01dfa722544484a1f3ab5ba5f8cef"
+        },
+        {
+          "name": "fictional_validate",
+          "exit_code": 0,
+          "stdout_sha256": "ac951dfb7007d1efd4abc29f961341e3e72504e4feca1d248a9c8a594cb7f676"
+        },
+        {
+          "name": "fictional_metrics",
+          "exit_code": 0,
+          "stdout_sha256": "6f855cd45b355d5a3e8f5304217ea37533ff13f38ca867b3fd747810549422c3"
+        },
+        {
+          "name": "adaptive_metrics",
+          "exit_code": 0,
+          "stdout_sha256": "3a0b13bf4d7e067794fb95011989bb82a379efbebebc40e760e1c1946cfeeff9"
+        },
+        {
+          "name": "goal_change_metrics",
+          "exit_code": 0,
+          "stdout_sha256": "f9cc1a7c76c1662d85adad64e1c7eece3cfd6db78165b9e16f88982310d665b1"
+        },
+        {
+          "name": "fictional_dashboard",
+          "exit_code": 0,
+          "stdout_sha256": "f92e4a41cf92b0bfc796df7e4a0d1140b748651314c7b8ede82463e28c02cc6f"
+        },
+        {
+          "name": "teaching_export",
+          "exit_code": 0,
+          "stdout_sha256": "93f93072803d4f46e9f910c5061a12026952dbaa11a1e6f12e81f7e608f07120"
+        }
+      ],
+      "registered_tools_11": [
+        "learning_engine",
+        "learning_archive",
+        "runtime_checks",
+        "review_scheduler",
+        "export_handoff",
+        "assessment_quality",
+        "curriculum_runtime",
+        "lesson_media",
+        "voice_bridge",
+        "adaptive_learning",
+        "goal_management"
+      ],
+      "network_used": false,
+      "global_environment_changed": false
+    },
+    "learner_archive": "not_checked",
+    "cloud_sync": "not_checked"
+  }
+}

@@ -10,6 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 MODULES = (
     "references/pedagogy.md",
     "references/curriculum.md",
+    "references/adaptive-teaching.md",
+    "references/goal-management.md",
     "references/multimodal.md",
     "references/voice-sessions.md",
     "references/assessment.md",
@@ -36,6 +38,8 @@ PACK_FILES = (
     "scripts/runtime_checks.py",
     "scripts/learning_archive.py",
     "scripts/curriculum_runtime.py",
+    "scripts/adaptive_learning.py",
+    "scripts/goal_management.py",
     "scripts/lesson_media.py",
     "scripts/voice_bridge.py",
     "scripts/export_handoff.py",

@@ -19,8 +19,8 @@ import zlib
 
 
 NAME = "learn-english-systematically"
-DEPLOYMENT_RELEASE = "2026.12.05.6"
-CANONICAL_SHA256 = "2c1269ac53aba03b94d48cb144ca0dd3db1442555229a8564f58299d0fb52d05"
+DEPLOYMENT_RELEASE = "2026.12.06.1"
+CANONICAL_SHA256 = "59902fffb0becb46b80c76fc09f96f671ebb2a662b8d10153fcfe706c08b3149"
 TOOLS_ROOT = Path(__file__).resolve().parent
 TEACHING_FILES = (
     "assets/assessment-blueprint.json",
@@ -32,6 +32,8 @@ TEACHING_FILES = (
     "references/assessment-quality.md",
     "references/cloud-handoff.md",
     "references/curriculum.md",
+    "references/adaptive-teaching.md",
+    "references/goal-management.md",
     "references/multimodal.md",
     "references/voice-sessions.md",
     "references/data-contract.md",
@@ -44,6 +46,8 @@ SOURCE_FILES = (
     "scripts/learning_engine.py", "scripts/learning_dashboard.py",
     "scripts/assessment_quality.py",
     "scripts/curriculum_runtime.py", "scripts/lesson_media.py", "scripts/voice_bridge.py",
+    "scripts/adaptive_learning.py",
+    "scripts/goal_management.py",
     "scripts/runtime_checks.py", "scripts/learning_archive.py",
     "scripts/export_handoff.py", "scripts/review_scheduler.py",
 )
@@ -91,7 +95,7 @@ python3 scripts/gemini_runtime.py run --source FULL_SOURCE --workspace PRIVATE_R
 
 技能资源或 Python 不可取得、档案权限不足、文件校验不通过时，准确报告缺项；能按已验检查点进行的独立教学可继续并交付未同步增量，不能报告完整恢复或云端已保存。语音和云盘能力分别按当前宿主核验。
 
-发布版原始入口全文及字节存于 [release-entry.md](references/release-entry.md)。启动器恢复的 canonical 目录保留原版 28 个文件及原指纹，导出和程序运行使用这个受控副本。教学、测评、评分和个人档案格式均保持原版兼容。
+发布版原始入口全文及字节存于 [release-entry.md](references/release-entry.md)。启动器恢复的 canonical 目录保留清单列出的全部原版文件及原指纹，导出和程序运行使用这个受控副本。教学、测评、评分和个人档案格式均保持原版兼容。
 
 """
 
@@ -231,7 +235,7 @@ def build_packages(source: Path, output: Path) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, required=True, help="Canonical 28-file English skill directory")
+    parser.add_argument("--source", type=Path, required=True, help="Canonical English skill directory")
     parser.add_argument("--out-dir", type=Path, required=True, help="Separate directory for the two new ZIP files")
     args = parser.parse_args()
     try:

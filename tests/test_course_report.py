@@ -20,7 +20,7 @@ class CourseReportTests(unittest.TestCase):
         self.assertIn('活动断点：Transfer to a new instruction', html)
         self.assertIn('语言要点', html)
         self.assertIn('验收安排', html)
-        self.assertIn('课次完成记录实际活动与产出', html)
+        self.assertIn('课次完成以必做活动和完成复核为准', html)
         self.assertEqual(state, before)
         self.assertEqual(engine.metrics(state)['curriculum']['actual_minutes'], 4)
         self.assertEqual(engine.metrics(state)['curriculum']['course_pct'], 0)
@@ -63,6 +63,22 @@ class CourseReportTests(unittest.TestCase):
         html = self.render(state)
         self.assertIn('逐课课程表尚未封存', html)
         self.assertEqual(Document(html).root.find('div', 'course-stats'), [])
+
+    def test_adaptive_schedule_is_visible_and_staleness_is_explicit(self):
+        from test_adaptive_learning import apply, schedule_spec, BASE
+        import adaptive_learning
+        state = fictional_state()
+        state = apply(state, adaptive_learning.schedule(state, schedule_spec(), BASE))
+        before = copy.deepcopy(state)
+        html = self.render(state)
+        self.assertIn('教学调整与学习排程', html)
+        self.assertIn('fictional-forecast', html)
+        self.assertIn('每次学习上限', html)
+        self.assertIn('满足前置条件后', html)
+        self.assertNotIn('<strong>排程待刷新', html)
+        self.assertEqual(state, before)
+        state['lesson_events'].append(event(at='2026-01-02T11:00:00Z'))
+        self.assertIn('<strong>排程待刷新', self.render(state))
 
 
 if __name__ == '__main__':

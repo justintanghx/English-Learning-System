@@ -1,6 +1,6 @@
 # 从机构课程设计到可执行的个人英语课程
 
-研究核对日期：2026-12-05。适用于教学技能 1.2.0；正式验收以对应发布记录为准。
+研究核对日期：2026-12-06。适用于教学技能 1.3.0；正式验收以对应发布记录为准。
 
 本系统借鉴公开、可核实的课程组织方式，用原创课程与可执行记录实现。下列机构没有为本项目背书，也没有验证本项目的自动评分、课时预测或整体教学效果。公开机构介绍能够证明其课程如何组织，不能单独证明所有宣传效果。原教材、视频和试卷不复制进本仓。
 
@@ -9,7 +9,7 @@
 | 公开课程设计 | 值得吸收的优点 | 本系统的具体实现 | 不直接照搬的部分 |
 | --- | --- | --- | --- |
 | Cambridge **Empower Second Edition** 的单元目录、学习目标、语言输入、交际任务、视频、写作与测评安排 [1][2] | 从每课可观察目标一直对应到学习活动和实际产出；课程进度测试与能力测试职责不同 | 每课保存 `outcome`、语言要点、具体内容、活动、完成条件和验收位置；课程执行进度与能力证据分别计算 | 不复制教材；不继承 Cambridge 的测评校准、CEFR 报告资格或效度结论 |
-| British Council 当前缅甸成人课程的固定模块与额外 Flex 课 [3] | 主课程有边界、课次数和稳定学习共同体；额外支持可独立提供 | 固定阶段—单元—课次目录；同一课内部调整解释和练习；确需新增课程时记录差异并另存接受后的版本 | 不把一个地区的六节、每节 90 分钟强制用于所有人的个人课程 |
+| British Council 当前缅甸成人课程的固定模块与额外 Flex 课 [3] | 主课程有边界、课次数和稳定学习共同体；额外支持可独立提供 | 完整阶段—单元—课次目录；教师在授权范围内调整支持，实质变化保存差异及后继版本 | 不把一个地区的六节、每节 90 分钟强制用于所有人的个人课程 |
 | British Council 巴基斯坦 **myEnglish** 的教师课与指导自学结构 [4] | 学习预算包含课外指导活动，有周节奏、材料与课表 | 单独列明教学、独立练习、复习、测评和补救预算；记录实际有效分钟，报告每周可持续投入 | 其六周模块、12 小时教师课与 38 小时指导活动只是该产品安排，不能推成普遍最优比例 |
 | Berlitz **Learning Cycle** 与每课目标—练习—独立使用 [5][6] | 入学需求、起点、课程说明、过程复查、成果测验和后续阶段连贯 | 开课前交付完整路线与课次合同；每课有真实任务和独立输出；教师负责下一步，课后给反馈和明确接续 | 不强制初学者全程禁用母语；不采纳“最有效”等未经本项目独立比较验证的宣传判断 |
 | EF English Live 的个性化计划、教师课、情境互动与指导自学组合 [7] | 目标、日程和学习方式共同构成学习计划；多种活动围绕课程执行 | 文字、视频、语音共用课程、活动与档案编号，换模式后续同一课，不建立各自孤立的进度 | AI 角色扮演不能等同真人同伴互动；机构内部等级、证书与学习小时不能当作本系统外部能力认证 |
@@ -52,7 +52,7 @@ EF 的公开页面出现不同课程单元总量和小时口径，因此本项�
 
 ### 第四步：完整目录与每课教案
 
-先交付完整目录，再开展正式课程。目录包括阶段目标、单元目标、全部课次、固定顺序、前置要求、内容、产出、预算和测评节点。每课至少准备：
+先交付完整目录，再开展正式课程。目录包括阶段目标、单元目标、全部课次、初始顺序、前置要求、内容、产出、预算和测评节点。目录中的每个版本均可查；后续根据表现调整未来路径时保留原版和原因。每课至少准备：
 
 1. 一个主要交际结果与具体语言要点。
 2. 可理解的输入或示范材料；若素材尚待制作，明确规格、制作状态和替代方案。
@@ -61,21 +61,23 @@ EF 的公开页面出现不同课程单元总量和小时口径，因此本项�
 5. 教师反馈重点、完成标准、复习安排和下一课。
 6. 教学材料与未见验收材料的分离。
 
-尚未制作的后续视频可以按已封存规格制作，但不能因此改变课名、学习目标或课时分母。开始某节课前，其必需材料必须实际可用；链接失效时用同目标、同要求的替代材料，并记录来源变化。
+尚未制作的后续视频可以按已封存规格制作，材料准备过程本身不改写学习目标或课时分母。开始某节课前，其必需材料必须实际可用；链接失效时用同目标、同要求的替代材料，并记录来源变化。
 
 ### 第五步：课程接受与封存
 
-学习者看到课程内容、预算和终点，并明确接受后封存。确认可以是正常对话中的“按这个计划开始”，不要求学习者填写技术字段。教师保存接受原话的真实引用；程序不替学习者虚构同意。
+学习者看到课程内容、预算和终点，并明确接受后封存。确认可以是正常对话中的“按这个计划开始”，不要求学习者填写技术字段。教师保存接受原话的真实引用；程序不替学习者虚构同意。同时说明可由教师直接调整的范围、累计补强时间上限及需要共同决定的重大变化。已有授权内不反复要求学习者批准常规教学。
 
-`curriculum_runtime.py` 核对目标摘要、阶段与单元映射、全部课次、活动、依赖、预算、媒体规格和完成条件，计算目录摘要。技能升级不会重新生成既有目录。改变目标范围或原始单元预算还须建立新目标版本；只增加详细课次时必须保持对应预算一致。
+`curriculum_runtime.py` 核对目标摘要、阶段与单元映射、全部课次、活动、依赖、预算、媒体规格和完成条件，计算目录摘要。技能升级不会重新生成既有目录。改变目标范围或能力标准建立新目标版本；同一目标需要调整未来教学工作量时，可以建立独立教学预算和后继课程版本，原目标与预算保留。只为旧预算补齐课次细节时仍须保持其总数一致。
 
 ## 3. 课时怎么计算
 
 采用“活动预算 → 每课区间 → 单元与阶段 → 总课程 → 每周安排”，而不是先承诺几周达到某级，再反向压缩课程。
 
-每课区间包含最低、常规和较保守分钟数。各活动分钟之和等于常规课时；逐课常规分钟合计须与已封存单元计划分钟一致。实际投入另行累计，AI 等待、视频加载和离开屏幕的时间不自动计为有效学习。
+每课区间包含最低、常规和较保守分钟数。各活动分钟之和等于常规课时；逐课常规分钟合计与该课程版本适用的单元预算一致。实际投入跨版本按原事件去重累计，AI 等待、视频加载和离开屏幕的时间不自动计为有效学习。
 
-课程主预算包括教学、指导练习、独立产出、反馈、复习和预定测评。可选扩展与有上限的补救单列。每周学习日、每次时长和指导自学共同构成可用预算。连续两周有足够实际记录后，可以修订剩余时间预测，原目录与原分母仍保留。
+课程主预算包括教学、指导练习、独立产出、反馈、复习和预定测评。可选扩展与有上限的补救单列。每周学习日、每次时长和指导自学共同构成可用预算。明确的时间反馈立即改变后续会话安排；长期学习速度预测则使用可比的实际记录，两周可作复查提醒。原目录、原预算、当前工作量和最新预测同时保留，不能靠修改历史使预测显得准确。
+
+**逻辑课与一次学习会话分别计算。** 一节三十分钟逻辑课可以分两次或更多短会话完成，仍是同一课、同一活动链；已完成活动不丢失。重新进入任务可能需要回忆和启动时间，不能保证两个十五分钟恰好等同一个三十分钟。剩余工作依据尚未完成活动估计，卡住的时间不能直接当作完成量。更完整的调整规则、研究边界与实例见 [适应性教学](ADAPTIVE_TEACHING.md)。
 
 Cambridge 的指导学习小时说明将课堂及受指导学习计入，并强调背景、强度、年龄与课外接触等影响；所列小时是参考范围 [10]。因此，本系统不能用“完成若干分钟”保证升一个 CEFR 等级，也不能把很短的职业专项训练当作整个英语水平的跃迁。
 
@@ -109,7 +111,8 @@ Cambridge 的指导学习小时说明将课堂及受指导学习计入，并强�
 | 阶段与终测 | 用规定的新材料检查能力，记录条件与评分依据 | 同口径的分项表现、能力证据与不确定性 |
 | 延迟保持 | 到达规定时间后用不同情境验证 | 即时成功与延迟迁移的区别 |
 | 换窗口或语音模式 | 读同一课程摘要和事件，核对未同步内容 | 同一课、同一断点、真实保存状态 |
-| 课程调整 | 展示旧新目录差异、原因、预算影响，接受后另存 | 旧目录保留，变化有记录 |
+| 课程调整 | 核对已有授权范围，保存原因、差异、预算及后继版本；重大取舍另作明确决定 | 原目录、当前目录、变更影响与有效断点 |
+| 调整后的复查 | 在约定节点观察支持效果，保留仍需补证的部分 | 哪些支持有效、还需怎样处理及下一项任务 |
 
 单元练习后的纠正与重做用于学习；第一次答案仍保留。正式能力判断使用独立、未见、条件符合要求的证据。该区分借鉴了形成性评价与能力测评承担不同职责的做法 [2]，不复制机构试卷或声称拥有其校准尺度。
 
@@ -121,7 +124,9 @@ Cambridge 的指导学习小时说明将课堂及受指导学习计入，并强�
 
 ## 6. 稳定性和质量边界
 
-可以随时改善解释、提供同目标的新例句、按真实困难增加本课练习、替换失效的等规格视频。不能静默更改目标、课次目录、顺序、范围、原始预算、评分条件或历史成绩。课程改版保留旧版，只对定义和条件仍相同的课程内容明确映射记录；不能把已经学过的课随意“洗掉”。
+可以随时改善解释、提供同目标的新例句、按真实困难增加本课练习、替换失效的等规格视频。未来目录、课序和工作量可以在授权范围内有依据地调整，原始承诺和历史成绩保留。已完成且定义仍相同的课与活动继承有效证据；改变显示标题、时长或排课不能清空学习。新要求另取证据，不能用旧整课完成标记冒领。每次调整有原因、授权、预算影响和复查节点。
+
+活动完成、进入后续任务的准备程度、最终稳固掌握分别判断。需要补强的前置项只影响依赖该项的分支；不把正式掌握的七天保持规则套到每一次继续上课。帮助后答对用于调整支架，独立未见表现用于正式能力证据。既不机械照目录推进，也不随意重写目标。
 
 程序可以发现摘要变化、预算不一致、悬空引用、重复事件和未满足的完成条件。程序不能独立证明老师编的内容有教学效度，也不能从一个漂亮目录证明真实学习效果。持续检验应关注未见任务表现、延迟保持、对真实用途的迁移、负荷是否可持续及学习者反馈。必要时使用外部标准化测评或合格教师复核。
 
@@ -129,7 +134,9 @@ Cambridge 的指导学习小时说明将课堂及受指导学习计入，并强�
 
 The course design draws on publicly documented practices from Cambridge Empower, the British Council, Berlitz, EF English Live and the CEFR action-oriented approach. It links needs analysis, observable outcomes, a complete scope and sequence, lesson materials, guided and independent practice, formative feedback, milestone assessment and durable progress records.
 
-The implementation uses a frozen curriculum contract bound to the learner's existing goal. Stages contain units; units contain ordered lessons with language targets, concrete content, activity timings, output requirements and assessment specifications. Append-only lesson events record actual participation and evidence. Course completion, planned workload, actual time and demonstrated mastery remain distinct. Video and voice use the same lesson identifiers. Changes to the catalogue require an explicit accepted version, preserving earlier plans and records.
+The implementation uses versioned curriculum contracts bound to the learner's existing goal. Stages contain units; units contain lessons with language targets, concrete content, activity timings, output requirements and assessment specifications. Append-only lesson events retain actual participation and evidence. Teacher-led adaptations use an accepted policy with a cumulative extra-time ceiling; changes beyond that authority require a concrete learner decision. Future teaching budgets may change without redefining the ability goal. Earlier plans, completed work and valid partial-activity records remain available.
+
+Logical lessons and actual learning sessions are separate. A shorter session resumes the same activity chain; forecasts do not create mastery credit. Activity completion, prerequisite readiness and independently verified retention are distinct states. Video and voice use the same lesson identifiers, while the archive records why an adaptation was made and whether the follow-up evidence supported it. See [Adaptive Teaching](ADAPTIVE_TEACHING.md) for research sources, implementation and boundaries.
 
 Institutional lesson lengths and proficiency scales are not imported as universal standards. Materials are original or lawfully sourced. This project is not endorsed by the institutions, and research-informed instructional choices do not constitute validation of this software's educational outcomes or score-to-CEFR interpretation.
 

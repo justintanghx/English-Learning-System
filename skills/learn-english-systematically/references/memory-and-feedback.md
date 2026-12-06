@@ -76,6 +76,8 @@ Do not infer response latency from text message timestamps or claim grade 3 for 
 
 The 7-day and two-context requirements are design defaults. `retained` and `transfer_confirmed` describe different evidence, so retain both flags and their dates even if one display label is used. A new error does not erase past achievement; it creates a current repair flag and changes the next action.
 
+These item states do not gate every subsequent lesson. Keep activity completion, readiness for a specific dependent task, and formally confirmed mastery separate. Readiness may permit continued learning with appropriate support; it does not create independent mastery credit. A prerequisite that still needs support blocks its dependent branch, not unrelated available lessons. See [adaptive teaching](adaptive-teaching.md) for the evidence and continuity records.
+
 An item's state is **not** a CEFR level, a course objective pass, or a contribution to overall goal completion by itself. Objective mastery must come from the separately specified task rubric, coverage, independence, and retention requirements. Knowing a word supports a task; it does not prove the task has been mastered.
 
 ## 3. Fixed review scheduler
@@ -153,7 +155,7 @@ Use: **capture original attempt → identify relevant issue → prompt self-repa
 
 ### Adaptive difficulty under stable rules
 
-Use the latest two to three comparable independent attempts, where available:
+Use the latest two to three comparable independent attempts, where available, as one source of context. This is a planning heuristic, not a requirement to make the learner fail repeatedly before receiving help. Respond to a clear material problem or an explicit time constraint immediately; use a brief, low-burden probe only when its result would change the teaching decision:
 
 - Repeated inability to complete: reduce simultaneous new elements, shorten the input, supply a worked example or a limited scaffold, and retry with a new prompt.
 - Completion with substantial help: keep task difficulty broadly stable while gradually withdrawing help.
@@ -161,11 +163,21 @@ Use the latest two to three comparable independent attempts, where available:
 
 Change one major difficulty dimension at a time when possible. Record the change so a later score difference is interpretable. A harder task can yield a lower raw score despite learning; do not describe such a comparison as decline without matched conditions.
 
+Before changing the future course, distinguish access or audio failure, missing background knowledge, unfamiliar words or structures, auditory decoding, supported success without independent production, insufficient fluency, an essential prerequisite gap, and temporary workload. Do not diagnose a global low ability from one failed exercise. Do not keep repeating an ineffective explanation. Select a concrete support, obtain a new attempt, and record what changed and what remains uncertain. Supported success informs teaching; formal assessment evidence keeps its original conditions.
+
+For an explicit request such as “fifteen minutes each time from now on”, update the session constraint now and schedule the unfinished activities across further sessions. Keep the logical lesson ID and cursor. A shorter session does not by itself reduce the weekly budget, change the goal, or prove that more total learning work is needed. Re-entry and retrieval may create additional work, so two short sessions are not automatically identical to one longer session. Update a longer-range forecast only with its assumptions disclosed. Spacing individual language encounters and reducing an entire programme's intensity are different interventions. [S3, S14]
+
+Use the accepted adaptive policy for routine scaffolding, future reordering and bounded extra practice. The teacher chooses the next pedagogically appropriate action and explains it briefly; the learner supplies constraints, feedback and decisions about material tradeoffs. Within authorized limits, do not ask the learner to approve each teaching move or to choose the professional sequence. A change to outcome standards, scope, expenditure, the accepted time ceiling or a firm deadline requires a concrete revised proposal. Never silently weaken a mastery criterion to preserve an attractive progress display.
+
+For each material adaptation, append its trigger and evidence, specific diagnosis and uncertainty, support tried, affected unfinished activities, old/new budget, authority, planned review point and exact next activity. Append the follow-up result rather than rewriting the original decision: `resolved`, `still_needs_support` or `inconclusive` must be based on observed work. Keep the original response, hint conditions and failed approaches so another AI does not repeat a failed intervention. Course planning forecasts and adaptation outcomes cannot manufacture assessment scores. Executable commands and archive fields are specified in [adaptive teaching](adaptive-teaching.md).
+
 Provide initial blocked examples when a category is unfamiliar. Interleave already introduced, related alternatives to train discrimination, such as past versus present reference or different ways of requesting clarification. Avoid mixing unrelated tasks merely for variety. Do not label switching between unrelated subjects as the demonstrated interleaving effect.
 
 ### Brief self-regulation loop
 
 At the beginning, make the available time and one achievable task explicit. During difficulty, identify the likely source—sound recognition, lexical access, structure, or task understanding—before choosing a strategy. At the end, record what the learner independently accomplished and the next concrete action.
+
+Invite concise feedback about usefulness, workload and comprehension at meaningful points. Asking whether a pace is sustainable is legitimate learner participation; asking the learner to invent the next stage after every assessment is not a substitute for a teacher-led curriculum. Official adult curriculum and formative-assessment guidance supports responsive planning, while a complete course map keeps the intended destination visible. [S15, S16]
 
 Allow a choice of topic within the same assessed objective. Keep scores and corrections predictable. Treat mistakes as diagnostic information. Optional ratings of effort, confidence, or difficulty may guide support but must not enter the language ability score.
 
@@ -200,3 +212,6 @@ These sources justify principles and their limitations, not the exact implementa
 - **S11.** Bureau, J. S., et al. (2022). *Pathways to Student Motivation*. https://doi.org/10.3102/00346543211042426 ; full text: https://pmc.ncbi.nlm.nih.gov/articles/PMC8935530/
 - **S12.** Ruitenburg, S. K., et al. (2026). *A Meta-Analysis of the Effectiveness and Boundary Conditions of Retrieval Practice, Distributed Practice, and Interleaved Practice in Authentic School Classrooms*. Published 29 October 2026. https://link.springer.com/article/10.1007/s10648-026-10225-5
 - **S13.** Pashler, H., et al. (2008). *Learning Styles: Concepts and Evidence*. https://doi.org/10.1111/j.1539-6053.2009.01038.x ; society page: https://www.psychologicalscience.org/journals/pspi/j.1539-6053.2009.01038.x/
+- **S14.** Serrano, R. (2022). *A state-of-the-art review of distribution-of-practice effects on L2 learning*. https://pressto.amu.edu.pl/ssllt/article/view/35602
+- **S15.** Council of Europe. *Curriculum: adult migrant language education*. https://www.coe.int/en/web/lang-migrants/curriculum ; transferable planning principles, not an identical prescription for every occupational course.
+- **S16.** British Council TeachingEnglish. *Assessment for learning*. https://www.teachingenglish.org.uk/professional-development/teachers/assessing-learning/assessment-learning ; professional guidance, not an experimental validation of this software.

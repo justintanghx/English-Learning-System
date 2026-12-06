@@ -60,10 +60,23 @@ var EnglishSync = (function () {
         roots[plan.goal_id] = plan.id;
       } else {
         var prior = typeof priorId === 'string' ? byId[priorId] : null, change = plan.change;
-        requireThat(!!prior && priorId !== plan.id && object(change), 'curriculum_revision_required');
+        requireThat(!!prior && priorId !== plan.id && prior.learner_id === plan.learner_id && object(change), 'curriculum_revision_required');
+        if (prior.goal_id !== plan.goal_id || prior.goal_definition_sha256 !== plan.goal_definition_sha256) {
+          var revisions = (after.goal_revisions || []).filter(function (row) {
+            return object(row) && row.status === 'accepted' && row.id === change.goal_revision_id && row.learner_id === after.learner_id && row.from_goal_id === prior.goal_id && row.to_goal_id === plan.goal_id && row.from_plan_id === prior.id && row.to_plan_id === plan.id && row.from_goal_sha256 === prior.goal_definition_sha256 && row.to_goal_sha256 === plan.goal_definition_sha256 && row.from_plan_sha256 === prior.definition_sha256 && row.to_plan_sha256 === plan.definition_sha256 && row.acceptance_ref === change.approval_ref;
+          });
+          requireThat(revisions.length === 1, 'accepted_goal_revision_required');
+        }
         requireThat(change.prior_plan_sha256 === prior.definition_sha256 && text(change.reason) && text(change.approval_ref) && time(change.approved_at) && Date.parse(change.approved_at) <= Date.parse(plan.frozen_at) && time(prior.frozen_at) && Date.parse(prior.frozen_at) < Date.parse(plan.frozen_at), 'curriculum_revision_approval_required');
         requireThat(!Object.prototype.hasOwnProperty.call(children, priorId), 'curriculum_revision_branch');
         children[priorId] = plan.id;
+      }
+      if (plan.teaching_budget !== undefined) {
+        var budget = plan.teaching_budget, parent = byId[priorId];
+        requireThat(object(budget) && budget.schema_version === '1.0' && !!parent && object(plan.change), 'curriculum_teaching_budget_invalid');
+        requireThat(budget.baseline_goal_sha256 === plan.goal_definition_sha256 && text(budget.reason) && text(budget.authorization_ref) && budget.authorization_ref === plan.change.approval_ref, 'curriculum_teaching_budget_binding_invalid');
+        requireThat(time(budget.authorized_at) && Date.parse(budget.authorized_at) === Date.parse(plan.change.approved_at) && Date.parse(budget.authorized_at) >= Date.parse(parent.frozen_at) && Date.parse(budget.authorized_at) <= Date.parse(plan.frozen_at), 'curriculum_teaching_budget_binding_invalid');
+        requireThat(object(budget.unit_minutes) && Object.keys(budget.unit_minutes).length > 0 && Object.keys(budget.unit_minutes).every(function (unit) { return text(unit) && typeof budget.unit_minutes[unit] === 'number' && Number.isFinite(budget.unit_minutes[unit]) && budget.unit_minutes[unit] >= 0.1; }), 'curriculum_teaching_budget_invalid');
       }
     });
     var active = after.active_curriculum_id === undefined ? null : after.active_curriculum_id;
@@ -81,15 +94,197 @@ var EnglishSync = (function () {
     // validator checks full catalogue digests, lesson semantics and approvals.
     // Do not hash JSON.stringify(plan): Python's numeric serialization differs.
   }
+  function adaptivePointer(before, after) {
+    var fields = ['adaptation_policies', 'adaptation_events', 'planning_forecasts', 'readiness_events'];
+    if (!fields.concat(['active_forecast_id']).some(function (key) { return before[key] !== undefined || after[key] !== undefined; })) return;
+    function text(value) { return typeof value === 'string' && value.trim().length > 0; }
+    function time(value) { return text(value) && /(?:Z|[+-]\d\d:\d\d)$/.test(value) && Number.isFinite(Date.parse(value)); }
+    function number(value) { return typeof value === 'number' && Number.isFinite(value) && value >= 0; }
+    function strings(values, allowEmpty) { return Array.isArray(values) && (allowEmpty || values.length > 0) && values.every(function (value, i) { return text(value) && values.indexOf(value) === i; }); }
+    var indexes = Object.create(null), plans = Object.create(null), children = Object.create(null);
+    (after.curriculum_plans || []).forEach(function (plan) { plans[plan.id] = plan; if (plan.supersedes_plan_id) children[plan.supersedes_plan_id] = plan; });
+    fields.forEach(function (field) {
+      var records = after[field] === undefined ? [] : after[field], byId = Object.create(null);
+      requireThat(Array.isArray(records) && records.every(object), 'invalid_adaptive_history');
+      if (before[field] !== undefined) requireThat(Array.isArray(before[field]) && same(records.slice(0, before[field].length), before[field]), 'frozen_adaptive_history_changed');
+      records.forEach(function (record) {
+        requireThat(text(record.id) && !Object.prototype.hasOwnProperty.call(byId, record.id), 'adaptive_record_id_invalid');
+        byId[record.id] = record;
+        var goals = (after.goal_versions || []).filter(function (goal) { return object(goal) && goal.id === record.goal_id; });
+        requireThat(record.learner_id === after.learner_id && goals.length === 1 && (record.schema_version === undefined || record.schema_version === '1.0'), 'adaptive_identity_mismatch');
+        requireThat(time(record.occurred_at), 'adaptive_record_time_invalid');
+      });
+      indexes[field] = byId;
+    });
+    function boundPlan(record) {
+      var plan = plans[record.plan_id];
+      requireThat(!!plan && plan.learner_id === record.learner_id && plan.goal_id === record.goal_id, 'adaptive_plan_binding_invalid');
+      var occurred = Date.parse(record.occurred_at), successor = children[plan.id];
+      requireThat(occurred >= Date.parse(plan.frozen_at) && (!successor || occurred <= Date.parse(successor.frozen_at)), 'adaptive_plan_time_invalid');
+      return plan;
+    }
+    function lessonIds(record, plan, allowEmpty) {
+      requireThat(strings(record.lesson_ids, allowEmpty) && record.lesson_ids.every(function (id) { return (plan.lessons || []).some(function (lesson) { return lesson.id === id; }); }), 'adaptive_lesson_binding_invalid');
+    }
+    var policyTimes = Object.create(null), forecastRevisions = Object.create(null), forecastTimes = Object.create(null), latest = null;
+    (after.adaptation_policies || []).forEach(function (policy) {
+      var goal = (after.goal_versions || []).filter(function (value) { return object(value) && value.id === policy.goal_id; })[0];
+      requireThat(HASH.test(policy.goal_definition_sha256) && policy.goal_definition_sha256 === goal.definition_sha256, 'adaptive_policy_seal_invalid');
+      requireThat(time(policy.accepted_at) && Date.parse(policy.accepted_at) <= Date.parse(policy.occurred_at) && text(policy.acceptance_ref), 'adaptive_policy_acceptance_invalid');
+      requireThat(strings(policy.allowed_actions, false) && policy.allowed_actions.every(function (action) { return ['scaffold', 'targeted_practice', 'reorder_future', 'reschedule', 'recheck'].indexOf(action) >= 0; }) && number(policy.max_added_minutes), 'adaptive_policy_bounds_invalid');
+      requireThat(policyTimes[policy.goal_id] === undefined || policyTimes[policy.goal_id] <= Date.parse(policy.occurred_at), 'adaptive_policy_order_invalid');
+      policyTimes[policy.goal_id] = Date.parse(policy.occurred_at);
+    });
+    (after.planning_forecasts || []).forEach(function (forecast) {
+      var plan = boundPlan(forecast);
+      requireThat(forecast.plan_definition_sha256 === plan.definition_sha256 && HASH.test(forecast.plan_definition_sha256), 'adaptive_forecast_seal_invalid');
+      requireThat(integer(forecast.base_revision) && integer(after.revision) && forecast.base_revision <= after.revision && HASH.test(forecast.base_checkpoint_sha256) && text(forecast.request_ref), 'adaptive_forecast_base_invalid');
+      requireThat(forecast.progress_sha256 === undefined || (typeof forecast.progress_sha256 === 'string' && HASH.test(forecast.progress_sha256)), 'adaptive_forecast_progress_invalid');
+      requireThat(forecastRevisions[plan.id] === undefined || forecastRevisions[plan.id] <= forecast.base_revision, 'adaptive_forecast_revision_regressed');
+      forecastRevisions[plan.id] = forecast.base_revision;
+      requireThat(forecastTimes[forecast.goal_id] === undefined || forecastTimes[forecast.goal_id] <= Date.parse(forecast.occurred_at), 'adaptive_forecast_time_regressed');
+      forecastTimes[forecast.goal_id] = Date.parse(forecast.occurred_at);
+      requireThat(object(forecast.constraints) && number(forecast.constraints.session_minutes) && forecast.constraints.session_minutes >= 5 && forecast.constraints.session_minutes <= 240 && number(forecast.constraints.weekly_minutes) && forecast.constraints.weekly_minutes >= forecast.constraints.session_minutes, 'adaptive_forecast_constraints_invalid');
+      requireThat(Array.isArray(forecast.sessions) && forecast.sessions.every(object) && strings(forecast.excluded_lesson_ids, true) && ['ready', 'conditional', 'complete', 'blocked'].indexOf(forecast.status) >= 0, 'adaptive_forecast_structure_invalid');
+      ['remaining_minutes', 'nominal_weeks'].forEach(function (field) {
+        var range = forecast[field], suffix = field === 'remaining_minutes' ? '_minutes' : '';
+        requireThat(object(range) && ['min', 'likely', 'max'].every(function (key) { return number(range[key + suffix]); }) && range['min' + suffix] <= range['likely' + suffix] && range['likely' + suffix] <= range['max' + suffix], 'adaptive_forecast_range_invalid');
+      });
+      if (forecast.goal_id === after.active_goal_id && forecast.plan_id === after.active_curriculum_id) latest = forecast.id;
+    });
+    (after.readiness_events || []).forEach(function (event) {
+      var plan = boundPlan(event);
+      requireThat(text(event.lesson_id) && (plan.lessons || []).some(function (lesson) { return lesson.id === event.lesson_id; }), 'adaptive_lesson_binding_invalid');
+      requireThat(['ready', 'needs_support'].indexOf(event.status) >= 0 && strings(event.evidence_refs, false) && text(event.reason), 'adaptive_readiness_evidence_invalid');
+    });
+    (after.adaptation_events || []).forEach(function (event) {
+      var plan = boundPlan(event), authorization = event.authorization, trigger = event.trigger;
+      requireThat(['decision', 'revision', 'follow_up', 'schedule'].indexOf(event.kind) >= 0 && ['scaffold', 'targeted_practice', 'reorder_future', 'reschedule', 'recheck', 'escalate', 'continue'].indexOf(event.action) >= 0 && text(event.reason) && text(event.review_after_ref), 'adaptive_event_structure_invalid');
+      lessonIds(event, plan, true);
+      requireThat(object(trigger) && ['learner_difficulty', 'performance_gap', 'time_preference', 'follow_up'].indexOf(trigger.kind) >= 0 && text(trigger.detail) && strings(trigger.evidence_refs, false), 'adaptive_trigger_evidence_invalid');
+      requireThat(object(authorization) && ['learner_request', 'policy', 'proposal'].indexOf(authorization.kind) >= 0 && text(authorization.ref), 'adaptive_authorization_invalid');
+      if (authorization.kind === 'policy' || event.policy_id !== undefined) {
+        var policy = indexes.adaptation_policies[event.policy_id];
+        requireThat(!!policy && policy.learner_id === event.learner_id && policy.goal_id === event.goal_id && Date.parse(policy.occurred_at) <= Date.parse(event.occurred_at), 'adaptive_policy_binding_invalid');
+        if (authorization.kind === 'policy') requireThat(authorization.ref === policy.acceptance_ref, 'adaptive_policy_binding_invalid');
+      }
+      if (event.kind === 'revision' || event.target_plan_id !== undefined) {
+        var target = plans[event.target_plan_id];
+        requireThat(!!target && target.learner_id === event.learner_id && target.goal_id === event.goal_id && target.supersedes_plan_id === plan.id && Date.parse(event.occurred_at) <= Date.parse(target.frozen_at), 'adaptive_target_plan_invalid');
+        if (event.kind === 'revision') requireThat(authorization.kind !== 'proposal' && authorization.ref === target.change.approval_ref, 'adaptive_authorization_invalid');
+        requireThat(number(event.added_minutes), 'adaptive_revision_budget_invalid');
+      }
+      if (event.kind === 'schedule' || event.forecast_id !== undefined) {
+        var forecast = indexes.planning_forecasts[event.forecast_id];
+        requireThat(!!forecast && forecast.learner_id === event.learner_id && forecast.goal_id === event.goal_id && forecast.plan_id === event.plan_id, 'adaptive_forecast_binding_invalid');
+        if (event.kind === 'schedule') requireThat(authorization.kind === 'learner_request' && authorization.ref === forecast.request_ref, 'adaptive_authorization_invalid');
+      }
+      if (event.kind === 'follow_up' || event.follow_up_of !== undefined) {
+        var original = indexes.adaptation_events[event.follow_up_of];
+        requireThat(!!original && original.id !== event.id && original.learner_id === event.learner_id && original.goal_id === event.goal_id && Date.parse(original.occurred_at) <= Date.parse(event.occurred_at) && ['resolved', 'still_needs_support', 'inconclusive'].indexOf(event.outcome) >= 0, 'adaptive_follow_up_binding_invalid');
+      }
+    });
+    var active = after.active_forecast_id === undefined ? null : after.active_forecast_id;
+    requireThat(active === latest, latest === null ? 'active_forecast_reference_invalid' : 'active_forecast_latest_required');
+    // This is storage binding only. Python validates schedule coverage, evidence
+    // semantics, authorization limits, progress fingerprints and stale forecasts.
+    // No minutes, timestamps, forecasts or readiness records grant mastery here.
+  }
+  function goalPointer(before, after) {
+    function text(value) { return typeof value === 'string' && value.trim().length > 0; }
+    function time(value) { return text(value) && /(?:Z|[+-]\d\d:\d\d)$/.test(value) && Number.isFinite(Date.parse(value)); }
+    var changed = before.active_goal_id !== undefined && before.active_goal_id !== null && before.active_goal_id !== after.active_goal_id;
+    var fields = ['goal_proposals', 'goal_revisions'];
+    if (!changed && !fields.some(function (key) { return before[key] !== undefined || after[key] !== undefined; })) return;
+    var indexes = Object.create(null), goals = Object.create(null), plans = Object.create(null);
+    (after.goal_versions || []).forEach(function (goal) { goals[goal.id] = goal; });
+    (after.curriculum_plans || []).forEach(function (plan) { plans[plan.id] = plan; });
+    fields.forEach(function (field) {
+      var records = after[field] === undefined ? [] : after[field], byId = Object.create(null);
+      requireThat(Array.isArray(records) && records.every(object), 'invalid_goal_change_history');
+      if (before[field] !== undefined) requireThat(Array.isArray(before[field]) && same(records.slice(0, before[field].length), before[field]), 'frozen_goal_change_history_changed');
+      records.forEach(function (row) {
+        requireThat(text(row.id) && !Object.prototype.hasOwnProperty.call(byId, row.id), 'goal_change_id_invalid');
+        requireThat(row.schema_version === '1.0' && row.learner_id === after.learner_id && time(row.occurred_at), 'goal_change_identity_invalid');
+        requireThat(HASH.test(row.basis_sha256), 'goal_change_basis_invalid');
+        requireThat(!!goals[row.from_goal_id] && row.from_goal_sha256 === goals[row.from_goal_id].definition_sha256 && !!plans[row.from_plan_id] && row.from_plan_sha256 === plans[row.from_plan_id].definition_sha256 && plans[row.from_plan_id].goal_id === row.from_goal_id, 'goal_change_source_invalid');
+        byId[row.id] = row;
+      });
+      indexes[field] = byId;
+    });
+    Object.keys(indexes.goal_proposals).forEach(function (id) {
+      var row = indexes.goal_proposals[id];
+      requireThat(row.status === 'proposed' && HASH.test(row.definition_sha256) && text(row.request_ref) && text(row.reason) && object(row.proposed_goal) && object(row.proposed_curriculum) && object(row.impact) && Array.isArray(row.mappings), 'goal_proposal_invalid');
+      if (row.final_applicability !== undefined) {
+        var ref = row.final_applicability, review = ref && ref.review;
+        requireThat(row.change_kind === 'curriculum_restructure' && object(ref) && text(ref.source_goal_id) && text(ref.assessment_id) && HASH.test(ref.assessment_sha256) && HASH.test(ref.comparison_key_sha256), 'final_applicability_reference_invalid');
+        var sources = (after.assessments || []).filter(function (assessment) { return object(assessment) && assessment.id === ref.assessment_id && assessment.goal_id === ref.source_goal_id && assessment.kind === 'final'; });
+        requireThat(sources.length === 1 && !!goals[ref.source_goal_id], 'final_applicability_source_invalid');
+        requireThat(object(review) && text(review.reviewer) && text(review.evidence_ref) && time(review.reviewed_at) && review.scope_matches === true && review.conditions_match === true && Date.parse(sources[0].occurred_at) <= Date.parse(review.reviewed_at) && Date.parse(review.reviewed_at) <= Date.parse(row.occurred_at), 'final_applicability_review_invalid');
+      }
+    });
+    var acceptedProposals = Object.create(null), acceptedFrom = Object.create(null);
+    Object.keys(indexes.goal_revisions).forEach(function (id) {
+      var row = indexes.goal_revisions[id], proposal = indexes.goal_proposals[row.proposal_id], target = goals[row.to_goal_id], plan = plans[row.to_plan_id];
+      requireThat(row.status === 'accepted' && !!proposal && row.proposal_sha256 === proposal.definition_sha256 && row.basis_sha256 === proposal.basis_sha256, 'goal_revision_proposal_invalid');
+      requireThat(!acceptedProposals[row.proposal_id] && !acceptedFrom[row.from_goal_id], 'goal_revision_branch');
+      acceptedProposals[row.proposal_id] = true; acceptedFrom[row.from_goal_id] = true;
+      requireThat(time(row.accepted_at) && Date.parse(row.accepted_at) >= Date.parse(proposal.occurred_at) && Date.parse(row.occurred_at) === Date.parse(row.accepted_at) && text(row.acceptance_ref) && ['learner_request', 'explicit_acceptance'].indexOf(row.authorization_kind) >= 0, 'goal_revision_acceptance_invalid');
+      requireThat(row.from_goal_id === proposal.from_goal_id && row.from_plan_id === proposal.from_plan_id && row.from_goal_sha256 === proposal.from_goal_sha256 && row.from_plan_sha256 === proposal.from_plan_sha256, 'goal_revision_source_invalid');
+      requireThat(!!target && row.to_goal_id !== row.from_goal_id && row.to_goal_sha256 === target.definition_sha256 && !!plan && row.to_plan_sha256 === plan.definition_sha256 && plan.goal_id === row.to_goal_id && plan.supersedes_plan_id === row.from_plan_id && object(plan.change) && plan.change.goal_revision_id === row.id && plan.change.approval_ref === row.acceptance_ref && Date.parse(plan.accepted_at) === Date.parse(row.accepted_at), 'goal_revision_target_invalid');
+      requireThat(same(row.mappings, proposal.mappings) && same(row.impact, proposal.impact), 'goal_revision_preview_changed');
+      requireThat(row.change_kind === proposal.change_kind, 'goal_revision_kind_changed');
+      requireThat(same(row.final_applicability, proposal.final_applicability), 'goal_revision_final_applicability_changed');
+      var history = proposal.historical_lesson_mappings || [];
+      requireThat(Array.isArray(history) && history.every(object) && same(plan.change.historical_lesson_mappings || [], history), 'goal_revision_historical_lessons_changed');
+    });
+    if (changed) {
+      var transitions = (after.goal_revisions || []).filter(function (row) {
+        return row.from_goal_id === before.active_goal_id && row.to_goal_id === after.active_goal_id && row.from_plan_id === before.active_curriculum_id && row.to_plan_id === after.active_curriculum_id && !(before.goal_revisions || []).some(function (old) { return old.id === row.id; });
+      });
+      requireThat(transitions.length === 1, 'accepted_goal_revision_required');
+      requireThat(after.active_forecast_id === null || after.active_forecast_id === undefined, 'goal_change_forecast_must_refresh');
+    }
+    // This verifies publication bindings and immutable history, never teaching
+    // validity. Python verifies canonical hashes, equivalent evidence, stale
+    // proposal bases, goal coverage and accepted constraint tradeoffs.
+  }
+  function assessmentApplicabilityHistory(before, after) {
+    var field = 'assessment_applicability_events';
+    if (before[field] === undefined && after[field] === undefined) return;
+    function text(value) { return typeof value === 'string' && value.trim().length > 0; }
+    function time(value) { return text(value) && /(?:Z|[+-]\d\d:\d\d)$/.test(value) && Number.isFinite(Date.parse(value)); }
+    var records = after[field] === undefined ? [] : after[field], ids = Object.create(null);
+    requireThat(Array.isArray(records) && records.every(object), 'invalid_assessment_applicability_history');
+    if (before[field] !== undefined) requireThat(Array.isArray(before[field]) && same(records.slice(0, before[field].length), before[field]), 'frozen_assessment_applicability_history_changed');
+    records.forEach(function (row) {
+      requireThat(text(row.id) && !Object.prototype.hasOwnProperty.call(ids, row.id), 'assessment_applicability_id_invalid'); ids[row.id] = true;
+      requireThat(row.schema_version === '1.0' && row.learner_id === after.learner_id && time(row.occurred_at) && text(row.reason) && text(row.reviewer) && text(row.evidence_ref), 'assessment_applicability_event_invalid');
+      requireThat(['revoke_reference', 'withdraw_source'].indexOf(row.kind) >= 0 && text(row.assessment_id) && HASH.test(row.assessment_sha256), 'assessment_applicability_event_invalid');
+      var sources = (after.assessments || []).filter(function (assessment) { return object(assessment) && assessment.id === row.assessment_id && assessment.kind === 'final'; });
+      requireThat(sources.length === 1 && time(sources[0].occurred_at) && Date.parse(sources[0].occurred_at) <= Date.parse(row.occurred_at), 'assessment_applicability_source_invalid');
+      if (row.kind === 'revoke_reference') {
+        var revisions = (after.goal_revisions || []).filter(function (revision) { return revision.id === row.revision_id && revision.status === 'accepted'; });
+        var revision = revisions[0], ref = revision && revision.final_applicability;
+        requireThat(revisions.length === 1 && HASH.test(row.revision_sha256) && object(ref) && ref.assessment_id === row.assessment_id && ref.assessment_sha256 === row.assessment_sha256 && Date.parse(revision.accepted_at) <= Date.parse(row.occurred_at), 'assessment_applicability_revision_invalid');
+      } else requireThat(row.revision_id === undefined && row.revision_sha256 === undefined, 'assessment_applicability_revision_invalid');
+    });
+    // Publication validates links and immutable history. Python additionally
+    // checks canonical object digests, equivalent conditions and live evidence.
+    // A withdrawal changes applicability only; the original assessment remains.
+  }
   function preserveState(before, after) {
-    var dynamic = ['status', 'active_goal_id', 'active_curriculum_id', 'next_actions', 'profile', 'baseline_at', 'revision', 'updated_at', 'event_ids', 'sync', 'diagnostic'];
+    var dynamic = ['status', 'active_goal_id', 'active_curriculum_id', 'active_forecast_id', 'next_actions', 'profile', 'baseline_at', 'revision', 'updated_at', 'event_ids', 'sync', 'diagnostic'];
     Object.keys(before).forEach(function (key) {
       requireThat(Object.prototype.hasOwnProperty.call(after, key), 'existing_checkpoint_field_lost');
       if (dynamic.indexOf(key) < 0) keepExisting(before[key], after[key]);
     });
     // Includes goal_versions, observations, assessments, sessions, learning_items,
     // event_history, restoration_history and all unknown extensions above.
+    goalPointer(before, after);
+    assessmentApplicabilityHistory(before, after);
     curriculumPointer(before, after);
+    adaptivePointer(before, after);
     if (before.profile !== undefined) {
       requireThat(object(before.profile) && object(after.profile), 'profile_must_remain_object');
       var preferences = ['display_name', 'instruction_language', 'timezone', 'weekly_minutes', 'session_minutes', 'audio_input', 'audio_output', 'weekly_minutes_range'];
@@ -494,12 +689,129 @@ function testEnglishCurriculumCompatibility() {
   console.log(JSON.stringify(result)); return result;
 }
 
+function testEnglishAdaptiveCompatibility() {
+  // Fictional publication binding checks only; never touch Google services.
+  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  var learner = 'FICTIONAL-ADAPTIVE-SMOKE', goalHash = 'a'.repeat(64), firstHash = 'b'.repeat(64);
+  var first = {id: 'fictional-plan-one', learner_id: learner, schema_version: '1.0', goal_id: 'fictional-goal', goal_definition_sha256: goalHash, definition_sha256: firstHash, acceptance_ref: 'fictional-acceptance', accepted_at: '2026-01-01T09:00:00Z', frozen_at: '2026-01-01T09:01:00Z', lessons: [{id: 'fictional-lesson'}]};
+  var base = {learner_id: learner, schema_version: '1.0', revision: 1, active_goal_id: first.goal_id, goal_versions: [{id: first.goal_id, definition_sha256: goalHash}], curriculum_plans: [first], active_curriculum_id: first.id, adaptation_policies: [], adaptation_events: [], planning_forecasts: [], readiness_events: [], active_forecast_id: null, observations: [{id: 'fictional-evidence', score: 1}], lesson_events: [], voice_sessions: []};
+  var policy = {id: 'fictional-policy', learner_id: learner, goal_id: first.goal_id, goal_definition_sha256: goalHash, occurred_at: '2026-01-02T09:00:00Z', accepted_at: '2026-01-02T09:00:00Z', acceptance_ref: 'fictional-policy-acceptance', allowed_actions: ['scaffold', 'reschedule'], max_added_minutes: 30};
+  function forecast(id, plan, revision, at) {
+    return {id: id, learner_id: learner, goal_id: first.goal_id, plan_id: plan.id, plan_definition_sha256: plan.definition_sha256, occurred_at: at, base_revision: revision, base_checkpoint_sha256: 'd'.repeat(64), progress_sha256: 'e'.repeat(64), request_ref: 'fictional-time-request', constraints: {session_minutes: 15, weekly_minutes: 90}, sessions: [{id: 'fictional-session-' + id, ordinal: 1, minutes: 15, blocks: [{lesson_id: 'fictional-lesson', activity_id: 'fictional-activity', minutes: 15, part: 1, conditional: false}]}], remaining_minutes: {min_minutes: 15, likely_minutes: 15, max_minutes: 15}, nominal_weeks: {min: 1 / 6, likely: 1 / 6, max: 1 / 6}, excluded_lesson_ids: [], status: 'ready'};
+  }
+  var forecastOne = forecast('fictional-forecast-one', first, 1, '2026-01-02T10:00:00Z');
+  var activated = clone(base); activated.revision = 2; activated.adaptation_policies.push(policy); activated.planning_forecasts.push(forecastOne); activated.active_forecast_id = forecastOne.id;
+  activated.readiness_events.push({id: 'fictional-readiness-one', learner_id: learner, goal_id: first.goal_id, plan_id: first.id, lesson_id: 'fictional-lesson', occurred_at: '2026-01-02T10:01:00Z', status: 'needs_support', evidence_refs: ['fictional-evidence'], reason: 'Fictional learning check'});
+  activated.adaptation_events.push({id: 'fictional-decision-one', learner_id: learner, goal_id: first.goal_id, plan_id: first.id, occurred_at: '2026-01-02T10:02:00Z', kind: 'decision', action: 'scaffold', reason: 'Fictional support decision', lesson_ids: ['fictional-lesson'], trigger: {kind: 'performance_gap', detail: 'Fictional difficulty evidence', evidence_refs: ['fictional-evidence']}, authorization: {kind: 'policy', ref: policy.acceptance_ref}, policy_id: policy.id, review_after_ref: 'fictional-next-check'});
+  EnglishSync.preserveState(base, activated);
+  var second = clone(first); second.id = 'fictional-plan-two'; second.definition_sha256 = 'c'.repeat(64); second.supersedes_plan_id = first.id; second.accepted_at = '2026-01-03T09:00:00Z'; second.frozen_at = '2026-01-03T09:01:00Z';
+  second.change = {prior_plan_sha256: firstHash, reason: 'Fictional approved teaching time', approval_ref: 'fictional-time-approval', approved_at: second.accepted_at};
+  second.teaching_budget = {schema_version: '1.0', baseline_goal_sha256: goalHash, unit_minutes: {'fictional-unit': 30}, reason: second.change.reason, authorization_ref: second.change.approval_ref, authorized_at: second.change.approved_at};
+  var revised = clone(activated); revised.revision = 3; revised.curriculum_plans.push(second); revised.active_curriculum_id = second.id; revised.active_forecast_id = null;
+  var revision = clone(activated.adaptation_events[0]); revision.id = 'fictional-revision'; revision.kind = 'revision'; revision.target_plan_id = second.id; revision.added_minutes = 15; revision.occurred_at = second.frozen_at; revision.authorization = {kind: 'learner_request', ref: second.change.approval_ref}; delete revision.policy_id; revised.adaptation_events.push(revision);
+  EnglishSync.preserveState(activated, revised);
+  var planned = clone(revised), forecastTwo = forecast('fictional-forecast-two', second, 3, '2026-01-03T10:00:00Z');
+  planned.revision = 4; planned.planning_forecasts.push(forecastTwo); planned.active_forecast_id = forecastTwo.id;
+  EnglishSync.preserveState(revised, planned);
+  var later = clone(planned), readiness = clone(activated.readiness_events[0]); later.revision = 5; readiness.id = 'fictional-readiness-two'; readiness.plan_id = second.id; readiness.occurred_at = '2026-01-03T11:00:00Z'; readiness.status = 'ready'; later.readiness_events.push(readiness);
+  EnglishSync.preserveState(planned, later);
+  EnglishSync.requireThat(EnglishSync.same(base.observations, later.observations) && EnglishSync.same(base.goal_versions, later.goal_versions), 'adaptive_smoke_evidence_changed');
+  var checks = 4;
+  function rejected(change, expected) {
+    var candidate = clone(later), code = null; change(candidate);
+    try { EnglishSync.preserveState(later, candidate); } catch (e) { code = e.code; }
+    EnglishSync.requireThat(code === expected, 'adaptive_smoke_check_failed'); checks++;
+  }
+  rejected(function (s) { s.active_forecast_id = forecastOne.id; }, 'active_forecast_latest_required');
+  rejected(function (s) { s.active_forecast_id = null; }, 'active_forecast_latest_required');
+  rejected(function (s) { s.adaptation_policies[0].silent_addition = true; }, 'frozen_adaptive_history_changed');
+  rejected(function (s) { s.planning_forecasts.push(clone(forecastTwo)); }, 'adaptive_record_id_invalid');
+  rejected(function (s) { var record = clone(forecastTwo); record.id = 'fictional-forecast-regressed'; record.base_revision = 2; s.planning_forecasts.push(record); s.active_forecast_id = record.id; }, 'adaptive_forecast_revision_regressed');
+  rejected(function (s) { var record = clone(forecastTwo); record.id = 'fictional-forecast-wrong-seal'; record.plan_definition_sha256 = '0'.repeat(64); s.planning_forecasts.push(record); s.active_forecast_id = record.id; }, 'adaptive_forecast_seal_invalid');
+  rejected(function (s) { var record = clone(readiness); record.id = 'fictional-readiness-other'; record.learner_id = 'FICTIONAL-OTHER'; s.readiness_events.push(record); }, 'adaptive_identity_mismatch');
+  rejected(function (s) { var record = clone(readiness); record.id = 'fictional-readiness-no-evidence'; record.evidence_refs = []; s.readiness_events.push(record); }, 'adaptive_readiness_evidence_invalid');
+  var result = {status: 'fictional_adaptive_compatibility_verified', checks: checks, drive_writes: 0, production_configuration_changed: false, trigger_changes: 0, scope: 'publication_binding_and_history_only', mastery_changes: 0};
+  console.log(JSON.stringify(result)); return result;
+}
+
 function diagnoseEnglishSync() {
   var c = englishSyncConfig_(), store = englishSyncStore_(c); store.verifyConfiguration(c);
   var current = store.readCurrent(c), manifest = EnglishSync.parse(current.text);
   var result = {status: 'configuration_verified', enabled: c.enabled, publisher_mode: c.publisher_mode, write_transport: c.write_transport, revision: manifest.revision, content_write_tested: false, trigger_count: ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'runEnglishSyncOnce'; }).length};
   console.log(JSON.stringify(result)); return result;
 }
+function testEnglishGoalChangeCompatibility() {
+  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  var learner = 'FICTIONAL-GOAL-CHANGE-SMOKE', at = '2026-01-03T09:00:00Z';
+  var first = {id: 'fictional-plan-before', learner_id: learner, schema_version: '1.0', goal_id: 'fictional-goal-before', goal_definition_sha256: 'a'.repeat(64), definition_sha256: 'b'.repeat(64), accepted_at: '2026-01-01T09:00:00Z', frozen_at: '2026-01-01T09:01:00Z', acceptance_ref: 'fictional-initial-acceptance'};
+  var base = {learner_id: learner, schema_version: '1.0', active_goal_id: first.goal_id, goal_versions: [{id: first.goal_id, definition_sha256: first.goal_definition_sha256}], curriculum_plans: [first], active_curriculum_id: first.id, observations: [{id: 'fictional-original', value: 'retain-original'}]};
+  var target = {id: 'fictional-goal-after', definition_sha256: 'c'.repeat(64)};
+  var second = {id: 'fictional-plan-after', learner_id: learner, schema_version: '1.0', goal_id: target.id, goal_definition_sha256: target.definition_sha256, definition_sha256: 'd'.repeat(64), accepted_at: at, frozen_at: at, acceptance_ref: 'fictional-change-request', supersedes_plan_id: first.id, change: {prior_plan_sha256: first.definition_sha256, reason: 'Fictional revised purpose', approval_ref: 'fictional-change-request', approved_at: at, goal_revision_id: 'fictional-goal-revision'}};
+  var proposal = {id: 'fictional-goal-proposal', learner_id: learner, schema_version: '1.0', status: 'proposed', occurred_at: '2026-01-02T09:00:00Z', request_ref: 'fictional-question', reason: 'Fictional revised purpose', basis_sha256: 'e'.repeat(64), from_goal_id: first.goal_id, from_goal_sha256: first.goal_definition_sha256, from_plan_id: first.id, from_plan_sha256: first.definition_sha256, proposed_goal: target, proposed_curriculum: second, impact: {scope: 'fictional publication bindings'}, mappings: [], definition_sha256: 'f'.repeat(64)};
+  var pending = clone(base); pending.goal_proposals = [proposal]; pending.goal_revisions = [];
+  EnglishSync.preserveState(base, pending);
+  var accepted = clone(pending);
+  accepted.goal_versions.push(target); accepted.curriculum_plans.push(second);
+  accepted.goal_revisions.push({id: second.change.goal_revision_id, learner_id: learner, schema_version: '1.0', status: 'accepted', occurred_at: at, accepted_at: at, acceptance_ref: second.change.approval_ref, authorization_kind: 'learner_request', proposal_id: proposal.id, proposal_sha256: proposal.definition_sha256, basis_sha256: proposal.basis_sha256, from_goal_id: first.goal_id, from_goal_sha256: first.goal_definition_sha256, to_goal_id: target.id, to_goal_sha256: target.definition_sha256, from_plan_id: first.id, from_plan_sha256: first.definition_sha256, to_plan_id: second.id, to_plan_sha256: second.definition_sha256, mappings: [], impact: clone(proposal.impact)});
+  accepted.active_goal_id = target.id; accepted.active_curriculum_id = second.id; accepted.active_forecast_id = null;
+  EnglishSync.preserveState(pending, accepted);
+  var checks = 2;
+  function rejects(mutate, expected) {
+    var candidate = clone(accepted), code = null; mutate(candidate);
+    try { EnglishSync.preserveState(pending, candidate); } catch (error) { code = error.code; }
+    EnglishSync.requireThat(code === expected, 'goal_change_smoke_check_failed'); checks++;
+  }
+  rejects(function (state) { state.goal_revisions[0].authorization_kind = 'proposal'; }, 'goal_revision_acceptance_invalid');
+  rejects(function (state) { state.goal_revisions[0].proposal_sha256 = '0'.repeat(64); }, 'goal_revision_proposal_invalid');
+  rejects(function (state) { state.goal_revisions[0].to_plan_sha256 = '0'.repeat(64); }, 'goal_revision_target_invalid');
+  rejects(function (state) { state.goal_proposals[0].silent_change = true; }, 'frozen_goal_change_history_changed');
+  rejects(function (state) { state.active_forecast_id = 'fictional-outdated-forecast'; }, 'goal_change_forecast_must_refresh');
+  var result = {status: 'fictional_goal_change_compatibility_verified', checks: checks, drive_writes: 0, production_configuration_changed: false, trigger_changes: 0, scope: 'publication_binding_and_history_only'};
+  console.log(JSON.stringify(result)); return result;
+}
+
+function testEnglishFinalApplicabilityCompatibility() {
+  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  var learner = 'FICTIONAL-FINAL-REFERENCE-SMOKE', at = '2026-01-03T09:00:00Z';
+  var first = {id: 'fictional-plan-before', learner_id: learner, schema_version: '1.0', goal_id: 'fictional-goal-before', goal_definition_sha256: 'a'.repeat(64), definition_sha256: 'b'.repeat(64), accepted_at: '2026-01-01T09:00:00Z', frozen_at: '2026-01-01T09:01:00Z', acceptance_ref: 'fictional-initial-acceptance'};
+  var source = {id: 'fictional-original-final', goal_id: first.goal_id, kind: 'final', occurred_at: '2026-01-01T10:00:00Z', original_response: 'UNCHANGED'};
+  var base = {learner_id: learner, schema_version: '1.0', active_goal_id: first.goal_id, goal_versions: [{id: first.goal_id, definition_sha256: first.goal_definition_sha256}], curriculum_plans: [first], active_curriculum_id: first.id, assessments: [source], assessment_applicability_events: []};
+  var target = {id: 'fictional-goal-after', definition_sha256: 'c'.repeat(64)};
+  var second = {id: 'fictional-plan-after', learner_id: learner, schema_version: '1.0', goal_id: target.id, goal_definition_sha256: target.definition_sha256, definition_sha256: 'd'.repeat(64), accepted_at: at, frozen_at: at, acceptance_ref: 'fictional-structural-request', supersedes_plan_id: first.id, change: {prior_plan_sha256: first.definition_sha256, reason: 'Fictional structure revision', approval_ref: 'fictional-structural-request', approved_at: at, goal_revision_id: 'fictional-reviewed-revision'}};
+  var ref = {source_goal_id: source.goal_id, assessment_id: source.id, assessment_sha256: 'e'.repeat(64), comparison_key_sha256: 'f'.repeat(64), review: {reviewer: 'Fictional reviewer', reviewed_at: '2026-01-02T08:00:00Z', evidence_ref: 'fictional-review', scope_matches: true, conditions_match: true}};
+  var proposal = {id: 'fictional-proposal', learner_id: learner, schema_version: '1.0', status: 'proposed', change_kind: 'curriculum_restructure', occurred_at: '2026-01-02T09:00:00Z', request_ref: 'fictional-question', reason: 'Fictional structure revision', basis_sha256: '1'.repeat(64), from_goal_id: first.goal_id, from_goal_sha256: first.goal_definition_sha256, from_plan_id: first.id, from_plan_sha256: first.definition_sha256, proposed_goal: target, proposed_curriculum: second, impact: {}, mappings: [], definition_sha256: '2'.repeat(64), final_applicability: ref};
+  var pending = clone(base); pending.goal_proposals = [proposal]; pending.goal_revisions = [];
+  EnglishSync.preserveState(base, pending);
+  var accepted = clone(pending);
+  accepted.goal_versions.push(target); accepted.curriculum_plans.push(second);
+  accepted.goal_revisions.push({id: second.change.goal_revision_id, learner_id: learner, schema_version: '1.0', status: 'accepted', occurred_at: at, accepted_at: at, acceptance_ref: second.change.approval_ref, authorization_kind: 'learner_request', proposal_id: proposal.id, proposal_sha256: proposal.definition_sha256, basis_sha256: proposal.basis_sha256, from_goal_id: first.goal_id, from_goal_sha256: first.goal_definition_sha256, to_goal_id: target.id, to_goal_sha256: target.definition_sha256, from_plan_id: first.id, from_plan_sha256: first.definition_sha256, to_plan_id: second.id, to_plan_sha256: second.definition_sha256, mappings: [], impact: {}, final_applicability: clone(ref)});
+  accepted.goal_revisions[0].change_kind = proposal.change_kind;
+  accepted.active_goal_id = target.id; accepted.active_curriculum_id = second.id; accepted.active_forecast_id = null;
+  EnglishSync.preserveState(pending, accepted);
+  var row = {schema_version: '1.0', id: 'fictional-reference-revoked', learner_id: learner, occurred_at: '2026-01-04T09:00:00Z', kind: 'revoke_reference', assessment_id: source.id, assessment_sha256: ref.assessment_sha256, revision_id: second.change.goal_revision_id, revision_sha256: '3'.repeat(64), reason: 'Fictional later evidence', reviewer: 'Fictional reviewer', evidence_ref: 'fictional-revocation-review'};
+  var revoked = clone(accepted); revoked.assessment_applicability_events.push(row);
+  EnglishSync.preserveState(accepted, revoked);
+  var withdrawal = clone(row); withdrawal.id = 'fictional-source-withdrawn'; withdrawal.kind = 'withdraw_source'; delete withdrawal.revision_id; delete withdrawal.revision_sha256;
+  var withdrawn = clone(base); withdrawn.assessment_applicability_events.push(withdrawal);
+  EnglishSync.preserveState(base, withdrawn);
+  EnglishSync.requireThat(EnglishSync.same(base.assessments, accepted.assessments) && EnglishSync.same(base.assessments, revoked.assessments) && EnglishSync.same(base.assessments, withdrawn.assessments), 'final_smoke_original_changed');
+  var checks = 5;
+  function rejects(before, after, expected) {
+    var code = null; try { EnglishSync.preserveState(before, after); } catch (error) { code = error.code; }
+    EnglishSync.requireThat(code === expected, 'final_applicability_smoke_check_failed'); checks++;
+  }
+  var changed = clone(accepted); changed.goal_revisions[0].final_applicability.review.reviewer = 'unreviewed';
+  rejects(pending, changed, 'goal_revision_final_applicability_changed');
+  var changedKind = clone(accepted); changedKind.goal_revisions[0].change_kind = 'goal_revision';
+  rejects(pending, changedKind, 'goal_revision_kind_changed');
+  var wrongSource = clone(revoked); wrongSource.assessment_applicability_events[0].assessment_id = 'missing-final';
+  rejects(accepted, wrongSource, 'assessment_applicability_source_invalid');
+  var historyEdit = clone(revoked); historyEdit.assessment_applicability_events[0].extra = 'silent-history-edit';
+  rejects(revoked, historyEdit, 'frozen_assessment_applicability_history_changed');
+  var result = {status: 'fictional_final_applicability_compatibility_verified', checks: checks, drive_writes: 0, production_configuration_changed: false, trigger_changes: 0, scope: 'publication_binding_and_history_only'};
+  console.log(JSON.stringify(result)); return result;
+}
+
 function runEnglishSyncOnce() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(1000)) return {status: 'busy', writes: 0};
