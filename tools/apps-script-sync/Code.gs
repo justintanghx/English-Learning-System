@@ -60,7 +60,13 @@ var EnglishSync = (function () {
         roots[plan.goal_id] = plan.id;
       } else {
         var prior = typeof priorId === 'string' ? byId[priorId] : null, change = plan.change;
-        requireThat(!!prior && priorId !== plan.id && prior.learner_id === plan.learner_id && prior.goal_id === plan.goal_id && object(change), 'curriculum_revision_required');
+        requireThat(!!prior && priorId !== plan.id && prior.learner_id === plan.learner_id && object(change), 'curriculum_revision_required');
+        if (prior.goal_id !== plan.goal_id || prior.goal_definition_sha256 !== plan.goal_definition_sha256) {
+          var revisions = (after.goal_revisions || []).filter(function (row) {
+            return object(row) && row.status === 'accepted' && row.id === change.goal_revision_id && row.learner_id === after.learner_id && row.from_goal_id === prior.goal_id && row.to_goal_id === plan.goal_id && row.from_plan_id === prior.id && row.to_plan_id === plan.id && row.from_goal_sha256 === prior.goal_definition_sha256 && row.to_goal_sha256 === plan.goal_definition_sha256 && row.from_plan_sha256 === prior.definition_sha256 && row.to_plan_sha256 === plan.definition_sha256 && row.acceptance_ref === change.approval_ref;
+          });
+          requireThat(revisions.length === 1, 'accepted_goal_revision_required');
+        }
         requireThat(change.prior_plan_sha256 === prior.definition_sha256 && text(change.reason) && text(change.approval_ref) && time(change.approved_at) && Date.parse(change.approved_at) <= Date.parse(plan.frozen_at) && time(prior.frozen_at) && Date.parse(prior.frozen_at) < Date.parse(plan.frozen_at), 'curriculum_revision_approval_required');
         requireThat(!Object.prototype.hasOwnProperty.call(children, priorId), 'curriculum_revision_branch');
         children[priorId] = plan.id;
@@ -184,6 +190,56 @@ var EnglishSync = (function () {
     // semantics, authorization limits, progress fingerprints and stale forecasts.
     // No minutes, timestamps, forecasts or readiness records grant mastery here.
   }
+  function goalPointer(before, after) {
+    function text(value) { return typeof value === 'string' && value.trim().length > 0; }
+    function time(value) { return text(value) && /(?:Z|[+-]\d\d:\d\d)$/.test(value) && Number.isFinite(Date.parse(value)); }
+    var changed = before.active_goal_id !== undefined && before.active_goal_id !== null && before.active_goal_id !== after.active_goal_id;
+    var fields = ['goal_proposals', 'goal_revisions'];
+    if (!changed && !fields.some(function (key) { return before[key] !== undefined || after[key] !== undefined; })) return;
+    var indexes = Object.create(null), goals = Object.create(null), plans = Object.create(null);
+    (after.goal_versions || []).forEach(function (goal) { goals[goal.id] = goal; });
+    (after.curriculum_plans || []).forEach(function (plan) { plans[plan.id] = plan; });
+    fields.forEach(function (field) {
+      var records = after[field] === undefined ? [] : after[field], byId = Object.create(null);
+      requireThat(Array.isArray(records) && records.every(object), 'invalid_goal_change_history');
+      if (before[field] !== undefined) requireThat(Array.isArray(before[field]) && same(records.slice(0, before[field].length), before[field]), 'frozen_goal_change_history_changed');
+      records.forEach(function (row) {
+        requireThat(text(row.id) && !Object.prototype.hasOwnProperty.call(byId, row.id), 'goal_change_id_invalid');
+        requireThat(row.schema_version === '1.0' && row.learner_id === after.learner_id && time(row.occurred_at), 'goal_change_identity_invalid');
+        requireThat(HASH.test(row.basis_sha256), 'goal_change_basis_invalid');
+        requireThat(!!goals[row.from_goal_id] && row.from_goal_sha256 === goals[row.from_goal_id].definition_sha256 && !!plans[row.from_plan_id] && row.from_plan_sha256 === plans[row.from_plan_id].definition_sha256 && plans[row.from_plan_id].goal_id === row.from_goal_id, 'goal_change_source_invalid');
+        byId[row.id] = row;
+      });
+      indexes[field] = byId;
+    });
+    Object.keys(indexes.goal_proposals).forEach(function (id) {
+      var row = indexes.goal_proposals[id];
+      requireThat(row.status === 'proposed' && HASH.test(row.definition_sha256) && text(row.request_ref) && text(row.reason) && object(row.proposed_goal) && object(row.proposed_curriculum) && object(row.impact) && Array.isArray(row.mappings), 'goal_proposal_invalid');
+    });
+    var acceptedProposals = Object.create(null), acceptedFrom = Object.create(null);
+    Object.keys(indexes.goal_revisions).forEach(function (id) {
+      var row = indexes.goal_revisions[id], proposal = indexes.goal_proposals[row.proposal_id], target = goals[row.to_goal_id], plan = plans[row.to_plan_id];
+      requireThat(row.status === 'accepted' && !!proposal && row.proposal_sha256 === proposal.definition_sha256 && row.basis_sha256 === proposal.basis_sha256, 'goal_revision_proposal_invalid');
+      requireThat(!acceptedProposals[row.proposal_id] && !acceptedFrom[row.from_goal_id], 'goal_revision_branch');
+      acceptedProposals[row.proposal_id] = true; acceptedFrom[row.from_goal_id] = true;
+      requireThat(time(row.accepted_at) && Date.parse(row.accepted_at) >= Date.parse(proposal.occurred_at) && Date.parse(row.occurred_at) === Date.parse(row.accepted_at) && text(row.acceptance_ref) && ['learner_request', 'explicit_acceptance'].indexOf(row.authorization_kind) >= 0, 'goal_revision_acceptance_invalid');
+      requireThat(row.from_goal_id === proposal.from_goal_id && row.from_plan_id === proposal.from_plan_id && row.from_goal_sha256 === proposal.from_goal_sha256 && row.from_plan_sha256 === proposal.from_plan_sha256, 'goal_revision_source_invalid');
+      requireThat(!!target && row.to_goal_id !== row.from_goal_id && row.to_goal_sha256 === target.definition_sha256 && !!plan && row.to_plan_sha256 === plan.definition_sha256 && plan.goal_id === row.to_goal_id && plan.supersedes_plan_id === row.from_plan_id && object(plan.change) && plan.change.goal_revision_id === row.id && plan.change.approval_ref === row.acceptance_ref && Date.parse(plan.accepted_at) === Date.parse(row.accepted_at), 'goal_revision_target_invalid');
+      requireThat(same(row.mappings, proposal.mappings) && same(row.impact, proposal.impact), 'goal_revision_preview_changed');
+      var history = proposal.historical_lesson_mappings || [];
+      requireThat(Array.isArray(history) && history.every(object) && same(plan.change.historical_lesson_mappings || [], history), 'goal_revision_historical_lessons_changed');
+    });
+    if (changed) {
+      var transitions = (after.goal_revisions || []).filter(function (row) {
+        return row.from_goal_id === before.active_goal_id && row.to_goal_id === after.active_goal_id && row.from_plan_id === before.active_curriculum_id && row.to_plan_id === after.active_curriculum_id && !(before.goal_revisions || []).some(function (old) { return old.id === row.id; });
+      });
+      requireThat(transitions.length === 1, 'accepted_goal_revision_required');
+      requireThat(after.active_forecast_id === null || after.active_forecast_id === undefined, 'goal_change_forecast_must_refresh');
+    }
+    // This verifies publication bindings and immutable history, never teaching
+    // validity. Python verifies canonical hashes, equivalent evidence, stale
+    // proposal bases, goal coverage and accepted constraint tradeoffs.
+  }
   function preserveState(before, after) {
     var dynamic = ['status', 'active_goal_id', 'active_curriculum_id', 'active_forecast_id', 'next_actions', 'profile', 'baseline_at', 'revision', 'updated_at', 'event_ids', 'sync', 'diagnostic'];
     Object.keys(before).forEach(function (key) {
@@ -192,6 +248,7 @@ var EnglishSync = (function () {
     });
     // Includes goal_versions, observations, assessments, sessions, learning_items,
     // event_history, restoration_history and all unknown extensions above.
+    goalPointer(before, after);
     curriculumPointer(before, after);
     adaptivePointer(before, after);
     if (before.profile !== undefined) {
@@ -649,6 +706,36 @@ function diagnoseEnglishSync() {
   var result = {status: 'configuration_verified', enabled: c.enabled, publisher_mode: c.publisher_mode, write_transport: c.write_transport, revision: manifest.revision, content_write_tested: false, trigger_count: ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'runEnglishSyncOnce'; }).length};
   console.log(JSON.stringify(result)); return result;
 }
+function testEnglishGoalChangeCompatibility() {
+  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  var learner = 'FICTIONAL-GOAL-CHANGE-SMOKE', at = '2026-01-03T09:00:00Z';
+  var first = {id: 'fictional-plan-before', learner_id: learner, schema_version: '1.0', goal_id: 'fictional-goal-before', goal_definition_sha256: 'a'.repeat(64), definition_sha256: 'b'.repeat(64), accepted_at: '2026-01-01T09:00:00Z', frozen_at: '2026-01-01T09:01:00Z', acceptance_ref: 'fictional-initial-acceptance'};
+  var base = {learner_id: learner, schema_version: '1.0', active_goal_id: first.goal_id, goal_versions: [{id: first.goal_id, definition_sha256: first.goal_definition_sha256}], curriculum_plans: [first], active_curriculum_id: first.id, observations: [{id: 'fictional-original', value: 'retain-original'}]};
+  var target = {id: 'fictional-goal-after', definition_sha256: 'c'.repeat(64)};
+  var second = {id: 'fictional-plan-after', learner_id: learner, schema_version: '1.0', goal_id: target.id, goal_definition_sha256: target.definition_sha256, definition_sha256: 'd'.repeat(64), accepted_at: at, frozen_at: at, acceptance_ref: 'fictional-change-request', supersedes_plan_id: first.id, change: {prior_plan_sha256: first.definition_sha256, reason: 'Fictional revised purpose', approval_ref: 'fictional-change-request', approved_at: at, goal_revision_id: 'fictional-goal-revision'}};
+  var proposal = {id: 'fictional-goal-proposal', learner_id: learner, schema_version: '1.0', status: 'proposed', occurred_at: '2026-01-02T09:00:00Z', request_ref: 'fictional-question', reason: 'Fictional revised purpose', basis_sha256: 'e'.repeat(64), from_goal_id: first.goal_id, from_goal_sha256: first.goal_definition_sha256, from_plan_id: first.id, from_plan_sha256: first.definition_sha256, proposed_goal: target, proposed_curriculum: second, impact: {scope: 'fictional publication bindings'}, mappings: [], definition_sha256: 'f'.repeat(64)};
+  var pending = clone(base); pending.goal_proposals = [proposal]; pending.goal_revisions = [];
+  EnglishSync.preserveState(base, pending);
+  var accepted = clone(pending);
+  accepted.goal_versions.push(target); accepted.curriculum_plans.push(second);
+  accepted.goal_revisions.push({id: second.change.goal_revision_id, learner_id: learner, schema_version: '1.0', status: 'accepted', occurred_at: at, accepted_at: at, acceptance_ref: second.change.approval_ref, authorization_kind: 'learner_request', proposal_id: proposal.id, proposal_sha256: proposal.definition_sha256, basis_sha256: proposal.basis_sha256, from_goal_id: first.goal_id, from_goal_sha256: first.goal_definition_sha256, to_goal_id: target.id, to_goal_sha256: target.definition_sha256, from_plan_id: first.id, from_plan_sha256: first.definition_sha256, to_plan_id: second.id, to_plan_sha256: second.definition_sha256, mappings: [], impact: clone(proposal.impact)});
+  accepted.active_goal_id = target.id; accepted.active_curriculum_id = second.id; accepted.active_forecast_id = null;
+  EnglishSync.preserveState(pending, accepted);
+  var checks = 2;
+  function rejects(mutate, expected) {
+    var candidate = clone(accepted), code = null; mutate(candidate);
+    try { EnglishSync.preserveState(pending, candidate); } catch (error) { code = error.code; }
+    EnglishSync.requireThat(code === expected, 'goal_change_smoke_check_failed'); checks++;
+  }
+  rejects(function (state) { state.goal_revisions[0].authorization_kind = 'proposal'; }, 'goal_revision_acceptance_invalid');
+  rejects(function (state) { state.goal_revisions[0].proposal_sha256 = '0'.repeat(64); }, 'goal_revision_proposal_invalid');
+  rejects(function (state) { state.goal_revisions[0].to_plan_sha256 = '0'.repeat(64); }, 'goal_revision_target_invalid');
+  rejects(function (state) { state.goal_proposals[0].silent_change = true; }, 'frozen_goal_change_history_changed');
+  rejects(function (state) { state.active_forecast_id = 'fictional-outdated-forecast'; }, 'goal_change_forecast_must_refresh');
+  var result = {status: 'fictional_goal_change_compatibility_verified', checks: checks, drive_writes: 0, production_configuration_changed: false, trigger_changes: 0, scope: 'publication_binding_and_history_only'};
+  console.log(JSON.stringify(result)); return result;
+}
+
 function runEnglishSyncOnce() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(1000)) return {status: 'busy', writes: 0};
