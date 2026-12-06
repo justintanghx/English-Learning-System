@@ -1,0 +1,24 @@
+{
+  "record_type": "chat_byte_equivalent_evidence_reuse",
+  "status": "prior_verified_installation_and_rule_evidence_reused",
+  "release_canonical_sha256": "59902fffb0becb46b80c76fc09f96f671ebb2a662b8d10153fcfe706c08b3149",
+  "canonical_binding_note": "This associates the unchanged Chat distribution with the final release; it is not a new Chat-host computation of the changed Full canonical hash.",
+  "chat_package": {
+    "bytes": 136745,
+    "sha256": "c0566297306f6ded284892ff112a75d310fc9ea69bebae46d0bdfe991af464a9",
+    "files": 20,
+    "old_and_new_zip_bytes_equal": true
+  },
+  "comparison_method": "Local direct byte-for-byte comparison of both frozen Chat ZIP files, plus SHA-256 confirmation.",
+  "chat_reinstalled_for_v2": false,
+  "new_chat_host_session_executed_for_v2": false,
+  "prior_evidence": {
+    "file": "CHAT_PRIOR_HOST_2026.12.06.1.json",
+    "sha256": "93039e1e4d9df39c531e94a05efd06612ef13a359cfd24d4a238e8122c755ac6",
+    "status": "passed_with_followup_corrections",
+    "resources_listed": 20,
+    "resource_bodies_reported_read": 10,
+    "preserved_limit": "The original host record preserves its two first-response issues and follow-up corrections. It does not claim Python execution, cloud synchronization or a full-resource byte hash check in Chat."
+  },
+  "full_runtime_change_scope": "Four Python runtime files changed; the 20-file Chat distribution remained byte-identical."
+}

@@ -1,0 +1,151 @@
+{
+  "schema_version": "1.0",
+  "status": "passed",
+  "date": "2026-12-06",
+  "timezone": "Asia/Shanghai",
+  "repository": "justintanghx/English-Learning-System",
+  "implementation_commit": "3b35ad413ddd4d082877e71a46cc2fb6860d2998",
+  "workflow": {
+    "id": 47595501381,
+    "name": "English learning release validation",
+    "event": "pull_request",
+    "conclusion": "success",
+    "url": "https://github.com/justintanghx/English-Learning-System/actions/runs/47595501381"
+  },
+  "canonical_sha256": "59902fffb0becb46b80c76fc09f96f671ebb2a662b8d10153fcfe706c08b3149",
+  "jobs": [
+    {
+      "id": 145911411370,
+      "name": "Python 3.12 / ubuntu-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install IANA timezone data",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Stateful regression tests",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Drive MCP adapter offline tests",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Apps Script publisher offline tests",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install, export and repeated installation",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 145911411520,
+      "name": "Python 3.12 / windows-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install IANA timezone data",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Stateful regression tests",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Drive MCP adapter offline tests",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Apps Script publisher offline tests",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install, export and repeated installation",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "scope": "Implementation commit CI on Ubuntu and Windows using Python 3.12. Documentation and observed-host receipt commits are separately gated by the pull request checks before merging. No real learner archive is used.",
+  "closed_review_finding": {
+    "thread_id": "PRRT_kwDOWCYjb87AIn63",
+    "topic": "Unfinished optional activity workload after logical lesson completion",
+    "resolved_after_fix": true,
+    "additional_regression_methods": 10
+  }
+}

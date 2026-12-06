@@ -1,0 +1,274 @@
+{
+  "record_type": "fresh_full_host_cold_verification",
+  "status": "passed",
+  "version": "1.3.0",
+  "deployment": "2026.12.06.1",
+  "evidence_classification": {
+    "independent_browser_observations": [
+      "Original Full selected from original installed skill Use now; switched to Task mode",
+      "New conversation started without attachments",
+      "Host displayed actual skill/resource retrieval and execution progress, then completed JSON receipt"
+    ],
+    "host_report": "Counts, digests, commands, exit codes and HTML checks below were produced in the fresh host task and captured from its rendered JSON response. They are not inferred from local tests.",
+    "scope": "Synthetic local runtime only. Full Final roundtrip is recorded separately; no real learner or cloud archive checks here."
+  },
+  "host_result": {
+    "resource_acquisition": {
+      "method": "get_skill_resources (host resource interface for user:learn-english-systematically-full)",
+      "source_dir": "<installed-full-resource>",
+      "private_workspace": "<fresh-private-runtime>",
+      "output_dir": "<synthetic-output>",
+      "teaching_version": "1.3.0",
+      "deployment_release": "2026.12.06.1"
+    },
+    "counts_and_hashes": {
+      "total_files_on_disk": 38,
+      "integrity_items_count": 37,
+      "integrity_mismatches": 0,
+      "canonical_items_count": 32,
+      "canonical_mismatches": 0,
+      "canonical32_sha256": "e3982e009b345b73f58bee7ec4b9489eb67e10f1a0c867a1e8d2e624be28cd46",
+      "runtime_integrity_json_sha256": "8d83021fdcef52d9c5e5a265b300e0510035fd0288e8e3244c6423c047cab53b",
+      "gemini_runtime_py_sha256": "c8db8b3cb9a1acc76864422bb7aa459302bb331ace3906cdfe1515312aa70a43",
+      "skill_md_sha256": "cbe42d6361245f487f31b49fcf3fb586c93a600b9a304432184fe4e96752dc2d",
+      "release_entry_md_sha256": "0e62df5dd1e6c2847db7d645ed5cd3f25efdc37afc60f595a41ca017fae8b378"
+    },
+    "platform_and_resource_differences": {
+      "lookup_skills_preamble": "平台 lookup_skills 在返回的 SKILL.md frontmatter 中注入了 user: 前缀及 file_names 列表；未将其作为原字节。",
+      "skill_md_vs_release_entry": "宿主资源 SKILL.md (cbe42d...) 含 learn-english-systematically-full 名称与 Gemini Task 运行段；references/release-entry.md (0e62df...) 保留 canonical 入口字节 (name: learn-english-systematically)。",
+      "missing_or_mismatched_files": []
+    },
+    "prepare_result": {
+      "command": "python3 <installed-full-resource>/scripts/gemini_runtime.py prepare --source <installed-full-resource> --workspace <fresh-private-runtime> --timezone Asia/Shanghai --timezone-source bundled",
+      "exit_code": 0,
+      "status": "ready",
+      "action": "created",
+      "python": "3.11.2 (python3)",
+      "timezone": {
+        "name": "Asia/Shanghai",
+        "source": "bundled",
+        "bundle_version": "2026.6",
+        "iana_version": "2026f",
+        "Asia/Shanghai": "ok",
+        "UTC": "ok"
+      },
+      "tools_declared": 11,
+      "selftests_9_items": [
+        {
+          "name": "review_selftest",
+          "exit_code": 0
+        },
+        {
+          "name": "archive_entry",
+          "exit_code": 0
+        },
+        {
+          "name": "fictional_init",
+          "exit_code": 0
+        },
+        {
+          "name": "fictional_validate",
+          "exit_code": 0
+        },
+        {
+          "name": "fictional_metrics",
+          "exit_code": 0
+        },
+        {
+          "name": "adaptive_metrics",
+          "exit_code": 0
+        },
+        {
+          "name": "goal_change_metrics",
+          "exit_code": 0
+        },
+        {
+          "name": "fictional_dashboard",
+          "exit_code": 0
+        },
+        {
+          "name": "teaching_export",
+          "exit_code": 0
+        }
+      ]
+    },
+    "runtime_run_commands": [
+      {
+        "tool": "learning_engine",
+        "args": [
+          "init",
+          "--out",
+          "<synthetic-output>/fictional_final_host.json",
+          "--name",
+          "FictionalFinalHost",
+          "--timezone",
+          "Asia/Shanghai"
+        ],
+        "exit_code": 0,
+        "key_output": {
+          "created": "fictional_final_host.json",
+          "status": "needs_goal",
+          "runtime_warnings": []
+        }
+      },
+      {
+        "tool": "learning_engine",
+        "args": [
+          "validate",
+          "<synthetic-output>/fictional_final_host.json"
+        ],
+        "exit_code": 0,
+        "key_output": {
+          "valid": true,
+          "revision": 0,
+          "protocol_version": "1.0.1",
+          "runtime_warnings": []
+        }
+      },
+      {
+        "tool": "learning_engine",
+        "args": [
+          "metrics",
+          "<synthetic-output>/fictional_final_host.json"
+        ],
+        "exit_code": 0,
+        "key_output": {
+          "goal_id": null,
+          "goal_title": "待设定总体目标",
+          "graduation_applicability_status": "missing",
+          "graduation_assessment_reused": false
+        }
+      },
+      {
+        "tool": "learning_engine",
+        "args": [
+          "render",
+          "<synthetic-output>/fictional_final_host.json",
+          "--out",
+          "<synthetic-output>/fictional_final_host_dashboard.html"
+        ],
+        "exit_code": 0,
+        "key_output": {
+          "rendered": "fictional_final_host_dashboard.html",
+          "runtime_warnings": []
+        }
+      },
+      {
+        "tool": "curriculum_runtime",
+        "args": [
+          "validate",
+          "<synthetic-output>/fictional_final_host.json"
+        ],
+        "exit_code": 0,
+        "key_output": {
+          "valid": true
+        }
+      },
+      {
+        "tool": "curriculum_runtime",
+        "args": [
+          "metrics",
+          "<synthetic-output>/fictional_final_host.json"
+        ],
+        "exit_code": 0,
+        "key_output": {
+          "status": "not_planned",
+          "total_lessons": 0,
+          "course_pct": null
+        }
+      },
+      {
+        "tool": "adaptive_learning",
+        "args": [
+          "metrics",
+          "--state",
+          "<synthetic-output>/fictional_final_host.json"
+        ],
+        "exit_code": 0,
+        "key_output": {
+          "status": "not_scheduled",
+          "forecast": null,
+          "learning_credit_created": false
+        }
+      },
+      {
+        "tool": "goal_management",
+        "args": [
+          "--selftest"
+        ],
+        "exit_code": 0,
+        "key_output": {
+          "status": "passed",
+          "checks": 2,
+          "learning_credit_created": false,
+          "cloud_write_performed": false
+        }
+      },
+      {
+        "tool": "goal_management",
+        "args": [
+          "metrics",
+          "--state",
+          "<synthetic-output>/fictional_final_host.json"
+        ],
+        "exit_code": 0,
+        "key_output": {
+          "status": "unchanged",
+          "active_goal_id": null,
+          "accepted_revision_count": 0
+        }
+      },
+      {
+        "tool": "goal_management",
+        "args": [
+          "revoke-final",
+          "--help"
+        ],
+        "exit_code": 0,
+        "key_output": "usage: goal_management.py revoke-final [-h] --state STATE --out OUT --spec SPEC --base-sha256 BASE_SHA256"
+      },
+      {
+        "tool": "assessment_quality",
+        "args": [
+          "--help"
+        ],
+        "exit_code": 0,
+        "key_output": "usage: assessment_quality.py [-h] {inspect,review} ..."
+      },
+      {
+        "tool": "lesson_media",
+        "args": [
+          "--help"
+        ],
+        "exit_code": 0,
+        "key_output": "usage: lesson_media.py [-h] {validate,render,review-draft} ..."
+      },
+      {
+        "tool": "voice_bridge",
+        "args": [
+          "--help"
+        ],
+        "exit_code": 0,
+        "key_output": "usage: voice_bridge.py [-h] {inspect,prepare,reconcile} ..."
+      }
+    ],
+    "doc_and_code_inspection": {
+      "note": "以下为静态源码与文档核对，非虚构材料往返运行结果",
+      "goal_management_md_sec7": "已读取第7节（正式 Final 的适用性复核），确认涵盖 final_applicability 提案格式、新事实失效规则、revoke-final CLI（revoke_reference / withdraw_source）及报告口径。",
+      "engine_and_archive_code": "已读取 goal_management.py / learning_engine.py / learning_archive.py，确认存在 final_applicability 校验、revoke-final CLI 入口、graduation_assessment_source/reused/applicability_status 计算，以及 learning_archive.APPEND_FIELDS 中的 assessment_applicability_events 归档入口。",
+      "final_roundtrip_status": "not_executed_yet (留待下一步使用虚构材料执行)"
+    },
+    "html_check": {
+      "template_and_rendered_file": "assets/dashboard-template.html & fictional_final_host_dashboard.html",
+      "motion_toggle_present": true,
+      "print_report_present": true,
+      "untested_state_honest": "已确认渲染输出保留待设定总体目标、听/说/读/写均待测、未封存逐课目录及待同步提示，未伪造分数。"
+    },
+    "network_used": false,
+    "global_environment_changed": false,
+    "learner_archive": "not_checked",
+    "cloud_sync": "not_checked"
+  },
+  "tested_canonical_sha256": "e3982e009b345b73f58bee7ec4b9489eb67e10f1a0c867a1e8d2e624be28cd46",
+  "release_scope": "e398 baseline verified before the subsequently identified optional-activity workload fix; new final installation verification is still required."
+}

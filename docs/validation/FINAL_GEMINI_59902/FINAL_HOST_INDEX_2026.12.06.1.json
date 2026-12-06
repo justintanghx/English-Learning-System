@@ -1,0 +1,58 @@
+{
+  "status": "completed_for_current_deployment_scope",
+  "teaching_version": "1.3.0",
+  "deployment_release": "2026.12.06.1",
+  "canonical_sha256": "59902fffb0becb46b80c76fc09f96f671ebb2a662b8d10153fcfe706c08b3149",
+  "full_package": {
+    "bytes": 418538,
+    "sha256": "5c803a1eff6a7830c9416690ddb2ef96e681147ff1e2dfe711d0a42c410b44b6"
+  },
+  "full_current_host": {
+    "in_place_update": "passed; enabled true; 38 files, 37 integrity resources, 32 canonical files matched",
+    "fresh_no_attachment_task": "passed; current resources measured independently; 9 prepare selfchecks passed; 11 tools registered",
+    "optional_workload_roundtrip": "passed; six runtime commands and one local archive restore; logical course 100%, activity work 60%, actual 12 minutes, remaining 8 minutes; two optional activity blocks of 4 minutes remain scheduled; original facts preserved",
+    "report": "Actual HTML text shows remaining optional workload and contains motion-toggle/print-report; visual browser inspection was not performed"
+  },
+  "chat": {
+    "status": "byte_equivalent_evidence_reuse",
+    "package_sha256": "c0566297306f6ded284892ff112a75d310fc9ea69bebae46d0bdfe991af464a9",
+    "reinstalled": false,
+    "new_host_session_for_this_revision": false,
+    "prior_host_status": "passed_with_followup_corrections",
+    "limit": "Prior fresh Chat listed 20 resources and reported 10 bodies read; the two original response issues and their corrections are retained."
+  },
+  "historical_final_applicability_host_evidence": {
+    "tested_canonical_sha256": "e3982e009b345b73f58bee7ec4b9489eb67e10f1a0c867a1e8d2e624be28cd46",
+    "file": "../baseline-e398/FULL_FINAL_CLI_BASELINE_2026.12.06.1.json",
+    "sha256": "5acb2e5ce56d059d0cff59f6073864948099e5f1616e3ca038b3926da99a2c68",
+    "status": "Historical baseline: 10 CLI calls and 3 local synthetic restores passed. The later optional-workload correction did not re-execute this separate Final chain in the new host. No current-revision host claim is made for that chain."
+  },
+  "privacy_and_external_scope": "No real learner records were used or modified in these Gemini host tests. Apps Script deployment and validation are separately owned and documented. Public receipts omit private account, conversation and host location identifiers.",
+  "files": [
+    {
+      "file": "CHAT_EVIDENCE_REUSE_2026.12.06.1.json",
+      "bytes": 1415,
+      "sha256": "b33bffee32272fa87a6cf2d48e6e63bdff6cb0dd17ef1b6f96e3dc0b9e930995"
+    },
+    {
+      "file": "CHAT_PRIOR_HOST_2026.12.06.1.json",
+      "bytes": 12766,
+      "sha256": "93039e1e4d9df39c531e94a05efd06612ef13a359cfd24d4a238e8122c755ac6"
+    },
+    {
+      "file": "FULL_COLD_HOST_2026.12.06.1.json",
+      "bytes": 5852,
+      "sha256": "2144baf76a4d350cf0b23d1f241d0a92e857b760595f2e28234866becb150183"
+    },
+    {
+      "file": "FULL_INSTALL_2026.12.06.1.json",
+      "bytes": 2394,
+      "sha256": "ffbec2bd3755be570b46066069bdcfd39fdd668ca1e452e43216af5131047f42"
+    },
+    {
+      "file": "FULL_OPTIONAL_WORK_HOST_2026.12.06.1.json",
+      "bytes": 8991,
+      "sha256": "6f01bcb4e5ea2af7f6a92110d01f8068dcc2ae9232f2d05e8df44efb127d51dc"
+    }
+  ]
+}

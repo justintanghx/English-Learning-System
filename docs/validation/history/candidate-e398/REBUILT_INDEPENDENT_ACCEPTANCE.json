@@ -1,0 +1,270 @@
+{
+  "schema_version": "1.0",
+  "verdict": "passed",
+  "evaluated_at_utc": "2026-12-06T01:14:57.177461+00:00",
+  "harness_provenance": "Newly reconstructed independent acceptance. This is not a byte-identical replay of the lost historical scratch harness; no historical assertion counts are reused.",
+  "synthetic_data_only": true,
+  "repository_unit_test_helpers_imported": false,
+  "implementation_modified_by_acceptance_runner": false,
+  "cloud_operations_performed": false,
+  "counts": {
+    "assertions_total": 413,
+    "assertions_passed": 413,
+    "failures": 0,
+    "public_cli_invocations": 221
+  },
+  "suites": [
+    {
+      "public_cli_invocations": 183,
+      "assertions_total": 305,
+      "assertions_passed": 305,
+      "failures": 0,
+      "name": "rebuilt_final_assessment_applicability_acceptance"
+    },
+    {
+      "public_cli_invocations": 38,
+      "assertions_total": 108,
+      "assertions_passed": 108,
+      "failures": 0,
+      "name": "rebuilt_short_session_continuity_acceptance"
+    }
+  ],
+  "source_integrity": {
+    "scope": "All 12 Python runtime scripts executed by the learning system; skill manuals and other documentation are outside this byte-stability check.",
+    "file_count": 12,
+    "all_four_pre_post_snapshots_identical": true,
+    "source_file_sha256": {
+      "adaptive_learning.py": "3777a2a7d8b65120ed23179b79fcd7e7ed54cd05fb9c94014aeb092e1406dc5d",
+      "assessment_quality.py": "8160c0c15bc648b659b7b1e17bc800c240a5b6a2a282da4a16130e5f4d0f67fb",
+      "curriculum_runtime.py": "7fed24fde5e760557709d637a9d665a6ff488b1038a39d41813e21a9c87dbdff",
+      "export_handoff.py": "bf99a1799d5b007ecdae0332bd0055a9e1785708c6d202caa167377d230a8a35",
+      "goal_management.py": "a7ee1725cd29b311832820f5c2480d948bfff93ff578a04e79365eff2f65ffb5",
+      "learning_archive.py": "12f67655aa262811bc6242065da006526f0a55f06de7f19b0684a7257ffe6ac1",
+      "learning_dashboard.py": "fdb5975f6c890b78223d6c923eb5db4d7bd306f2c882e005936ae771a76ea3f4",
+      "learning_engine.py": "9e6ce2f68ae477ff39cf3be32686cfbe619a62e0a4ebbed550d31c7b6558d5d2",
+      "lesson_media.py": "cfdfe536d54b86d11efead640a9fb13106e80ecf59ba981e45e04c151fba9469",
+      "review_scheduler.py": "7ccc0cd51d5e8aaca0078ea39d0f2386428a7779b385d62e4aaed63baf2f02c6",
+      "runtime_checks.py": "20aecd122fe51cbca8431da54cc393cd87b3cfccad497325c4fd58fb604bd44f",
+      "voice_bridge.py": "6dee2276e5cefaf3c097b34afb85634ae8248fe04e9d362a8830702c5cdf9496"
+    }
+  },
+  "final_applicability_outcomes": [
+    {
+      "scenario": "Accepted identical-standard restructure",
+      "graduation_ready": true,
+      "graduation_assessment_reused": true,
+      "graduation_applicability_status": "reused",
+      "baseline_score": null,
+      "current_score": null
+    },
+    {
+      "scenario": "Equivalent restructure without explicit final reference",
+      "graduation_ready": false,
+      "graduation_assessment_reused": false,
+      "graduation_applicability_status": "missing",
+      "baseline_score": null,
+      "current_score": null
+    },
+    {
+      "scenario": "Earlier ineligible final at the same timestamp, followed by the original passing source final",
+      "graduation_ready": true,
+      "graduation_assessment_reused": true,
+      "graduation_applicability_status": "reused",
+      "baseline_score": null,
+      "current_score": null
+    },
+    {
+      "scenario": "Later acceptance with unchanged facts",
+      "graduation_ready": true,
+      "graduation_assessment_reused": true,
+      "graduation_applicability_status": "reused",
+      "baseline_score": null,
+      "current_score": null
+    },
+    {
+      "scenario": "Subsequent valid failure under current goal",
+      "graduation_ready": false,
+      "graduation_assessment_reused": false,
+      "graduation_applicability_status": "later_failure",
+      "baseline_score": null,
+      "current_score": null
+    },
+    {
+      "scenario": "Subsequent disputed observation under current goal",
+      "graduation_ready": false,
+      "graduation_assessment_reused": false,
+      "graduation_applicability_status": "needs_review",
+      "baseline_score": null,
+      "current_score": null
+    },
+    {
+      "scenario": "Subsequent valid failure under source goal",
+      "graduation_ready": false,
+      "graduation_assessment_reused": false,
+      "graduation_applicability_status": "later_failure",
+      "baseline_score": null,
+      "current_score": null
+    },
+    {
+      "scenario": "Late-appended source failure occurring exactly at the original final time",
+      "graduation_ready": false,
+      "graduation_assessment_reused": false,
+      "graduation_applicability_status": "later_failure",
+      "baseline_score": null,
+      "current_score": null
+    },
+    {
+      "scenario": "Subsequent ineligible final under current goal",
+      "graduation_ready": false,
+      "graduation_assessment_reused": false,
+      "graduation_applicability_status": "current_final_not_eligible",
+      "baseline_score": null,
+      "current_score": 50.0
+    },
+    {
+      "scenario": "Subsequent ineligible final under source goal",
+      "graduation_ready": false,
+      "graduation_assessment_reused": false,
+      "graduation_applicability_status": "superseded",
+      "baseline_score": null,
+      "current_score": null
+    },
+    {
+      "scenario": "Subsequent disputed final under source goal",
+      "graduation_ready": false,
+      "graduation_assessment_reused": false,
+      "graduation_applicability_status": "needs_review",
+      "baseline_score": null,
+      "current_score": null
+    },
+    {
+      "scenario": "Explicit reference revocation",
+      "graduation_ready": false,
+      "graduation_assessment_reused": false,
+      "graduation_applicability_status": "revoked",
+      "baseline_score": null,
+      "current_score": null
+    },
+    {
+      "scenario": "Source assessment withdrawal",
+      "graduation_ready": false,
+      "graduation_assessment_reused": false,
+      "graduation_applicability_status": "withdrawn",
+      "baseline_score": null,
+      "current_score": null
+    },
+    {
+      "scenario": "Changed capability standard",
+      "graduation_ready": false,
+      "graduation_assessment_reused": false,
+      "graduation_applicability_status": "missing",
+      "baseline_score": null,
+      "current_score": null
+    },
+    {
+      "scenario": "Rollback without implicit final inheritance",
+      "graduation_ready": false,
+      "graduation_assessment_reused": false,
+      "graduation_applicability_status": "missing",
+      "baseline_score": null,
+      "current_score": null
+    },
+    {
+      "scenario": "Fresh explicit review after restoring the earlier direction",
+      "graduation_ready": true,
+      "graduation_assessment_reused": true,
+      "graduation_applicability_status": "reused",
+      "baseline_score": null,
+      "current_score": null
+    }
+  ],
+  "additional_negative_controls": [
+    "Missing explicit final review",
+    "Wrong original assessment digest",
+    "Wrong comparison-key digest",
+    "Unconfirmed conditions",
+    "Review predates original final",
+    "Baseline assessment offered as a final",
+    "Changed modality",
+    "Expanded required assessment scope",
+    "Incomplete original final",
+    "Disputed original final",
+    "Nonindependent original final",
+    "Failed capstone",
+    "Missing comparison key",
+    "Stale proposal after new learning facts",
+    "Attempt to reuse a withdrawn source"
+  ],
+  "continuity_outcome": {
+    "original_logical_lesson_minutes": 30,
+    "new_session_minutes": 15,
+    "saved_half_lesson_minutes": 4,
+    "saved_resume_activity_id": "act-output",
+    "continued_activity_minutes": 6,
+    "final_actual_minutes": 10,
+    "remaining_planned_minutes": 20.0,
+    "final_baseline_score": 70.0,
+    "final_current_score": 100.0,
+    "logical_lesson_completed": 0,
+    "local_save_status": "pending_sync"
+  },
+  "preservation_verified": [
+    "Original observation records",
+    "Original assessment rows and answers",
+    "Original frozen form file bytes",
+    "Original goal and curriculum contracts",
+    "Historical sessions",
+    "Original activity evidence",
+    "Actual learning minutes without duplicate replay credit",
+    "New-goal baseline/current scores remain empty when only historical final applicability is referenced"
+  ],
+  "evidence_sha256": {
+    "final_applicability": {
+      "summary.json": "d3b0cb521b470c675b3d94df2da2ef65435f06da0caa6284a4b67ed500cc2fdf",
+      "checks.json": "b2289db901aeb79fa831800099efdb2e411132e63904094da8ad73d2050d9e6d",
+      "findings.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "command-log.json": "33af5f586ac7b6ac676599bb580bc5debc14cafa0588ebd3d1b8b63f97e1eca4",
+      "source-hashes.json": "9491714c3bd2ffe0061e0f1dc0f1dee3c20b634f9d3ad4f687b8139fc3c7f33a"
+    },
+    "short_session_continuity": {
+      "summary.json": "4a134e79a2914c1e5286e381a8008975b3a9eda752bcae198c01e3e658065913",
+      "checks.json": "ef4989a372615082ae01f5d9cebfd3a7dbcb109949485bcbcf7aff5303900cfd",
+      "findings.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "command-log.json": "6308ecc9672b59f46295cc6a2b53245266e56f959dd24f16306348098e2f1c3f",
+      "source-hashes.json": "9491714c3bd2ffe0061e0f1dc0f1dee3c20b634f9d3ad4f687b8139fc3c7f33a"
+    }
+  },
+  "harness_file_sha256": {
+    "acceptance_core.py": "b8c860f32c5648b59888fee0aa01a5c99167662e26345a970616448541dd1acd",
+    "short_session_continuity_acceptance.py": "27f3650125e22aca8115e07627932af66ae5038ba232a425ae7d9852d021395f",
+    "synthetic_final_fixture.py": "ffafeb91154d5115fb0adaf3382ac930c52f73a77402dbaef8a9839df78e1c9d",
+    "final_applicability_acceptance.py": "005bc313e4eba29d684130d96de751db1382f5aff9fe8506469b2fd9aec24877"
+  },
+  "equal_time_failure_case": {
+    "late_append_after_reference_acceptance": true,
+    "source_failure_occurred_at": "2026-01-12T10:00:00Z",
+    "original_final_occurred_at": "2026-01-12T10:00:00Z",
+    "timestamps_identical": true,
+    "archive_restore_and_validation_succeeded": true,
+    "graduation_ready": false,
+    "graduation_applicability_status": "later_failure",
+    "original_assessments_reference_history_and_minutes_preserved": true
+  },
+  "same_time_assessment_order_case": {
+    "earlier_ineligible_array_index": 1,
+    "original_passing_source_array_index": 2,
+    "timestamps_identical": true,
+    "different_original_form_hashes_verified_against_actual_file_bytes": true,
+    "original_passing_source_record_unchanged": true,
+    "native_source_goal_graduation_ready": true,
+    "native_original_final_score": 100,
+    "accepted_reference_graduation_ready": true,
+    "accepted_reference_status": "reused",
+    "new_goal_baseline_score": null,
+    "new_goal_current_score": null
+  },
+  "intermediate_receipt_sha256": {
+    "PRIOR_ACCEPTANCE_BEFORE_EQUAL_TIME_FIX.json": "fb2bc5c7ddc7b4eb77f5f9a94e5852cc88e123189dd65dd24ae6c91091071df4",
+    "INTERMEDIATE_ACCEPTANCE_DAED0849.json": "a93261b8e8eda7ececf4cbc0930e5614345b780453514c66f8375f21fb06ffd1"
+  }
+}

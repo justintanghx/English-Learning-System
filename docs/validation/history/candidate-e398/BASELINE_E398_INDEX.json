@@ -1,0 +1,30 @@
+{
+  "status": "verified_baseline_pending_followup_workload_fix",
+  "tested_canonical_sha256": "e3982e009b345b73f58bee7ec4b9489eb67e10f1a0c867a1e8d2e624be28cd46",
+  "full_install_and_cold": "passed; 38 files / 37 integrity items / 32 canonical items; 9 preparation checks; 13 runtime commands",
+  "full_final_cli": "passed; 10 CLI calls, 3 local synthetic archive restores",
+  "chat": "passed_with_followup_corrections; 20 listed resources, 10 bodies reported read; two initial response issues corrected",
+  "unverified_future_revision": "A subsequently discovered optional-activity workload defect requires a new package and new focused host verification before final release.",
+  "files": [
+    {
+      "file": "CHAT_HOST_FINAL_2026.12.06.1.json",
+      "bytes": 13030,
+      "sha256": "b386300f9e79e154ecac820fae7e94e98087aa6ad2d0ed818592f9f2e1fb902a"
+    },
+    {
+      "file": "FULL_COLD_HOST_FINAL_2026.12.06.1.json",
+      "bytes": 9455,
+      "sha256": "93b01d95f102ae12810166b85ce23d58a09717ca3887d995d28b9f13c9447670"
+    },
+    {
+      "file": "FULL_FINAL_CLI_BASELINE_2026.12.06.1.json",
+      "bytes": 6228,
+      "sha256": "5acb2e5ce56d059d0cff59f6073864948099e5f1616e3ca038b3926da99a2c68"
+    },
+    {
+      "file": "SKILL_INSTALL_FINAL_2026.12.06.1.json",
+      "bytes": 3196,
+      "sha256": "d95b9e16be466a1ff4258188b613b7402a4e8c876a7e143ae4364001a6803761"
+    }
+  ]
+}

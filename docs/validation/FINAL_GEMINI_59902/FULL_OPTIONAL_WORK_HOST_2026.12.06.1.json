@@ -1,0 +1,181 @@
+{
+  "record_type": "fresh_full_optional_activity_workload_cli_roundtrip",
+  "status": "passed",
+  "teaching_version": "1.3.0",
+  "deployment_release": "2026.12.06.1",
+  "tested_canonical_sha256": "59902fffb0becb46b80c76fc09f96f671ebb2a662b8d10153fcfe706c08b3149",
+  "evidence_classification": {
+    "independent_browser_observations": [
+      "Continuation of the new no-attachment Full Task whose installed 38/37/32 resources and 9 prepare checks were verified separately",
+      "Host trace showed a fresh isolated fixture directory, raw payload/wrapper hash checks, actual six-command caller execution, and reads of result.json, commands.json and html_fragments.json"
+    ],
+    "host_report": "The following actual results were captured from the completed host response; expected values were not substituted for execution. Each runtime run response was checked against the new canonical fingerprint and required a successful tool exit.",
+    "caller_scope": "The provided Python standard-library caller supplies no runtime implementation. It invokes installed gemini_runtime.py run for curriculum metrics, schedule, local archive restore, restored curriculum/adaptive metrics and HTML render.",
+    "synthetic_data": "Three entirely fictional JSON data files were transmitted as gzip/base64 prompt text, with their original byte hashes checked. The task received no source-code attachment.",
+    "learning_credit_limit": "The verified caller additionally asserted learning_credit_created=false for scheduling and the restored adaptive view, and equality of assessments, observations, lesson_events and sessions. This is synthetic local validation only.",
+    "visual_limit": "HTML file text and control identifiers were inspected. No browser visual rendering inspection is claimed.",
+    "external_data_limit": "No real learner archive access or cloud synchronization was performed."
+  },
+  "host_result": {
+    "scope": "fictional_local_only",
+    "status": "passed",
+    "wrapper_exit_code": 0,
+    "cloud_sync": "not_checked",
+    "real_learner_archive": "not_accessed",
+    "local_cloud_write_count": 0,
+    "hashes": {
+      "canonical_expected": "59902fffb0becb46b80c76fc09f96f671ebb2a662b8d10153fcfe706c08b3149",
+      "payload_gzip_sha256": "251948ba09247159c65d98787ca239b49835373936d360161e7646ca691d1d7b",
+      "payload_json_sha256": "1a951dadb18720215e076f85383deed4dae56943e53b55857a8e51923bee7ee4",
+      "state_json_sha256": "5c51dcae188ec4d5dc78e83226c916f9b1af8706486c835bc5420b74e31f1467",
+      "schedule_spec_json_sha256": "c62474fe3f7e43a8f469079d56d382d61311069d163237ea838e70d373b0a070",
+      "expected_json_sha256": "ae14c47e1312748128c8eb8994540e5a4c4f7e0bd18d6d6ed41829c575ef2572",
+      "wrapper_py_bytes": 7513,
+      "wrapper_py_sha256": "ff4d34fb90e395d2c4bb10b5f4b0ad34c01afaf029a1d30dc66953574af6847b",
+      "restored_state_sha256": "9b32cf7340b1f5b1ec5b0e6ac253fdb201478eed60ef351da84c929f37149e42",
+      "report_html_sha256": "a3a9acf09c6b3bee31def15af59fbb946a31b3ba743e47438aa300b704e66979",
+      "all_fixture_input_bytes_unchanged": true
+    },
+    "runs": [
+      {
+        "step": 1,
+        "tool": "curriculum_runtime",
+        "args": [
+          "metrics",
+          "<synthetic-fixture>/state.json"
+        ],
+        "exit_code": 0,
+        "runtime_check": true
+      },
+      {
+        "step": 2,
+        "tool": "adaptive_learning",
+        "args": [
+          "schedule",
+          "--state",
+          "<synthetic-fixture>/state.json",
+          "--spec",
+          "<synthetic-fixture>/schedule_spec.json",
+          "--base-sha256",
+          "5c51dcae188ec4d5dc78e83226c916f9b1af8706486c835bc5420b74e31f1467",
+          "--out",
+          "<synthetic-run-output>/events/schedule_delta.json"
+        ],
+        "exit_code": 0,
+        "runtime_check": true
+      },
+      {
+        "step": 3,
+        "tool": "learning_archive",
+        "args": [
+          "restore",
+          "--manifest",
+          "<synthetic-run-output>/manifest.json",
+          "--checkpoint",
+          "<synthetic-fixture>/state.json",
+          "--events",
+          "<synthetic-run-output>/events",
+          "--expected-learner",
+          "fictional-curriculum-learner",
+          "--out",
+          "<synthetic-run-output>/restored_state.json"
+        ],
+        "exit_code": 0,
+        "runtime_check": true
+      },
+      {
+        "step": 4,
+        "tool": "curriculum_runtime",
+        "args": [
+          "metrics",
+          "<synthetic-run-output>/restored_state.json"
+        ],
+        "exit_code": 0,
+        "runtime_check": true
+      },
+      {
+        "step": 5,
+        "tool": "adaptive_learning",
+        "args": [
+          "metrics",
+          "--state",
+          "<synthetic-run-output>/restored_state.json"
+        ],
+        "exit_code": 0,
+        "runtime_check": true
+      },
+      {
+        "step": 6,
+        "tool": "learning_engine",
+        "args": [
+          "render",
+          "<synthetic-run-output>/restored_state.json",
+          "--out",
+          "<synthetic-run-output>/report.html"
+        ],
+        "exit_code": 0,
+        "runtime_check": true
+      }
+    ],
+    "archive_restore_readback": {
+      "restored_once": true,
+      "restored_readback_stable": true,
+      "original_credit_records_preserved": true
+    },
+    "before": {
+      "completed_lessons": 2,
+      "remaining_lessons": 0,
+      "course_pct": 100.0,
+      "course_minutes_pct": 60.0,
+      "actual_minutes": 12,
+      "course_status": "completed",
+      "remaining_likely_minutes": 8.0,
+      "next_lesson_id": "lesson-one",
+      "remaining_optional_match": true
+    },
+    "after": {
+      "completed_lessons": 2,
+      "remaining_lessons": 0,
+      "course_pct": 100.0,
+      "course_minutes_pct": 60.0,
+      "actual_minutes": 12,
+      "course_status": "completed",
+      "remaining_likely_minutes": 8.0,
+      "next_lesson_id": "lesson-one",
+      "remaining_optional_match": true
+    },
+    "forecast": {
+      "status": "ready",
+      "scheduled_minutes": 8,
+      "blocks": [
+        {
+          "lesson_id": "lesson-one",
+          "activity_id": "act-video",
+          "minutes": 4,
+          "part": 1,
+          "conditional": false
+        },
+        {
+          "lesson_id": "lesson-two",
+          "activity_id": "act-video",
+          "minutes": 4,
+          "part": 1,
+          "conditional": false
+        }
+      ]
+    },
+    "html_verification": {
+      "check_method": "rendered text only; no visual inspection",
+      "html_optional_work": true,
+      "html_controls": true,
+      "fragments": {
+        "课程完成率": "课程完成率 100% 按完整完成的课次计算 活动工作量完成率 60% 按已完成且证据齐备的计划活动计算 本目标累计时间 12 分钟 跨课程版本去重，不等于已掌握能力 全程预算 16–30 分钟 · 计划 20 分钟 未完成活动预算 6.4–12 分钟 · 计划 8 分钟 原始目标预算 20 分钟 · 当前课程预算 20 分钟 本版本新增实际投入 12 分钟；",
+        "活动工作量完成率": "活动工作量完成率 60% 按已完成且证据齐备的计划活动计算 本目标累计时间 12 分钟 跨课程版本去重，不等于已掌握能力 全程预算 16–30 分钟 · 计划 20 分钟 未完成活动预算 6.4–12 分钟 · 计划 8 分钟 原始目标预算 20 分钟 · 当前课程预算 20 分钟 本版本新增实际投入 12 分钟；全档案课程累计 12 分钟。 按每周 40 ",
+        "未完成活动预算": "未完成活动预算 6.4–12 分钟 · 计划 8 分钟 原始目标预算 20 分钟 · 当前课程预算 20 分钟 本版本新增实际投入 12 分钟；全档案课程累计 12 分钟。 按每周 40 分钟估计，未完成活动约需 0.2–0.3 个工作量学习周；按未完成活动估计，延迟验收窗口与实际日历安排另须满足。 课次完成以必做活动和完成复核为准；目录内未完成的可选活动仍",
+        "剩余活动工作量": "剩余活动工作量 8 分钟 以下课次按当前目录的未完成活动分配，不改变逻辑课程编号。条件课次须先满足前置任务或日期；工作量周数不是毕业日期。实际学习时间与掌握程度分别记录。 可接续课次 · fictional-optional-forecast 次序 时间 学习任务 条件 1 4 分钟 Read an instruction and confirm the n",
+        "目录内未完成的可选活动": "目录内未完成的可选活动仍计入剩余工作量。目标达标另由独立、未见和延迟证据计算；视频播放或语音通话不会自动增加掌握率。 下次接续 Read an instruction and confirm the next action Identify who does what and when in a short new workplace instruction",
+        "下次接续": "下次接续 Read an instruction and confirm the next action Identify who does what and when in a short new workplace instruction. 下一活动：Observe and explain Understand instructions 本阶段已验证能力"
+      }
+    }
+  }
+}

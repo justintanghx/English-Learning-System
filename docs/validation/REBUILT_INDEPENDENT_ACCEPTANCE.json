@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
   "verdict": "passed",
-  "evaluated_at_utc": "2026-12-06T01:14:57.177461+00:00",
-  "harness_provenance": "Newly reconstructed independent acceptance. This is not a byte-identical replay of the lost historical scratch harness; no historical assertion counts are reused.",
+  "evaluated_at_utc": "2026-12-06T01:53:39Z",
+  "harness_provenance": "Public standalone acceptance harness under tools/acceptance, originally reconstructed independently after loss of the historical scratch harness. This receipt is derived from the new run-01 and session-run-01 executions on canonical 59902; it does not reuse earlier run counts or claim byte-identical reproduction of the lost historical harness.",
   "synthetic_data_only": true,
   "repository_unit_test_helpers_imported": false,
   "implementation_modified_by_acceptance_runner": false,
@@ -15,18 +15,24 @@
   },
   "suites": [
     {
+      "name": "rebuilt_final_assessment_applicability_acceptance",
+      "run_directory": "tools/acceptance/run-01",
       "public_cli_invocations": 183,
       "assertions_total": 305,
       "assertions_passed": 305,
       "failures": 0,
-      "name": "rebuilt_final_assessment_applicability_acceptance"
+      "source_snapshot_stable": true,
+      "status": "passed"
     },
     {
+      "name": "rebuilt_short_session_continuity_acceptance",
+      "run_directory": "tools/acceptance/session-run-01",
       "public_cli_invocations": 38,
       "assertions_total": 108,
       "assertions_passed": 108,
       "failures": 0,
-      "name": "rebuilt_short_session_continuity_acceptance"
+      "source_snapshot_stable": true,
+      "status": "passed"
     }
   ],
   "source_integrity": {
@@ -34,19 +40,20 @@
     "file_count": 12,
     "all_four_pre_post_snapshots_identical": true,
     "source_file_sha256": {
-      "adaptive_learning.py": "3777a2a7d8b65120ed23179b79fcd7e7ed54cd05fb9c94014aeb092e1406dc5d",
+      "adaptive_learning.py": "4f3c07cab3944147f7361fef2ddea3b7a2bb875a8eddc79799b9d206ffa25e88",
       "assessment_quality.py": "8160c0c15bc648b659b7b1e17bc800c240a5b6a2a282da4a16130e5f4d0f67fb",
-      "curriculum_runtime.py": "7fed24fde5e760557709d637a9d665a6ff488b1038a39d41813e21a9c87dbdff",
+      "curriculum_runtime.py": "fcc2782eec9913beb262fc9bc6d572653b6ac2596dda77e2b8381114e6d26020",
       "export_handoff.py": "bf99a1799d5b007ecdae0332bd0055a9e1785708c6d202caa167377d230a8a35",
-      "goal_management.py": "a7ee1725cd29b311832820f5c2480d948bfff93ff578a04e79365eff2f65ffb5",
+      "goal_management.py": "3c4a1749d3bc0d32cd2a71b2a239831a769e154303c684077c01868630d07c8d",
       "learning_archive.py": "12f67655aa262811bc6242065da006526f0a55f06de7f19b0684a7257ffe6ac1",
-      "learning_dashboard.py": "fdb5975f6c890b78223d6c923eb5db4d7bd306f2c882e005936ae771a76ea3f4",
+      "learning_dashboard.py": "2883a2db69d9fb1b0ada5907c1ad2c42d80856b592086653a86f9443c9b7aa89",
       "learning_engine.py": "9e6ce2f68ae477ff39cf3be32686cfbe619a62e0a4ebbed550d31c7b6558d5d2",
       "lesson_media.py": "cfdfe536d54b86d11efead640a9fb13106e80ecf59ba981e45e04c151fba9469",
       "review_scheduler.py": "7ccc0cd51d5e8aaca0078ea39d0f2386428a7779b385d62e4aaed63baf2f02c6",
       "runtime_checks.py": "20aecd122fe51cbca8431da54cc393cd87b3cfccad497325c4fd58fb604bd44f",
       "voice_bridge.py": "6dee2276e5cefaf3c097b34afb85634ae8248fe04e9d362a8830702c5cdf9496"
-    }
+    },
+    "matches_canonical_source": "59902fffb0becb46b80c76fc09f96f671ebb2a662b8d10153fcfe706c08b3149"
   },
   "final_applicability_outcomes": [
     {
@@ -55,7 +62,8 @@
       "graduation_assessment_reused": true,
       "graduation_applicability_status": "reused",
       "baseline_score": null,
-      "current_score": null
+      "current_score": null,
+      "metrics_evidence": "tools/acceptance/run-01/02-accepted-restructure-metrics.json"
     },
     {
       "scenario": "Equivalent restructure without explicit final reference",
@@ -63,7 +71,8 @@
       "graduation_assessment_reused": false,
       "graduation_applicability_status": "missing",
       "baseline_score": null,
-      "current_score": null
+      "current_score": null,
+      "metrics_evidence": "tools/acceptance/run-01/03-no-final-reference-metrics.json"
     },
     {
       "scenario": "Earlier ineligible final at the same timestamp, followed by the original passing source final",
@@ -71,7 +80,8 @@
       "graduation_assessment_reused": true,
       "graduation_applicability_status": "reused",
       "baseline_score": null,
-      "current_score": null
+      "current_score": null,
+      "metrics_evidence": "tools/acceptance/run-01/same-time-earlier-final-accepted-metrics.json"
     },
     {
       "scenario": "Later acceptance with unchanged facts",
@@ -79,7 +89,8 @@
       "graduation_assessment_reused": true,
       "graduation_applicability_status": "reused",
       "baseline_score": null,
-      "current_score": null
+      "current_score": null,
+      "metrics_evidence": "tools/acceptance/run-01/05-no-arbitrary-expiry-metrics.json"
     },
     {
       "scenario": "Subsequent valid failure under current goal",
@@ -87,7 +98,8 @@
       "graduation_assessment_reused": false,
       "graduation_applicability_status": "later_failure",
       "baseline_score": null,
-      "current_score": null
+      "current_score": null,
+      "metrics_evidence": "tools/acceptance/run-01/current-goal-failure-metrics.json"
     },
     {
       "scenario": "Subsequent disputed observation under current goal",
@@ -95,7 +107,8 @@
       "graduation_assessment_reused": false,
       "graduation_applicability_status": "needs_review",
       "baseline_score": null,
-      "current_score": null
+      "current_score": null,
+      "metrics_evidence": "tools/acceptance/run-01/current-goal-dispute-metrics.json"
     },
     {
       "scenario": "Subsequent valid failure under source goal",
@@ -103,7 +116,8 @@
       "graduation_assessment_reused": false,
       "graduation_applicability_status": "later_failure",
       "baseline_score": null,
-      "current_score": null
+      "current_score": null,
+      "metrics_evidence": "tools/acceptance/run-01/source-goal-later-failure-metrics.json"
     },
     {
       "scenario": "Late-appended source failure occurring exactly at the original final time",
@@ -111,7 +125,8 @@
       "graduation_assessment_reused": false,
       "graduation_applicability_status": "later_failure",
       "baseline_score": null,
-      "current_score": null
+      "current_score": null,
+      "metrics_evidence": "tools/acceptance/run-01/source-goal-failure-at-final-time-metrics.json"
     },
     {
       "scenario": "Subsequent ineligible final under current goal",
@@ -119,7 +134,8 @@
       "graduation_assessment_reused": false,
       "graduation_applicability_status": "current_final_not_eligible",
       "baseline_score": null,
-      "current_score": 50.0
+      "current_score": 50.0,
+      "metrics_evidence": "tools/acceptance/run-01/current-goal-failed-final-metrics.json"
     },
     {
       "scenario": "Subsequent ineligible final under source goal",
@@ -127,7 +143,8 @@
       "graduation_assessment_reused": false,
       "graduation_applicability_status": "superseded",
       "baseline_score": null,
-      "current_score": null
+      "current_score": null,
+      "metrics_evidence": "tools/acceptance/run-01/source-goal-failed-final-metrics.json"
     },
     {
       "scenario": "Subsequent disputed final under source goal",
@@ -135,7 +152,8 @@
       "graduation_assessment_reused": false,
       "graduation_applicability_status": "needs_review",
       "baseline_score": null,
-      "current_score": null
+      "current_score": null,
+      "metrics_evidence": "tools/acceptance/run-01/source-goal-disputed-final-metrics.json"
     },
     {
       "scenario": "Explicit reference revocation",
@@ -143,7 +161,8 @@
       "graduation_assessment_reused": false,
       "graduation_applicability_status": "revoked",
       "baseline_score": null,
-      "current_score": null
+      "current_score": null,
+      "metrics_evidence": "tools/acceptance/run-01/06-revoked-reference-metrics.json"
     },
     {
       "scenario": "Source assessment withdrawal",
@@ -151,7 +170,8 @@
       "graduation_assessment_reused": false,
       "graduation_applicability_status": "withdrawn",
       "baseline_score": null,
-      "current_score": null
+      "current_score": null,
+      "metrics_evidence": "tools/acceptance/run-01/07-withdrawn-source-metrics.json"
     },
     {
       "scenario": "Changed capability standard",
@@ -159,7 +179,8 @@
       "graduation_assessment_reused": false,
       "graduation_applicability_status": "missing",
       "baseline_score": null,
-      "current_score": null
+      "current_score": null,
+      "metrics_evidence": "tools/acceptance/run-01/08-pivot-no-graduation-metrics.json"
     },
     {
       "scenario": "Rollback without implicit final inheritance",
@@ -167,7 +188,8 @@
       "graduation_assessment_reused": false,
       "graduation_applicability_status": "missing",
       "baseline_score": null,
-      "current_score": null
+      "current_score": null,
+      "metrics_evidence": "tools/acceptance/run-01/09-rollback-no-implicit-final-metrics.json"
     },
     {
       "scenario": "Fresh explicit review after restoring the earlier direction",
@@ -175,7 +197,8 @@
       "graduation_assessment_reused": true,
       "graduation_applicability_status": "reused",
       "baseline_score": null,
-      "current_score": null
+      "current_score": null,
+      "metrics_evidence": "tools/acceptance/run-01/10-restored-direction-reviewed-final-metrics.json"
     }
   ],
   "additional_negative_controls": [
@@ -220,25 +243,26 @@
   ],
   "evidence_sha256": {
     "final_applicability": {
-      "summary.json": "d3b0cb521b470c675b3d94df2da2ef65435f06da0caa6284a4b67ed500cc2fdf",
-      "checks.json": "b2289db901aeb79fa831800099efdb2e411132e63904094da8ad73d2050d9e6d",
+      "summary.json": "0e20d9a69f93d11485a7be4fe05fcab9a9862aa9181e7e6c1ff9acc06d82f83d",
+      "checks.json": "468943a383f9c9db673b6bb6b2e51b66d44a188d49f92d3f30cbf2346dce9e41",
       "findings.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "command-log.json": "33af5f586ac7b6ac676599bb580bc5debc14cafa0588ebd3d1b8b63f97e1eca4",
-      "source-hashes.json": "9491714c3bd2ffe0061e0f1dc0f1dee3c20b634f9d3ad4f687b8139fc3c7f33a"
+      "command-log.json": "4cdbb5f38474b0b33f32158088799354cf456bf0cb4afd2420e17dc8f4d77c1e",
+      "source-hashes.json": "aa69b6368123bf3721943574c7d0cb992cc307dc5289d547f6d2d5ee08b620f3"
     },
     "short_session_continuity": {
-      "summary.json": "4a134e79a2914c1e5286e381a8008975b3a9eda752bcae198c01e3e658065913",
-      "checks.json": "ef4989a372615082ae01f5d9cebfd3a7dbcb109949485bcbcf7aff5303900cfd",
+      "summary.json": "46da882e1eb850ad1f5fea3dd583108bda6c5aac680839212b71020eaf121334",
+      "checks.json": "d61d22ab42af0b6d6a56149bbc3f2ef08ffebd62ad3d15b16c5b12e2ac85a2d9",
       "findings.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "command-log.json": "6308ecc9672b59f46295cc6a2b53245266e56f959dd24f16306348098e2f1c3f",
-      "source-hashes.json": "9491714c3bd2ffe0061e0f1dc0f1dee3c20b634f9d3ad4f687b8139fc3c7f33a"
+      "command-log.json": "66a191bfa0e79c9222587d9e4ce71b175eafc27a931803fd92aba6d10c26c559",
+      "source-hashes.json": "aa69b6368123bf3721943574c7d0cb992cc307dc5289d547f6d2d5ee08b620f3",
+      "scenario-result.json": "74f444d14a5a6cb0fdb8533814e93020520bb176a206daaa6361eb06d99d54e4"
     }
   },
   "harness_file_sha256": {
     "acceptance_core.py": "b8c860f32c5648b59888fee0aa01a5c99167662e26345a970616448541dd1acd",
-    "short_session_continuity_acceptance.py": "27f3650125e22aca8115e07627932af66ae5038ba232a425ae7d9852d021395f",
+    "short_session_continuity_acceptance.py": "5f5a4a595a49e40b8287633781a56270ab3940c424237ed19a6957d204dd08a9",
     "synthetic_final_fixture.py": "ffafeb91154d5115fb0adaf3382ac930c52f73a77402dbaef8a9839df78e1c9d",
-    "final_applicability_acceptance.py": "005bc313e4eba29d684130d96de751db1382f5aff9fe8506469b2fd9aec24877"
+    "final_applicability_acceptance.py": "ac07a5117432343ec55a635d9aa5e1411db722faa8d054aeaebabdd03bdf93f4"
   },
   "equal_time_failure_case": {
     "late_append_after_reference_acceptance": true,
@@ -257,14 +281,46 @@
     "different_original_form_hashes_verified_against_actual_file_bytes": true,
     "original_passing_source_record_unchanged": true,
     "native_source_goal_graduation_ready": true,
-    "native_original_final_score": 100,
+    "native_original_final_score": 100.0,
     "accepted_reference_graduation_ready": true,
     "accepted_reference_status": "reused",
     "new_goal_baseline_score": null,
     "new_goal_current_score": null
   },
-  "intermediate_receipt_sha256": {
-    "PRIOR_ACCEPTANCE_BEFORE_EQUAL_TIME_FIX.json": "fb2bc5c7ddc7b4eb77f5f9a94e5852cc88e123189dd65dd24ae6c91091071df4",
-    "INTERMEDIATE_ACCEPTANCE_DAED0849.json": "a93261b8e8eda7ececf4cbc0930e5614345b780453514c66f8375f21fb06ffd1"
+  "evaluated_date_asia_shanghai": "2026-12-06",
+  "evaluation_time_basis": "Time this receipt was compiled from the saved new execution records; no historical evaluation timestamp is reused.",
+  "canonical_source": {
+    "canonical_sha256": "59902fffb0becb46b80c76fc09f96f671ebb2a662b8d10153fcfe706c08b3149",
+    "source_git_tree": "d584dd3d52794cdb92ab3ed7494153761d98fc69",
+    "canonical_files": 32,
+    "freeze_manifest_sha256": "07ff1c63f36e7870736d20b304736ee1cfdccac2b1fa1baf0227bae2d2bf354d",
+    "runtime_snapshot_matches_freeze_manifest": true,
+    "all_canonical_file_hashes_verified_at_receipt_compilation": true,
+    "freeze_reason": "Correct unfinished optional activity workload after logical lesson completion; final applicability rules unchanged"
+  },
+  "scenario_metrics_sha256": {
+    "02-accepted-restructure-metrics.json": "fa3959114ba5306c53741e037b84c4d00356cc07b39117baa8955d7f6896e663",
+    "03-no-final-reference-metrics.json": "61275684e8316798bbc884c38a1277e6ff1795126a8b180c2fac984118217faf",
+    "same-time-earlier-final-accepted-metrics.json": "a2feb26fb837ab39e08541beea9b44fda0c0696468cf223603756d6678bcc1eb",
+    "05-no-arbitrary-expiry-metrics.json": "450813af6b33178c75b6442cb652a15b961547cbf8c2788f697e37e74de4ec42",
+    "current-goal-failure-metrics.json": "3ba34be6a9a25fd80cf4ac44dfa8ab94dfd4c83a35b547497d0a375772a1d0d8",
+    "current-goal-dispute-metrics.json": "f54b9360c0bd0ceb801cdaf78987f78f4376b4c6e578f26e1fe916591129839e",
+    "source-goal-later-failure-metrics.json": "18b3f42200fb07b9587c5f1608f05ba3d02306cf6a4b9b99636ddb819474324d",
+    "source-goal-failure-at-final-time-metrics.json": "18b3f42200fb07b9587c5f1608f05ba3d02306cf6a4b9b99636ddb819474324d",
+    "current-goal-failed-final-metrics.json": "f4c35dcaafe97338d88e6b64c382a4718e246becf56fd378bb66abbe771761f2",
+    "source-goal-failed-final-metrics.json": "5cc78e2011b55f57690c86223acf0de836234287c114145317699dc166f1d322",
+    "source-goal-disputed-final-metrics.json": "b8f75c420ff77d8800c8ab6af340383cc4878b4290f6aa74e42d012b5bcd83a3",
+    "06-revoked-reference-metrics.json": "16be4cce8d80655b61963a36436ecaad20409c07605e51f9fe5db49a265d0aa4",
+    "07-withdrawn-source-metrics.json": "53a7c2cef9a16965965ba372dedfd0f714b13754f1774e1dddefdc78322404a7",
+    "08-pivot-no-graduation-metrics.json": "4469cd6d06ae72760caefa5bd39f64438144e3460976f3ef255a68b38e016ffa",
+    "09-rollback-no-implicit-final-metrics.json": "9fe4fdbe19f1822dcd07ec74d0309fba05bf067632641363b591a0584b45d785",
+    "10-restored-direction-reviewed-final-metrics.json": "203eec471fc971a1b2c0c878b3007a4c33d463f2fb317d8c2b7382b9558e316f"
+  },
+  "historical_receipts": {
+    "scope": "Preserved prior candidate evidence; none of its counts or fingerprints are attributed to this execution.",
+    "files": {
+      "docs/validation/history/candidate-e398/REBUILT_INDEPENDENT_ACCEPTANCE.json": "ebb62e9e77ea34785052d5d4277f6db42cca4ae56c2a082db2edb1252693b5f2",
+      "docs/validation/history/candidate-e398/REBUILT_INDEPENDENT_ACCEPTANCE.md": "c483ce2005f2eca49eb8ee9e6602d4f8348fef6e9239f1d4cfe58969fe6c41f4"
+    }
   }
 }

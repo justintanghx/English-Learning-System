@@ -104,7 +104,7 @@
 
 只调整阶段或单元结构、能力与验收条件完全等价时，可经教师复核引用原正式终测判断结业；原卷和成绩仍归属于原目标，不复制成一次新考试。改变标准、技能模态或验收范围时不能借用旧结业资格，撤销或后续不合格证据也会使引用停止生效。既有初测不因改版自动重做，只补新目标真正缺少的证据。
 
-[目标与课程协商研究](docs/GOAL_AND_CURRICULUM_CHANGES.md) · [教师操作规则](skills/learn-english-systematically/references/goal-management.md) · [虚构变更演示](docs/demos/goal-changes.html)
+[目标与课程协商研究](docs/GOAL_AND_CURRICULUM_CHANGES.md) · [教师操作规则](skills/learn-english-systematically/references/goal-management.md) · [虚构变更演示](docs/demos/goal-change.html)
 
 ### 学习如何形成闭环
 
