@@ -144,6 +144,32 @@ function advanceAgain(f) {
   const m = copy(f.candidate); m.revision = 3; m.current_checkpoint = {file_id: r.id, file_sha256: r.sha256}; m.last_event_id = 'event-fictional-later';
   return f.s.put(f.c.manifest_file_id, f.c.hub_folder_id, 'manifest.json', m);
 }
+const educationFields = ['goal_assessment_plans', 'goal_assessment_attempts', 'goal_assessment_reviews', 'teaching_courses', 'teaching_lessons', 'teaching_sessions', 'vocabulary_banks', 'vocabulary_sessions', 'education_events'];
+function educationRecords(goalId = 'goal-fictional', nativeId = 'course-fictional-v1', suffix = 'one') {
+  const learner = 'FICTIONAL-LEARNER', planId = 'school-plan-' + suffix, courseId = 'school-course-' + suffix, lessonId = 'school-lesson-' + suffix;
+  const plan = {schema_version: '1.0', id: planId, learner_id: learner, goal_id: goalId, definition_sha256: hash('school target plan ' + suffix), goal_definition_sha256: hash('fictional sealed goal ' + goalId), frozen_at: '2026-01-01T10:00:00Z', outcomes: [{id: 'school-notice', tasks: [{id: 'school-deadline'}]}]};
+  const attempt = {id: 'school-original-' + suffix, assessment_id: 'school-baseline-' + suffix, learner_id: learner, goal_id: goalId, plan_id: planId, plan_sha256: plan.definition_sha256, kind: 'baseline', occurred_at: '2026-01-01T10:10:00Z', responses: [{task_id: 'school-deadline', original_answer: 'Wednesday', score: 1, conditions: {independent: true}}]};
+  const review = {id: 'school-review-' + suffix, learner_id: learner, attempt_id: attempt.id, task_id: 'school-deadline', occurred_at: '2026-01-01T10:11:00Z', source_response_sha256: hash(json(attempt.responses[0])), prior_effective_sha256: hash(json(attempt.responses[0])), replacement_score: 1};
+  const course = {schema: 'english-teaching-course/1', id: courseId, learner_id: learner, goal_id: goalId, assessment_plan_id: planId, assessment_plan_sha256: plan.definition_sha256, status: 'accepted', acceptance: {accepted_at: '2026-01-01T10:15:00Z', evidence_ref: 'fictional-school-course-request'}, nodes: [{id: 'school-node', lesson_id: lessonId, outcome_ids: ['school-notice']}], assessment_basis: {schema: 'transport-preserves-python-validated-basis', source_attempt_ids: [attempt.id], report_sha256: hash('fictional frozen course report')}};
+  if (nativeId !== null) course.curriculum_id = nativeId;
+  const lesson = {schema: 'english-teaching-lesson/1', id: lessonId, course_id: courseId, goal_id: goalId, node_id: 'school-node', outcome_ids: ['school-notice'], input: {content: 'Sports day is on Friday. Return the form by Wednesday.'}};
+  const teaching = {id: 'school-session-' + suffix + '-r0', session_id: 'school-session-' + suffix, revision: 0, learner_id: learner, occurred_at: '2026-01-01T10:20:00Z', payload: {schema: 'english-teaching-session/1', learner_id: learner, lesson_id: lessonId, lesson_sha256: hash(json(lesson)), events: [{id: 'school-response', at: '2026-01-01T10:20:00Z', type: 'response', text: 'Wednesday'}]}};
+  const bank = {id: 'school-bank-' + suffix, learner_id: learner, bank_sha256: hash('fictional private bank ' + suffix), payload: {schema: 'vocabulary-bank-1.0', bank_id: 'school-bank-' + suffix, unit: 'NGSL_headwords', items: [{id: 'word-one', word: 'school'}]}};
+  const vocabulary = {id: 'school-vocab-' + suffix + '-r0', session_id: 'school-vocab-' + suffix, revision: 0, learner_id: learner, occurred_at: '2026-01-01T10:25:00Z', payload: {schema: 'vocabulary-session-1.0', session_id: 'school-vocab-' + suffix, learner_id: learner, bank_id: bank.payload.bank_id, bank_sha256: bank.bank_sha256, plan_sha256: hash('fictional frozen sample ' + suffix), conditions: {mode: 'diagnostic', dictionary_used: false}, responses: [{item_id: 'word-one', answer: 'a place where children learn', response_sha256: hash('original vocabulary response')}], ratings: []}};
+  const event = {id: 'school-report-' + suffix, learner_id: learner, type: 'report_delivered', occurred_at: '2026-01-01T10:12:00Z', evidence_ref: 'fictional-school-report-explanation', report_sha256: course.assessment_basis.report_sha256};
+  return {goal_assessment_plans: [plan], goal_assessment_attempts: [attempt], goal_assessment_reviews: [review], teaching_courses: [course], teaching_lessons: [lesson], teaching_sessions: [teaching], vocabulary_banks: [bank], vocabulary_sessions: [vocabulary], education_events: [event]};
+}
+function educationFixture(extra = {}) {
+  const p = coursePlan();
+  return adaptiveFixture({goal_versions: [{id: p.goal_id, definition_sha256: p.goal_definition_sha256, assessment_mode: 'goal_referenced_v1'}], ...educationRecords(), active_teaching_course_id: 'school-course-one', ...extra});
+}
+function appendEducation(n, records) { for (const field of educationFields) n[field] = (n[field] || []).concat(copy(records[field])); }
+function resumedEducationSnapshot(source, teaching) {
+  const row = copy(source); row.id += '-continued'; row.revision++; row.occurred_at = '2026-01-01T11:00:00Z';
+  if (teaching) row.payload.events.push({id: 'school-feedback', at: row.occurred_at, type: 'feedback', explanation: 'By Wednesday names the deadline.'});
+  else row.payload.ratings.push({item_id: 'word-one', response_sha256: row.payload.responses[0].response_sha256, correct: true, rater: 'Fictional teacher'});
+  return row;
+}
 let passed = 0;
 function test(name, fn) {
   try { fn(); passed++; console.log('ok ' + passed + ' - ' + name); }
@@ -205,6 +231,209 @@ test('existing goals, answers, scores, history and unknown extensions cannot be 
 test('current preferences and diagnostic cursor may advance while historical fields remain', () => {
   const f = fixture(); updateCheckpoint(f, n => { n.profile.display_name = 'New fictional preference'; n.diagnostic.next_block = 'fictional-later'; n.learning_items.push({id: 'new-fictional-item'}); });
   assert.equal(run(f).status, 'verified'); assert.equal(f.s.writes, 1);
+});
+test('target assessment, lessons, vocabulary and course pointer round-trip through the real publisher', () => {
+  const p = coursePlan(), added = educationRecords();
+  const f = adaptiveFixture({goal_versions: [{id: p.goal_id, definition_sha256: p.goal_definition_sha256, assessment_mode: 'goal_referenced_v1'}], active_teaching_course_id: null});
+  updateCheckpoint(f, n => { appendEducation(n, added); n.active_teaching_course_id = added.teaching_courses[0].id; });
+  const original = f.s.read('checkpoint-base').text, candidate = f.s.read('checkpoint-next');
+  assert.equal(run(f).status, 'verified'); assert.equal(f.s.writes, 1);
+  const manifest = JSON.parse(f.s.read(f.c.manifest_file_id).text), saved = JSON.parse(f.s.read(manifest.current_checkpoint.file_id).text);
+  assert.equal(manifest.current_checkpoint.file_sha256, candidate.sha256);
+  assert.equal(saved.active_teaching_course_id, 'school-course-one');
+  assert.equal(saved.goal_versions[0].assessment_mode, 'goal_referenced_v1');
+  for (const field of educationFields) assert.deepEqual(saved[field], added[field]);
+  assert.equal(f.s.read('checkpoint-base').text, original);
+  assert.equal(JSON.parse(f.s.named('verification-')[0].text).checkpoint_sha256, candidate.sha256);
+  assert.equal(run(f).writes, 0);
+});
+test('a reserved diagnostic goal can store target records before native goal enrollment', () => {
+  const added = educationRecords('school-reserved-goal', null);
+  delete added.goal_assessment_plans[0].goal_definition_sha256;
+  const f = fixture('FICTIONAL-LEARNER', {diagnostic: {reserved_goal_id: 'school-reserved-goal', blocks: []}, active_teaching_course_id: null});
+  updateCheckpoint(f, n => { appendEducation(n, added); n.active_teaching_course_id = added.teaching_courses[0].id; });
+  assert.equal(run(f).status, 'verified');
+});
+test('all education histories reject duplicate IDs and edits inside frozen records', () => {
+  for (const field of educationFields) {
+    const duplicate = educationFixture();
+    updateCheckpoint(duplicate, n => { n[field].push(copy(n[field][0])); });
+    reason(run(duplicate), 'education_record_id_invalid'); assert.equal(duplicate.s.writes, 0);
+    const extended = educationFixture();
+    updateCheckpoint(extended, n => { n[field][0].unreviewed_addition = 'Must be a new record'; });
+    reason(run(extended), 'frozen_education_history_changed'); assert.equal(extended.s.writes, 0);
+  }
+  const mode = educationFixture(); updateCheckpoint(mode, n => { n.goal_versions[0].assessment_mode = 'legacy_fixed'; });
+  reason(run(mode), 'existing_checkpoint_content_changed'); assert.equal(mode.s.writes, 0);
+  const retrofitted = adaptiveFixture(); updateCheckpoint(retrofitted, n => { appendEducation(n, educationRecords()); n.goal_versions[0].assessment_mode = 'goal_referenced_v1'; });
+  reason(run(retrofitted), 'frozen_education_goal_history_changed'); assert.equal(retrofitted.s.writes, 0);
+});
+test('education records must retain learner, goal, plan, course, lesson and source bindings', () => {
+  const changes = [
+    [r => { r.goal_assessment_plans[0].learner_id = 'OTHER-LEARNER'; }, 'education_learner_mismatch'],
+    [r => { r.goal_assessment_plans[0].goal_id = 'missing-goal'; }, 'education_assessment_plan_binding_invalid'],
+    [r => { r.goal_assessment_plans[0].goal_definition_sha256 = hash('wrong goal'); }, 'education_goal_seal_mismatch'],
+    [r => { r.goal_assessment_attempts[0].plan_sha256 = hash('wrong plan'); }, 'education_attempt_binding_invalid'],
+    [r => { r.goal_assessment_attempts[0].responses[0].task_id = 'not-on-the-form'; }, 'education_response_binding_invalid'],
+    [r => { r.goal_assessment_reviews[0].attempt_id = 'missing-original'; }, 'education_review_binding_invalid'],
+    [r => { r.teaching_courses[0].goal_id = 'missing-goal'; }, 'education_course_binding_invalid'],
+    [r => { r.teaching_courses[0].acceptance.evidence_ref = ''; }, 'education_course_acceptance_invalid'],
+    [r => { r.teaching_courses[0].curriculum_id = 'missing-curriculum'; }, 'education_curriculum_binding_invalid'],
+    [r => { r.teaching_lessons[0].course_id = 'missing-course'; }, 'education_lesson_binding_invalid'],
+    [r => { r.teaching_sessions[0].payload.learner_id = 'OTHER-LEARNER'; }, 'education_session_binding_invalid'],
+    [r => { r.teaching_sessions[0].payload.lesson_id = 'missing-lesson'; }, 'education_session_binding_invalid'],
+    [r => { r.vocabulary_banks[0].learner_id = 'OTHER-LEARNER'; }, 'education_learner_mismatch'],
+    [r => { r.vocabulary_sessions[0].payload.bank_id = 'different-bank'; }, 'education_vocabulary_binding_invalid'],
+    [r => { r.education_events[0].report_sha256 = 'not-a-hash'; }, 'education_event_binding_invalid']
+  ];
+  for (const [change, expected] of changes) {
+    const f = adaptiveFixture(), rows = educationRecords(); change(rows);
+    updateCheckpoint(f, n => { appendEducation(n, rows); }); reason(run(f), expected); assert.equal(f.s.writes, 0);
+  }
+});
+test('continued assessment blocks cannot repeat an original task or change run identity', () => {
+  for (const kind of ['baseline', 'diagnostic']) {
+    const rows = educationRecords(); rows.goal_assessment_attempts[0].kind = kind;
+    const f = educationFixture(rows);
+    updateCheckpoint(f, n => { const repeat = copy(n.goal_assessment_attempts[0]); repeat.id += '-repeat'; n.goal_assessment_attempts.push(repeat); });
+    reason(run(f), 'education_response_binding_invalid'); assert.equal(f.s.writes, 0);
+  }
+  const f = educationFixture(); updateCheckpoint(f, n => { const mixed = copy(n.goal_assessment_attempts[0]); mixed.id += '-changed-kind'; mixed.kind = 'stage'; mixed.responses = []; n.goal_assessment_attempts.push(mixed); });
+  reason(run(f), 'education_assessment_run_changed'); assert.equal(f.s.writes, 0);
+});
+test('resumed teaching and vocabulary snapshots retain exact original answers and conditions', () => {
+  const f = educationFixture();
+  updateCheckpoint(f, n => { n.teaching_sessions.push(resumedEducationSnapshot(n.teaching_sessions[0], true)); n.vocabulary_sessions.push(resumedEducationSnapshot(n.vocabulary_sessions[0], false)); });
+  assert.equal(run(f).status, 'verified');
+  const saved = JSON.parse(f.s.read('checkpoint-next').text);
+  assert.deepEqual(saved.teaching_sessions[1].payload.events[0], f.base.teaching_sessions[0].payload.events[0]);
+  assert.deepEqual(saved.vocabulary_sessions[1].payload.responses, f.base.vocabulary_sessions[0].payload.responses);
+  for (const [field, teaching] of [['teaching_sessions', true], ['vocabulary_sessions', false]]) {
+    for (const attack of ['rewrite', 'extend', 'gap', 'time']) {
+      const bad = educationFixture();
+      updateCheckpoint(bad, n => {
+        const row = resumedEducationSnapshot(n[field][0], teaching), original = teaching ? row.payload.events[0] : row.payload.responses[0];
+        if (attack === 'rewrite') original[teaching ? 'text' : 'answer'] = 'REPLACED ORIGINAL';
+        if (attack === 'extend') original.after_the_fact = true;
+        if (attack === 'gap') row.revision = 2;
+        if (attack === 'time') row.occurred_at = '2025-12-31T10:00:00Z';
+        n[field].push(row);
+      });
+      const code = {rewrite: 'existing_checkpoint_content_changed', extend: 'education_session_history_changed', gap: 'education_session_revision_invalid', time: 'education_session_time_regressed'}[attack];
+      reason(run(bad), code); assert.equal(bad.s.writes, 0);
+    }
+  }
+});
+test('accepted teaching courses can switch within a goal without replacing earlier records', () => {
+  const f = educationFixture(), next = educationRecords('goal-fictional', 'course-fictional-v1', 'two');
+  updateCheckpoint(f, n => { appendEducation(n, next); n.active_teaching_course_id = next.teaching_courses[0].id; });
+  assert.equal(run(f).status, 'verified');
+  const saved = JSON.parse(f.s.read('checkpoint-next').text);
+  assert.equal(saved.active_teaching_course_id, next.teaching_courses[0].id);
+  for (const field of educationFields) assert.deepEqual(saved[field][0], f.base[field][0]);
+  for (const target of ['missing-course', [], 'draft-course']) {
+    const bad = educationFixture(); updateCheckpoint(bad, n => {
+      if (target === 'draft-course') { const draft = copy(n.teaching_courses[0]); draft.id = target; draft.status = 'draft'; n.teaching_courses.push(draft); }
+      n.active_teaching_course_id = target;
+    }); reason(run(bad), 'active_teaching_course_binding_invalid'); assert.equal(bad.s.writes, 0);
+  }
+});
+test('accepted goal change clears or switches teaching pointer while keeping old scores and half-lessons', () => {
+  for (const switchCourse of [false, true]) {
+    const g = goalChangeFixture();
+    g.target.assessment_mode = 'goal_referenced_v1';
+    g.f = educationFixture({goal_proposals: [g.proposal], goal_revisions: []});
+    acceptGoalFixture(g);
+    updateCheckpoint(g.f, n => {
+      n.active_teaching_course_id = null;
+      if (switchCourse) { const next = educationRecords(g.target.id, g.second.id, 'two'); appendEducation(n, next); n.active_teaching_course_id = next.teaching_courses[0].id; }
+    });
+    assert.equal(run(g.f).status, 'verified');
+    const saved = JSON.parse(g.f.s.read('checkpoint-next').text);
+    assert.equal(saved.active_teaching_course_id, switchCourse ? 'school-course-two' : null);
+    for (const field of educationFields) assert.deepEqual(saved[field][0], g.f.base[field][0]);
+  }
+  const stale = goalChangeFixture(); stale.f = educationFixture({goal_proposals: [stale.proposal], goal_revisions: []}); acceptGoalFixture(stale);
+  reason(run(stale.f), 'active_teaching_course_binding_invalid'); assert.equal(stale.f.s.writes, 0);
+  const unaccepted = educationFixture();
+  updateCheckpoint(unaccepted, n => { n.active_goal_id = 'unaccepted-goal'; n.active_teaching_course_id = null; });
+  reason(run(unaccepted), 'accepted_goal_revision_required'); assert.equal(unaccepted.s.writes, 0);
+});
+test('callable education compatibility smoke needs no Google services or learner records', () => {
+  const result = context.testEnglishEducationCompatibility();
+  assert.equal(result.status, 'fictional_education_compatibility_verified');
+  assert.equal(result.checks, 20); assert.equal(result.drive_writes, 0);
+  assert.equal(result.production_configuration_changed, false); assert.equal(result.trigger_changes, 0);
+});
+test('runtime visit pauses publish and remain valid in the next genuine learner checkpoint', () => {
+  const pause = copy(context.englishSyncFictionalVisitPause_());
+  const fields = {active_goal_id: pause.goal_id, goal_versions: [{id: pause.goal_id}], education_events: []};
+  const first = fixture(pause.learner_id, fields);
+  updateCheckpoint(first, n => { n.education_events.push(pause); });
+  assert.equal(run(first).status, 'verified');
+  assert.deepEqual(JSON.parse(first.s.read('checkpoint-next').text).education_events, [pause]);
+  const later = fixture(pause.learner_id, {...fields, education_events: [pause]});
+  const input = {id: 'fictional-next-visit-input', type: 'teaching_orchestration', action: 'learner_input', learner_id: pause.learner_id, occurred_at: '2026-12-06T11:18:03+08:00', evidence_ref: 'fictional-next-visit', input: {type: 'continue_learning', learner_id: pause.learner_id, goal_id: pause.goal_id, evidence_ref: 'fictional-next-visit', text: 'Fictional learner: I can begin another visit.'}};
+  updateCheckpoint(later, n => { n.education_events.push(input); });
+  assert.equal(run(later).status, 'verified');
+  const saved = JSON.parse(later.s.read('checkpoint-next').text);
+  assert.deepEqual(saved.education_events, [pause, input]);
+  assert.deepEqual(saved.sessions, later.base.sessions);
+  assert.deepEqual(saved.observations, later.base.observations);
+});
+test('malformed visit pauses never publish fabricated time or an unbound clock observation', () => {
+  const original = copy(context.englishSyncFictionalVisitPause_());
+  const changes = [
+    e => { e.visit_budget = null; }, e => { e.visit_budget = []; }, e => { e.breakpoint = null; },
+    e => { e.visit_budget.id = 'wrong-visit'; }, e => { e.evidence_ref = 'different-evidence'; },
+    e => { e.visit_budget.exhausted = false; }, e => { e.visit_budget.exhausted = 'true'; },
+    e => { e.actual_learning_minutes_created = true; }, e => { delete e.actual_learning_minutes_created; },
+    e => { e.visit_budget.actual_learning_minutes_inferred = true; },
+    e => { e.visit_budget.limit_minutes = 0; }, e => { e.visit_budget.limit_minutes = -15; },
+    e => { e.visit_budget.limit_minutes = true; }, e => { e.visit_budget.limit_minutes = '15'; },
+    e => { e.visit_budget.limit_minutes = null; }, e => { e.visit_budget.elapsed_wallclock_minutes = '16'; },
+    e => { e.visit_budget.elapsed_wallclock_minutes = 14; }, e => { e.visit_budget.elapsed_wallclock_minutes = -1; },
+    e => { e.visit_budget.observed_at = '2026-12-06T11:16:02+08:00'; e.visit_budget.elapsed_wallclock_minutes = 14; },
+    e => { e.visit_budget.visit_started_at = '2026-12-06T11:19:02+08:00'; },
+    e => { e.visit_budget.observed_at = 'invalid'; }, e => { e.visit_budget.visit_started_at = '2026-12-06T11:02:02'; },
+    e => { e.occurred_at = '2026-12-06T11:17:02+08:00'; },
+  ];
+  for (const change of changes) {
+    const event = copy(original); change(event);
+    const f = fixture(original.learner_id, {education_events: []});
+    updateCheckpoint(f, n => { n.education_events.push(event); });
+    reason(run(f), 'education_orchestration_binding_invalid'); assert.equal(f.s.writes, 0);
+  }
+  for (const value of [NaN, Infinity, -Infinity]) {
+    const before = {learner_id: original.learner_id, education_events: []};
+    const after = copy(before), event = copy(original); event.visit_budget.limit_minutes = value; after.education_events.push(event);
+    assert.throws(() => core.preserveState(before, after), e => e.code === 'education_orchestration_binding_invalid');
+  }
+});
+test('archived visit pauses retain their original clock and breakpoint without history rewrites', () => {
+  const pause = copy(context.englishSyncFictionalVisitPause_());
+  const before = {learner_id: pause.learner_id, education_events: [pause]};
+  for (const change of [e => { e.visit_budget.limit_minutes = 14; }, e => { e.breakpoint.lesson_id = 'replacement'; }]) {
+    const after = copy(before); change(after.education_events[0]);
+    assert.throws(() => core.preserveState(before, after), e => e.code === 'existing_checkpoint_content_changed');
+  }
+});
+test('teacher production and genuine learner-input receipts survive the existing publisher', () => {
+  const f = educationFixture();
+  const learner = f.base.learner_id, at = '2026-01-01T11:00:00Z';
+  const order = {schema: 'english-teaching-work-order/1', id: 'fictional-work-later-lesson', learner_id: learner, kind: 'author_lesson', input_sha256: hash('fictional-course-input'), context: {node_id: 'school-node'}};
+  const work = {id: 'fictional-produced-later-lesson', type: 'teaching_orchestration', action: 'work_result', learner_id: learner, occurred_at: at, evidence_ref: 'fictional-content-production', order, result: {schema: 'english-teaching-work-result/1', learner_id: learner, work_order_id: order.id, work_order_sha256: hash(json(order)), occurred_at: at, payload: {lesson: {id: 'later-lesson'}}}};
+  const input = {id: 'fictional-actual-response', type: 'teaching_orchestration', action: 'learner_input', learner_id: learner, occurred_at: at, evidence_ref: 'fictional-original-answer', input: {type: 'classroom_response', learner_id: learner, evidence_ref: 'fictional-original-answer', text: 'Wednesday'}};
+  const evidenceReview = {id: 'fictional-course-evidence-review', type: 'course_evidence_review', learner_id: learner, occurred_at: at, evidence_ref: 'fictional-new-score', course_id: 'school-course-one', report_sha256: hash('fictional-report'), decision: 'retain_course', reviewer: 'Fictional teacher', reason: 'Actual new evidence remains within the existing task scope.', next_action: 'Continue the prepared second lesson.'};
+  updateCheckpoint(f, n => { n.education_events.push(work, input, evidenceReview); });
+  assert.equal(run(f).status, 'verified');
+  const saved = JSON.parse(f.s.read(JSON.parse(f.s.read(f.c.manifest_file_id).text).current_checkpoint.file_id).text);
+  assert.deepEqual(saved.education_events.slice(-3), [work, input, evidenceReview]);
+  for (const mutate of [r => { r.result.learner_id = 'WRONG'; }, r => { r.result.work_order_id = 'wrong-order'; }, r => { r.result.work_order_sha256 = 'missing'; }, r => { r.action = 'invent_consent'; }]) {
+    const bad = educationFixture(); const altered = copy(work); mutate(altered);
+    updateCheckpoint(bad, n => { n.education_events.push(altered); });
+    reason(run(bad), 'education_orchestration_binding_invalid'); assert.equal(bad.s.writes, 0);
+  }
 });
 test('optional catalogue activates from an absent or null pointer and empty legacy extensions remain valid', () => {
   const p = coursePlan();

@@ -13,9 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 NAME = "learn-english-systematically"
 
 
-def run(arguments, *, cwd=ROOT, env=None):
+def run(arguments, *, cwd=ROOT, env=None, timeout=180):
     result = subprocess.run([sys.executable, "-B", *map(str, arguments)], cwd=cwd,
-                            env=env, text=True, encoding="utf-8", capture_output=True, timeout=180)
+                            env=env, text=True, encoding="utf-8", capture_output=True, timeout=timeout)
     if result.returncode:
         raise RuntimeError(result.stdout + result.stderr)
     return result.stdout + result.stderr
@@ -63,7 +63,7 @@ def main():
     parser.add_argument("--lifecycle-only", action="store_true")
     args = parser.parse_args()
     if not args.lifecycle_only:
-        print(run(["-m", "unittest", "discover", "-s", "tests", "-v"]), end="")
+        print(run(["-m", "unittest", "discover", "-s", "tests", "-v"], timeout=900), end="")
     print(json.dumps(lifecycle(), ensure_ascii=False, indent=2))
 
 

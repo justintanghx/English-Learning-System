@@ -130,6 +130,27 @@ request_id=<UNIQUE_ASCII_FICTIONAL_REQUEST_ID>，event_id=<UNIQUE_ASCII_FICTIONA
 
 可选 `assessment_applicability_events` 记录 `revoke_reference` 或 `withdraw_source`。撤销引用须绑定接受版本及原终测，撤回来源须绑定原终测；记录包含复核人、原因、证据引用与时间。所有事件只追加，原始 assessment 保留。正式 Python 引擎核对完整对象摘要、能力标准与模态、验收范围、材料暴露、后续失败和争议，并计算当前结业资格；云端回执仅证明该检查点按协议保存成功。
 
+### 目标测评、课堂与词汇测量记录
+
+发布器支持 `goal_referenced_v1` 新目标及以下可选扩展。旧档案可以不含这些字段；首次加入后，每次发布都保留完整的旧数组前缀，拒绝重复记录 ID、删改原答，或给已封存记录悄悄增加内部字段。改变测评模式须建立新的目标定义，不能修改既有目标。
+
+| 扩展 | 发布器核对的传输绑定 |
+| --- | --- |
+| `goal_assessment_plans` | 同一学习者、正式或诊断预留目标、封存摘要、唯一能力及任务 ID；显式目标摘要须匹配原目标 |
+| `goal_assessment_attempts` | 原计划 ID/摘要、目标、测评轮次与任务；同一轮的分块不能重复原任务或改变测评身份 |
+| `goal_assessment_reviews` | 已保留的原作答块与任务、原答及前次有效分数摘要、复核时间；原分与原答不改写 |
+| `teaching_courses` / `teaching_lessons` | 原测评计划、目标、课程及节点；已接受课程保留实际接受引用，关联正式目录时须属于同一目标 |
+| `teaching_sessions` | 原学习者与课包、从零连续的会话修订；新快照保留全部旧事件、原答、条件和时间顺序 |
+| `vocabulary_banks` / `vocabulary_sessions` | 私人题本与样本摘要、学习者和会话；新快照保留原答案及既有评分，内置题本版本由 Python 核验 |
+| `education_events` | 报告摘要、原课程节点，或明确的测评任务可用/延期记录 |
+| `active_teaching_course_id` | 可由空值激活或切换到当前目标下已接受的课程；接受新目标时可清空待备课，或指向新目标课程，旧课程和断点继续保留 |
+
+目标切换仍须通过前述已接受的 `goal_revisions`；仅修改教学课程指针不能绕过该要求。教学课程的冻结成绩依据、完整摘要、内容质量、教学步骤、评分及词汇数量由正式 Python 引擎验证。JavaScript 不重算 Python 规范 JSON 摘要，也不把传输回执解释为教学或结业验收。
+
+**已部署的旧发布器需要更新 `Code.gs`。** 旧版会把 `active_teaching_course_id` 当作不可变扩展，拒绝从已有空值激活课程、切换课程或在改目标后清空指针。最小更新是替换同一个私有 Apps Script 项目的 `Code.gs` 并保存；继续使用原 `ENGLISH_SYNC_CONFIG`、manifest ID、文件夹和既有触发器，无需重新建档、重设权限、改共享或部署为 Web 应用。不要为绕过旧发布器而删除检查点字段。
+
+更新后可手动运行纯内存 `testEnglishEducationCompatibility()`，预期 `status=fictional_education_compatibility_verified`、`checks=7`、`drive_writes=0`。它检查新指针与历史绑定，不读取任何配置或云端档案，不安装触发器。真实队列发布仍按原流程核对候选、回执与原 manifest；代码更新及该自检本身不表示已完成云端保存。只追加上传的 Drive MCP 宿主适配器保留完整 JSON 字节，无需为这些扩展改接口。
+
 ### 自适应教学与排课预测
 
 以下扩展均为可选，旧档案不必为了继续保存而补造记录。一旦记录已保存，后续候选必须逐条、完整保留原数组前缀；已保存数组内每条记录的 `id` 唯一。重复事件的幂等重放由正式档案引擎先去重，不能在检查点里堆积重复记录。

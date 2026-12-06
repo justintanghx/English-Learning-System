@@ -19,10 +19,10 @@
   <a href="#english"><strong>English</strong></a> &nbsp; · &nbsp;
   <a href="#architecture"><strong>实现方式 / Architecture</strong></a> &nbsp; · &nbsp;
   <a href="#start"><strong>开始学习 / Get started</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.06.2"><strong>正式版本 / Release</strong></a>
+  <a href="https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.06.3"><strong>正式版本 / Release</strong></a>
 </p>
 
-<p align="center"><sub>Teaching skill 1.3.1 &nbsp; / &nbsp; Deployment 2026.12.06.2 &nbsp; / &nbsp; Personal learning records stay separate</sub></p>
+<p align="center"><sub>Teaching skill 1.4.0 &nbsp; / &nbsp; Deployment 2026.12.06.3 &nbsp; / &nbsp; Personal learning records stay separate</sub></p>
 
 ---
 
@@ -94,7 +94,7 @@
 
 实现由 `adaptive_learning.py`、课程运行时和原档案发布链路共同承担：保存触发、理由、授权、版本映射、未来课次和复查结果；报告并列展示原预算、当前预算、剩余工作与调整记录。每个预测绑定当时的进度，学习继续后明确提示刷新。形成性评价及有原则的课程调整参考 Cambridge、British Council 与 Council of Europe 的公开指导；研究出处和适用边界见[适应性教学设计](docs/ADAPTIVE_TEACHING.md)。
 
-[教师执行手册](skills/learn-english-systematically/references/adaptive-teaching.md) · [虚构课次演示](docs/demos/adaptive-teaching.html) · [本版验收记录](docs/releases/2026.12.06.2.md)
+[教师执行手册](skills/learn-english-systematically/references/adaptive-teaching.md) · [虚构课次演示](docs/demos/adaptive-teaching.html) · [本版验收记录](docs/releases/2026.12.06.3.md)
 
 ### 学习中改变总目标或课程结构
 
@@ -270,22 +270,22 @@ Depending on host capabilities, use the private Apps Script queue or the Drive A
 
 ## 跨 AI 使用 / Portability and capability boundaries
 
-正式教学源包含 **32 个文件**。Gemini 的两种部署包来自同一份教学源，功能取决于包内容和宿主实际能力。
+正式教学源包含 **52 个文件**。Gemini 的两种部署包来自同一份教学源，功能取决于包内容和宿主实际能力。
 
-The canonical teaching source contains **32 files**. Gemini's two deployment packages derive from that source, with capabilities determined by their contents and the host environment.
+The canonical teaching source contains **52 files**. Gemini's two deployment packages derive from that source, with capabilities determined by their contents and the host environment.
 
 | 部署方式 / Deployment | 包含内容与条件 / Contents and requirements |
 | --- | --- |
-| **Gemini Full · 38 files** | 完整教学资源、课程／视频／语音工具与运行适配。程序功能须在支持执行的 Task 中运行，并另行核验音频与档案权限。 / Full teaching resources, curriculum, video and voice tools, and runtime support; requires an execution-capable Task and separate checks for audio and archive access. |
-| **Gemini Chat · 20 files** | 教学、课程、视频、语音与审查资料，不含 Python 执行脚本。适用于对话引导与资料阅读，不能据此声称已完成程序校验或自动同步。 / Teaching, curriculum, multimedia and review materials without Python scripts; supports conversational guidance and reading, without implying executable validation or automatic synchronization. |
+| **Gemini Full · 58 files** | 完整教学资源、课程／视频／语音工具与运行适配。程序功能须在支持执行的 Task 中运行，并另行核验音频与档案权限。 / Full teaching resources, curriculum, video and voice tools, and runtime support; requires an execution-capable Task and separate checks for audio and archive access. |
+| **Gemini Chat · 32 files** | 教学、课程、视频、语音与审查资料，不含 Python 执行脚本。适用于对话引导与资料阅读，不能据此声称已完成程序校验或自动同步。 / Teaching, curriculum, multimedia and review materials without Python scripts; supports conversational guidance and reading, without implying executable validation or automatic synchronization. |
 | **CLI / Agent installation** | 安装器提供 Codex、Antigravity、Gemini CLI、Claude Code 的部署路径，安装后运行 `verify` 与 `selftest`；适配路径不等于每个平台、账号均已实测。 / Installer targets are available for these agents; verify the actual installation and environment. |
 | **ChatGPT、豆包及其他 AI / Other hosts** | 按宿主实际开放的技能或附件入口使用；逐项核验读取、执行、音频和存档能力。 / Use the skill or attachment mechanisms actually available, then verify reading, execution, audio and persistence capabilities. |
 
-完整性检查用于发现缺失、意外改动与版本不匹配，不能替代可信来源或宿主验收。当前 Gemini Full 运行入口支持九个工具入口，并在每次 `prepare` 与 `run` 时实际执行七项基础自检。课程、视频与语音桥接的回归检查另行执行；真实麦克风、视频播放及云端保存分别验收。具体安装、打包和已验收范围见[部署说明](docs/BOOTSTRAP.md)与[跨 AI 指南](docs/USE_WITH_AI.md)。
+完整性检查用于发现缺失、意外改动与版本不匹配，不能替代可信来源或宿主验收。当前 Gemini Full 运行入口支持十九个工具入口，在每次 `prepare` 与 `run` 时重新执行 17 项已登记的离线自检，覆盖目标评分、教学、词汇、随包媒体、整门课程工作单与缺少合成能力时的真实待办。专项回归、真实麦克风、视频播放及云端保存分别验收。具体安装、打包和已验收范围见[部署说明](docs/BOOTSTRAP.md)与[跨 AI 指南](docs/USE_WITH_AI.md)。
 
-Integrity checks detect missing, changed or mismatched resources; they do not replace a trusted source or host verification. Full exposes nine tool entry points and runs seven baseline self-checks on each `prepare` and `run`. Curriculum, video and voice regressions are checked separately; real microphone interaction, media playback and cloud persistence each require their own acceptance evidence. See the deployment and cross-AI guides for the recorded scope.
+Integrity checks detect missing, changed or mismatched resources; they do not replace a trusted source or host verification. Full exposes nineteen tool entry points and repeats the 17 recorded offline self-checks on each `prepare` and `run`, including the new target, teaching, vocabulary and media routes. Curriculum, video and voice regressions are checked separately; real microphone interaction, media playback and cloud persistence each require their own acceptance evidence. See the deployment and cross-AI guides for the recorded scope.
 
-GitHub 发布不会自动更新已导入其他平台的技能。分享时使用[固定正式版本](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.06.2)，只分享教学资源；个人进展和权限另行管理。所选 AI 与云服务的账号条件、额度和费用由各自平台决定。
+GitHub 发布不会自动更新已导入其他平台的技能。分享时使用[固定正式版本](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.06.3)，只分享教学资源；个人进展和权限另行管理。所选 AI 与云服务的账号条件、额度和费用由各自平台决定。
 
 A GitHub release does not automatically update skills already imported into another platform. Share a fixed official release and keep learner records and permissions separate. Account availability, quotas and any charges depend on the chosen AI and storage providers.
 
@@ -358,21 +358,21 @@ Share only the teaching pack with a new learner. To continue your own learning e
 
 | 版本对象 / Layer | 当前版本 / Version | 范围 / Scope |
 | --- | --- | --- |
-| 仓库与 Gemini 部署 / Deployment | **2026.12.06.2** | Full 38 files · Chat 20 files |
-| 英语教学技能 / Teaching skill | **1.3.1** | 32 canonical source files |
+| 仓库与 Gemini 部署 / Deployment | **2026.12.06.3** | Full 58 files · Chat 32 files |
+| 英语教学技能 / Teaching skill | **1.4.0** | 52 canonical source files |
 | 教学协议 / Teaching protocol | **1.0.1** | 教学与证据规则 / Instruction and evidence rules |
 | 测评蓝图 / Assessment blueprint | **1.0.0** | 测评结构 / Assessment structure |
 | 档案结构 / Learner schema | **1.0** | 独立的私人学习记录 / Separate private learner records |
 
-本版修复课程确认后原诊断报告消失、分项缺证据说明不足，以及教学入口容易变成连续出题的问题。教师须先交付结果解释，再提供可理解材料、完整示范、逐项订正与修正机会；课程材料和测评时长按实际内容设计。既有动态调课、目标协商和档案历史继续保留。另提供[可选词频备课工具](docs/EXTERNAL_ENGINES.md)，检查材料词汇负担，不测个人词汇量。当前代码、安装包、宿主与 CI 的实际验收范围见[2026.12.06.2 发布记录](docs/releases/2026.12.06.2.md)。代码测试与有限课堂样本不构成完整教学效果验证。
+本版贯通目标任务、真实测评成绩、具体差距、课程节点、先教后练、订正复查与原档案。已测成绩和目标覆盖同时交付，缺少一个模态不隐藏其他成绩；不同目标使用各自的任务、条件与材料。新增真实词汇数量测量及带声音的视频课件，保留动态调课、目标协商、原始回答、评分复核与半课断点。详见[目标课程与教学平台](docs/TEACHING_PLATFORM.md)、[词汇测量](docs/VOCABULARY_MEASUREMENT.md)及[外部引擎](docs/EXTERNAL_ENGINES.md)。实际代码、安装包、宿主及 CI 验收范围见[本版发布记录](docs/releases/2026.12.06.3.md)；软件运行验收不等同于标准化测量认证或长期教学效果验证。
 
-This release keeps original diagnostic reports visible after a goal is frozen, explains incomplete scores, and separates assessment delivery from actual teaching. Lessons require understandable input, modelling, specific feedback and opportunities to repair. A local optional word-frequency tool supports material preparation without estimating a learner’s vocabulary size. Existing adaptation, goal negotiation and archive history remain compatible. See the release record for code, package, host and classroom-sample checks; these are not a claim of comprehensive educational effectiveness.
+This release connects predeclared target tasks, actual partial grades and coverage, evidence-linked curricula, teaching before practice, specific repair, and the existing archive. Different goals require different tasks and materials. New vocabulary measurement produces numerical estimates with explicit constructs and scope; bundled voiced videos are playable offline. Goal revision, partial-lesson continuity, immutable answers and reviewed grade corrections remain distinct from mastery. See the release record for completed code, package and host checks, separate from measurement validation and long-term educational outcomes.
 
 [2026.12.05.5 的教师接续验收](docs/releases/2026.12.05.5.md)及 [2026.12.05.4](docs/releases/2026.12.05.4.md) 的 216 项本地测试与 Gemini 账号验收保留为历史证据；其他账号仍须独立配置与核验。软件验证与教育效果验证分别看待。
 
 Tutor-continuation checks from 2026.12.05.5 and the 216 local tests and Gemini account checks from 2026.12.05.4 remain historical evidence. Other accounts require their own configuration and verification. Software checks and educational outcome validation are separate.
 
-[当前发布记录 / Release record](docs/releases/2026.12.06.2.md) · [历史完整同步验收 / Sync validation](docs/releases/2026.12.05.3.md) · [历史报告更新 / Report update](docs/releases/2026.12.05.2.md) · [自动验证 / CI](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml) · [更新与回滚 / Update and rollback](docs/BOOTSTRAP.md)
+[当前发布记录 / Release record](docs/releases/2026.12.06.3.md) · [历史完整同步验收 / Sync validation](docs/releases/2026.12.05.3.md) · [历史报告更新 / Report update](docs/releases/2026.12.05.2.md) · [自动验证 / CI](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml) · [更新与回滚 / Update and rollback](docs/BOOTSTRAP.md)
 
 <a id="research"></a>
 

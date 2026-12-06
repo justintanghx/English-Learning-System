@@ -16,8 +16,11 @@ from learning_engine import canonical, digest, instant, now, number, validate, w
 APPEND_FIELDS = ("goal_versions", "observations", "assessments", "sessions", "learning_items",
                  "curriculum_plans", "lesson_events", "voice_sessions", "adaptation_policies",
                  "adaptation_events", "planning_forecasts", "readiness_events",
-                 "goal_proposals", "goal_revisions", "assessment_applicability_events")
-CURRENT_FIELDS = ("status", "active_goal_id", "active_curriculum_id", "active_forecast_id", "next_actions", "profile", "baseline_at")
+                 "goal_proposals", "goal_revisions", "assessment_applicability_events",
+                 "goal_assessment_plans", "goal_assessment_attempts", "goal_assessment_reviews",
+                 "teaching_courses", "teaching_lessons", "teaching_sessions",
+                 "vocabulary_banks", "vocabulary_sessions", "education_events")
+CURRENT_FIELDS = ("status", "active_goal_id", "active_curriculum_id", "active_forecast_id", "next_actions", "profile", "baseline_at", "active_teaching_course_id")
 SUPPORTED_KINDS = {"goal_intent_and_routing_completed", "baseline_block_completed", "checkpoint_delta"}
 NEXT_BLOCK_LABELS = {
     "baseline_language_support_24": "语言运用初测（24题）",
@@ -466,6 +469,12 @@ def _delta_event(state, record):
     errors = validate_transition(before, state)
     if errors:
         raise ValueError("Invalid goal transition: " + "; ".join(errors))
+    if appends.get("teaching_courses"):
+        from teaching_design import resolve_course_basis
+        previous_courses = {course["id"] for course in before.get("teaching_courses", [])}
+        for course in appends["teaching_courses"]:
+            if course["id"] not in previous_courses:
+                resolve_course_basis(course, state, require_current=True)
 
 
 def restore_archive(bundle, *, forms=None, allow_legacy_missing_hash=False):

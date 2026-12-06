@@ -1,0 +1,1200 @@
+{
+  "schema": "vocabulary-chat-forms-1.0",
+  "not_a_learner_record": true,
+  "bank_id": "ngsl12-meaning-recall",
+  "bank_version": "1.2-local-recall-1.0.0",
+  "bank_sha256": "3b7e64a67e101e22b31a115120e1a404512337747fb0cec27bcc5c20f497cd35",
+  "protocol": "ngsl-stratified-recall-1.0.0",
+  "construct": "Written receptive meaning recall of ordinary senses in the NGSL 1.2 ranked core list",
+  "unit": "NGSL_headwords",
+  "population": 2809,
+  "attribution": "New General Service List 1.2 by Charles Browne, Brent Culligan and Joseph Phillips (2023 list revision). Ranked headwords and reference definitions are redistributed under CC BY-SA 4.0. Local changes: JSON format, stable IDs, three sampling strata, email/e-mail spelling alignment; no source definitions rewritten. The local sampling/recall test is not an official NGSL test.",
+  "license": {
+    "id": "CC-BY-SA-4.0",
+    "url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://www.newgeneralservicelist.com/new-general-service-list",
+    "scope": "This complete derived vocabulary bank, including reference definitions",
+    "changes": "CSV/XLSX merged by headword; email rank matched to e-mail definition; IDs and sampling bands added"
+  },
+  "sources": [
+    {
+      "url": "https://www.newgeneralservicelist.com/s/NGSL_12_stats.csv",
+      "sha256": "2098bab8955a120a9766c6282a51d7d578c6cb0a7d946600d2ffb73ba25a0b44",
+      "retrieved_at": "2026-12-06",
+      "role": "All 2,809 ranked core headwords; original CSV bytes"
+    },
+    {
+      "url": "https://www.newgeneralservicelist.com/s/NGSL_12_with_English_definitions.xlsx",
+      "sha256": "27f8bb4e0948719ffef01a42de0f9e01089b78a12bd576b480d5f14df5e3341c",
+      "retrieved_at": "2026-12-06",
+      "role": "2,809 official easy-English reference definitions; original XLSX bytes"
+    }
+  ],
+  "instructions": "Teacher-only packet. Present only each sampled word, never the reference definitions. Preserve all 60 first responses and rubric-bound ratings. Count correct by stratum; use the quantity formula and lookup below after all 60 ratings are available. Do not claim code execution or a saved checkpoint in a no-tool chat.",
+  "rubric": {
+    "id": "ordinary-meaning-recall-1.0.0",
+    "pass": "A correct ordinary meaning, accurate translation, or unambiguous explanation of ordinary use; minor spelling/grammar mistakes do not matter.",
+    "fail": "An incorrect meaning, vague familiarity without meaning, an unrelated example, or explicit unknown.",
+    "alternate_senses": "Accept an ordinary valid sense even when it differs from the reference definition; cite the sense and an independent dictionary source in the rating.",
+    "independence": "No dictionary, translation tool, hint, or corrective feedback during measurement. Teach and explain after the planned session has ended.",
+    "unit": "One NGSL headword counts once; inflections, meanings and derivatives are not added as separate known items."
+  },
+  "formula": "1000*c1/20 + 1000*c2/20 + 809*c3/20; this estimates known NGSL core headwords, not total English vocabulary.",
+  "sampling_interval": "For each stratum use the row corresponding to its correct count, then sum three lower bounds and three upper bounds. Exact hypergeometric equal-tail inversion with alpha=.05/3 per stratum; joint coverage at least95% conditional on correct binary ratings and random sampling.",
+  "interval_lookup": {
+    "1000": {
+      "0": [
+        0,
+        210
+      ],
+      "1": [
+        1,
+        294
+      ],
+      "2": [
+        8,
+        363
+      ],
+      "3": [
+        23,
+        425
+      ],
+      "4": [
+        43,
+        483
+      ],
+      "5": [
+        68,
+        536
+      ],
+      "6": [
+        96,
+        587
+      ],
+      "7": [
+        127,
+        635
+      ],
+      "8": [
+        161,
+        680
+      ],
+      "9": [
+        197,
+        723
+      ],
+      "10": [
+        236,
+        764
+      ],
+      "11": [
+        277,
+        803
+      ],
+      "12": [
+        320,
+        839
+      ],
+      "13": [
+        365,
+        873
+      ],
+      "14": [
+        413,
+        904
+      ],
+      "15": [
+        464,
+        932
+      ],
+      "16": [
+        517,
+        957
+      ],
+      "17": [
+        575,
+        977
+      ],
+      "18": [
+        637,
+        992
+      ],
+      "19": [
+        706,
+        999
+      ],
+      "20": [
+        790,
+        1000
+      ]
+    },
+    "809": {
+      "0": [
+        0,
+        170
+      ],
+      "1": [
+        1,
+        237
+      ],
+      "2": [
+        7,
+        293
+      ],
+      "3": [
+        19,
+        344
+      ],
+      "4": [
+        35,
+        390
+      ],
+      "5": [
+        55,
+        433
+      ],
+      "6": [
+        78,
+        474
+      ],
+      "7": [
+        103,
+        513
+      ],
+      "8": [
+        131,
+        550
+      ],
+      "9": [
+        160,
+        585
+      ],
+      "10": [
+        191,
+        618
+      ],
+      "11": [
+        224,
+        649
+      ],
+      "12": [
+        259,
+        678
+      ],
+      "13": [
+        296,
+        706
+      ],
+      "14": [
+        335,
+        731
+      ],
+      "15": [
+        376,
+        754
+      ],
+      "16": [
+        419,
+        774
+      ],
+      "17": [
+        465,
+        790
+      ],
+      "18": [
+        516,
+        802
+      ],
+      "19": [
+        572,
+        808
+      ],
+      "20": [
+        639,
+        809
+      ]
+    }
+  },
+  "forms": [
+    {
+      "form_id": "NGSL12-RECALL60-A",
+      "seed": 14000601,
+      "sample_per_band": 20,
+      "planned_item_ids": [
+        "NGSL12-0022",
+        "NGSL12-1890",
+        "NGSL12-2505",
+        "NGSL12-0883",
+        "NGSL12-1502",
+        "NGSL12-2351",
+        "NGSL12-0040",
+        "NGSL12-1130",
+        "NGSL12-2372",
+        "NGSL12-0553",
+        "NGSL12-1535",
+        "NGSL12-2461",
+        "NGSL12-0812",
+        "NGSL12-1114",
+        "NGSL12-2473",
+        "NGSL12-0540",
+        "NGSL12-1812",
+        "NGSL12-2231",
+        "NGSL12-0202",
+        "NGSL12-1574",
+        "NGSL12-2292",
+        "NGSL12-0407",
+        "NGSL12-1069",
+        "NGSL12-2221",
+        "NGSL12-0660",
+        "NGSL12-1120",
+        "NGSL12-2584",
+        "NGSL12-0574",
+        "NGSL12-1542",
+        "NGSL12-2756",
+        "NGSL12-0123",
+        "NGSL12-1305",
+        "NGSL12-2598",
+        "NGSL12-0439",
+        "NGSL12-1348",
+        "NGSL12-2446",
+        "NGSL12-0565",
+        "NGSL12-1995",
+        "NGSL12-2753",
+        "NGSL12-0872",
+        "NGSL12-1262",
+        "NGSL12-2539",
+        "NGSL12-0382",
+        "NGSL12-1030",
+        "NGSL12-2701",
+        "NGSL12-0737",
+        "NGSL12-1838",
+        "NGSL12-2014",
+        "NGSL12-0132",
+        "NGSL12-1603",
+        "NGSL12-2491",
+        "NGSL12-0632",
+        "NGSL12-1991",
+        "NGSL12-2572",
+        "NGSL12-0920",
+        "NGSL12-1639",
+        "NGSL12-2519",
+        "NGSL12-0081",
+        "NGSL12-1359",
+        "NGSL12-2429"
+      ],
+      "teacher_key_items": [
+        {
+          "id": "NGSL12-0022",
+          "band": "rank_0001_1000",
+          "word": "as",
+          "rank": 22,
+          "reference_definition": "a word used to compare two equal things"
+        },
+        {
+          "id": "NGSL12-1890",
+          "band": "rank_1001_2000",
+          "word": "proud",
+          "rank": 1890,
+          "reference_definition": "pleased because of something you have done"
+        },
+        {
+          "id": "NGSL12-2505",
+          "band": "rank_2001_2809",
+          "word": "insight",
+          "rank": 2505,
+          "reference_definition": "a clear idea about how something works"
+        },
+        {
+          "id": "NGSL12-0883",
+          "band": "rank_0001_1000",
+          "word": "pattern",
+          "rank": 883,
+          "reference_definition": "regular repeated behavior"
+        },
+        {
+          "id": "NGSL12-1502",
+          "band": "rank_1001_2000",
+          "word": "signal",
+          "rank": 1502,
+          "reference_definition": "An action, change, or process that gives information about something"
+        },
+        {
+          "id": "NGSL12-2351",
+          "band": "rank_2001_2809",
+          "word": "significance",
+          "rank": 2351,
+          "reference_definition": "importance of something; the potential for something to have a big effect"
+        },
+        {
+          "id": "NGSL12-0040",
+          "band": "rank_0001_1000",
+          "word": "there",
+          "rank": 40,
+          "reference_definition": "in that place or position, at that location"
+        },
+        {
+          "id": "NGSL12-1130",
+          "band": "rank_1001_2000",
+          "word": "decade",
+          "rank": 1130,
+          "reference_definition": "period of 10 years"
+        },
+        {
+          "id": "NGSL12-2372",
+          "band": "rank_2001_2809",
+          "word": "adapt",
+          "rank": 2372,
+          "reference_definition": "to change something to fit or suit a new purpose"
+        },
+        {
+          "id": "NGSL12-0553",
+          "band": "rank_0001_1000",
+          "word": "instead",
+          "rank": 553,
+          "reference_definition": "when one thing is replaced by another"
+        },
+        {
+          "id": "NGSL12-1535",
+          "band": "rank_1001_2000",
+          "word": "rank",
+          "rank": 1535,
+          "reference_definition": "to place someone or something in higher or lower position relative to others"
+        },
+        {
+          "id": "NGSL12-2461",
+          "band": "rank_2001_2809",
+          "word": "opera",
+          "rank": 2461,
+          "reference_definition": "play with music in which all the words are sung"
+        },
+        {
+          "id": "NGSL12-0812",
+          "band": "rank_0001_1000",
+          "word": "conference",
+          "rank": 812,
+          "reference_definition": "an event where people exchange ideas"
+        },
+        {
+          "id": "NGSL12-1114",
+          "band": "rank_1001_2000",
+          "word": "intend",
+          "rank": 1114,
+          "reference_definition": "to plan or want to do something"
+        },
+        {
+          "id": "NGSL12-2473",
+          "band": "rank_2001_2809",
+          "word": "praise",
+          "rank": 2473,
+          "reference_definition": "to express approval of something or someone"
+        },
+        {
+          "id": "NGSL12-0540",
+          "band": "rank_0001_1000",
+          "word": "field",
+          "rank": 540,
+          "reference_definition": "open area of land, especially without buildings"
+        },
+        {
+          "id": "NGSL12-1812",
+          "band": "rank_1001_2000",
+          "word": "politician",
+          "rank": 1812,
+          "reference_definition": "someone who is active in politics"
+        },
+        {
+          "id": "NGSL12-2231",
+          "band": "rank_2001_2809",
+          "word": "extensive",
+          "rank": 2231,
+          "reference_definition": "large; full or complete"
+        },
+        {
+          "id": "NGSL12-0202",
+          "band": "rank_0001_1000",
+          "word": "fact",
+          "rank": 202,
+          "reference_definition": "something that is known or proved to be true"
+        },
+        {
+          "id": "NGSL12-1574",
+          "band": "rank_1001_2000",
+          "word": "odd",
+          "rank": 1574,
+          "reference_definition": "being strange or different from what is usual or expected"
+        },
+        {
+          "id": "NGSL12-2292",
+          "band": "rank_2001_2809",
+          "word": "discovery",
+          "rank": 2292,
+          "reference_definition": "learning something for the first time"
+        },
+        {
+          "id": "NGSL12-0407",
+          "band": "rank_0001_1000",
+          "word": "team",
+          "rank": 407,
+          "reference_definition": "group of people working on a task together"
+        },
+        {
+          "id": "NGSL12-1069",
+          "band": "rank_1001_2000",
+          "word": "collect",
+          "rank": 1069,
+          "reference_definition": "to gather things/people together in one place"
+        },
+        {
+          "id": "NGSL12-2221",
+          "band": "rank_2001_2809",
+          "word": "knee",
+          "rank": 2221,
+          "reference_definition": "the middle part of your leg that bends"
+        },
+        {
+          "id": "NGSL12-0660",
+          "band": "rank_0001_1000",
+          "word": "inside",
+          "rank": 660,
+          "reference_definition": "being in something"
+        },
+        {
+          "id": "NGSL12-1120",
+          "band": "rank_1001_2000",
+          "word": "physical",
+          "rank": 1120,
+          "reference_definition": "concerning the body of a person"
+        },
+        {
+          "id": "NGSL12-2584",
+          "band": "rank_2001_2809",
+          "word": "regulate",
+          "rank": 2584,
+          "reference_definition": "to make rules or laws to control something or someone"
+        },
+        {
+          "id": "NGSL12-0574",
+          "band": "rank_0001_1000",
+          "word": "due",
+          "rank": 574,
+          "reference_definition": "when something is required or expected"
+        },
+        {
+          "id": "NGSL12-1542",
+          "band": "rank_1001_2000",
+          "word": "plenty",
+          "rank": 1542,
+          "reference_definition": "a large  amount of something; a lot; not too little"
+        },
+        {
+          "id": "NGSL12-2756",
+          "band": "rank_2001_2809",
+          "word": "voluntary",
+          "rank": 2756,
+          "reference_definition": "done or given by their own will and not forced to do"
+        },
+        {
+          "id": "NGSL12-0123",
+          "band": "rank_0001_1000",
+          "word": "lot",
+          "rank": 123,
+          "reference_definition": "A large quantity, or number taken together"
+        },
+        {
+          "id": "NGSL12-1305",
+          "band": "rank_1001_2000",
+          "word": "aid",
+          "rank": 1305,
+          "reference_definition": "to provide things useful or needed by others"
+        },
+        {
+          "id": "NGSL12-2598",
+          "band": "rank_2001_2809",
+          "word": "species",
+          "rank": 2598,
+          "reference_definition": "a group of related animals or plant"
+        },
+        {
+          "id": "NGSL12-0439",
+          "band": "rank_0001_1000",
+          "word": "someone",
+          "rank": 439,
+          "reference_definition": "person who is not known or named"
+        },
+        {
+          "id": "NGSL12-1348",
+          "band": "rank_1001_2000",
+          "word": "threat",
+          "rank": 1348,
+          "reference_definition": "warning of probable trouble"
+        },
+        {
+          "id": "NGSL12-2446",
+          "band": "rank_2001_2809",
+          "word": "champion",
+          "rank": 2446,
+          "reference_definition": "person who fights for or supports strongly"
+        },
+        {
+          "id": "NGSL12-0565",
+          "band": "rank_0001_1000",
+          "word": "choice",
+          "rank": 565,
+          "reference_definition": "decision between two or more possibilities"
+        },
+        {
+          "id": "NGSL12-1995",
+          "band": "rank_1001_2000",
+          "word": "fault",
+          "rank": 1995,
+          "reference_definition": "a bad quality or part of someone or something; responsibility for a mistake or bad situation"
+        },
+        {
+          "id": "NGSL12-2753",
+          "band": "rank_2001_2809",
+          "word": "qualification",
+          "rank": 2753,
+          "reference_definition": "official record proving a certain standard or level"
+        },
+        {
+          "id": "NGSL12-0872",
+          "band": "rank_0001_1000",
+          "word": "successful",
+          "rank": 872,
+          "reference_definition": "having the desired effect or result"
+        },
+        {
+          "id": "NGSL12-1262",
+          "band": "rank_1001_2000",
+          "word": "duty",
+          "rank": 1262,
+          "reference_definition": "work required by your job or position"
+        },
+        {
+          "id": "NGSL12-2539",
+          "band": "rank_2001_2809",
+          "word": "boost",
+          "rank": 2539,
+          "reference_definition": "to help increasing progress or growth"
+        },
+        {
+          "id": "NGSL12-0382",
+          "band": "rank_0001_1000",
+          "word": "period",
+          "rank": 382,
+          "reference_definition": "set amount of time during which events take place"
+        },
+        {
+          "id": "NGSL12-1030",
+          "band": "rank_1001_2000",
+          "word": "element",
+          "rank": 1030,
+          "reference_definition": "essential or particular part of something"
+        },
+        {
+          "id": "NGSL12-2701",
+          "band": "rank_2001_2809",
+          "word": "reckon",
+          "rank": 2701,
+          "reference_definition": "to believe that something is true or possible; to calculate or guess"
+        },
+        {
+          "id": "NGSL12-0737",
+          "band": "rank_0001_1000",
+          "word": "gain",
+          "rank": 737,
+          "reference_definition": "to get something wanted, needed, or valued"
+        },
+        {
+          "id": "NGSL12-1838",
+          "band": "rank_1001_2000",
+          "word": "prime",
+          "rank": 1838,
+          "reference_definition": "main; most important; best quality"
+        },
+        {
+          "id": "NGSL12-2014",
+          "band": "rank_2001_2809",
+          "word": "electricity",
+          "rank": 2014,
+          "reference_definition": "energy generated positive and negative charges"
+        },
+        {
+          "id": "NGSL12-0132",
+          "band": "rank_0001_1000",
+          "word": "little",
+          "rank": 132,
+          "reference_definition": "not great in size, amount, or degree; small"
+        },
+        {
+          "id": "NGSL12-1603",
+          "band": "rank_1001_2000",
+          "word": "youth",
+          "rank": 1603,
+          "reference_definition": "when you are young; a young person"
+        },
+        {
+          "id": "NGSL12-2491",
+          "band": "rank_2001_2809",
+          "word": "entertain",
+          "rank": 2491,
+          "reference_definition": "to take care of guests by helping them enjoy their time"
+        },
+        {
+          "id": "NGSL12-0632",
+          "band": "rank_0001_1000",
+          "word": "attack",
+          "rank": 632,
+          "reference_definition": "to try to destroy, beat, or injure"
+        },
+        {
+          "id": "NGSL12-1991",
+          "band": "rank_1001_2000",
+          "word": "drama",
+          "rank": 1991,
+          "reference_definition": "a piece of writing that tells a story about a serious subject or an exciting event"
+        },
+        {
+          "id": "NGSL12-2572",
+          "band": "rank_2001_2809",
+          "word": "distinct",
+          "rank": 2572,
+          "reference_definition": "clearly different in nature from something else"
+        },
+        {
+          "id": "NGSL12-0920",
+          "band": "rank_0001_1000",
+          "word": "income",
+          "rank": 920,
+          "reference_definition": "earned money from work, investments, or business"
+        },
+        {
+          "id": "NGSL12-1639",
+          "band": "rank_1001_2000",
+          "word": "native",
+          "rank": 1639,
+          "reference_definition": "being from or living in the place where you were born"
+        },
+        {
+          "id": "NGSL12-2519",
+          "band": "rank_2001_2809",
+          "word": "pig",
+          "rank": 2519,
+          "reference_definition": "farm animal that gives bacon and ham"
+        },
+        {
+          "id": "NGSL12-0081",
+          "band": "rank_0001_1000",
+          "word": "find",
+          "rank": 81,
+          "reference_definition": "to discover something by looking for it"
+        },
+        {
+          "id": "NGSL12-1359",
+          "band": "rank_1001_2000",
+          "word": "vary",
+          "rank": 1359,
+          "reference_definition": "to be changeable, both up and down"
+        },
+        {
+          "id": "NGSL12-2429",
+          "band": "rank_2001_2809",
+          "word": "journal",
+          "rank": 2429,
+          "reference_definition": "a written record of subjects or events"
+        }
+      ],
+      "form_sha256": "f8579730a17d1a8287ca4780d1a5c5fcb213b096f4040fc3c6d57f625d987670"
+    },
+    {
+      "form_id": "NGSL12-RECALL60-B",
+      "seed": 14000602,
+      "sample_per_band": 20,
+      "planned_item_ids": [
+        "NGSL12-0669",
+        "NGSL12-1179",
+        "NGSL12-2039",
+        "NGSL12-0638",
+        "NGSL12-1674",
+        "NGSL12-2361",
+        "NGSL12-0117",
+        "NGSL12-1954",
+        "NGSL12-2048",
+        "NGSL12-0941",
+        "NGSL12-1013",
+        "NGSL12-2771",
+        "NGSL12-0014",
+        "NGSL12-1552",
+        "NGSL12-2611",
+        "NGSL12-0268",
+        "NGSL12-1919",
+        "NGSL12-2002",
+        "NGSL12-0900",
+        "NGSL12-1883",
+        "NGSL12-2790",
+        "NGSL12-0952",
+        "NGSL12-1117",
+        "NGSL12-2532",
+        "NGSL12-0870",
+        "NGSL12-1987",
+        "NGSL12-2266",
+        "NGSL12-0645",
+        "NGSL12-1278",
+        "NGSL12-2326",
+        "NGSL12-0051",
+        "NGSL12-1748",
+        "NGSL12-2165",
+        "NGSL12-0878",
+        "NGSL12-1952",
+        "NGSL12-2522",
+        "NGSL12-0273",
+        "NGSL12-1147",
+        "NGSL12-2096",
+        "NGSL12-0889",
+        "NGSL12-1840",
+        "NGSL12-2183",
+        "NGSL12-0010",
+        "NGSL12-1209",
+        "NGSL12-2344",
+        "NGSL12-0253",
+        "NGSL12-1885",
+        "NGSL12-2567",
+        "NGSL12-0496",
+        "NGSL12-1591",
+        "NGSL12-2203",
+        "NGSL12-0016",
+        "NGSL12-1980",
+        "NGSL12-2252",
+        "NGSL12-0401",
+        "NGSL12-1511",
+        "NGSL12-2025",
+        "NGSL12-0558",
+        "NGSL12-1519",
+        "NGSL12-2423"
+      ],
+      "teacher_key_items": [
+        {
+          "id": "NGSL12-0669",
+          "band": "rank_0001_1000",
+          "word": "myself",
+          "rank": 669,
+          "reference_definition": "same person as did the action mentioned"
+        },
+        {
+          "id": "NGSL12-1179",
+          "band": "rank_1001_2000",
+          "word": "contrast",
+          "rank": 1179,
+          "reference_definition": "to compare; to show clear, obvious differences"
+        },
+        {
+          "id": "NGSL12-2039",
+          "band": "rank_2001_2809",
+          "word": "unlikely",
+          "rank": 2039,
+          "reference_definition": "not being likely to happen or not likely to be the truth"
+        },
+        {
+          "id": "NGSL12-0638",
+          "band": "rank_0001_1000",
+          "word": "recently",
+          "rank": 638,
+          "reference_definition": "just a while ago; not long ago"
+        },
+        {
+          "id": "NGSL12-1674",
+          "band": "rank_1001_2000",
+          "word": "ideal",
+          "rank": 1674,
+          "reference_definition": "perfect; most suitable; best possible"
+        },
+        {
+          "id": "NGSL12-2361",
+          "band": "rank_2001_2809",
+          "word": "cousin",
+          "rank": 2361,
+          "reference_definition": "a child of your uncle or aunt"
+        },
+        {
+          "id": "NGSL12-0117",
+          "band": "rank_0001_1000",
+          "word": "feel",
+          "rank": 117,
+          "reference_definition": "to be aware of or experience an emotion or sensation"
+        },
+        {
+          "id": "NGSL12-1954",
+          "band": "rank_1001_2000",
+          "word": "primarily",
+          "rank": 1954,
+          "reference_definition": "in the most basic or important way"
+        },
+        {
+          "id": "NGSL12-2048",
+          "band": "rank_2001_2809",
+          "word": "inch",
+          "rank": 2048,
+          "reference_definition": "a measure of length; 1/12 of a foot (2.54 centimeters)"
+        },
+        {
+          "id": "NGSL12-0941",
+          "band": "rank_0001_1000",
+          "word": "song",
+          "rank": 941,
+          "reference_definition": "some music with words in verse"
+        },
+        {
+          "id": "NGSL12-1013",
+          "band": "rank_1001_2000",
+          "word": "wind",
+          "rank": 1013,
+          "reference_definition": "natural movement of outside air as part of the weather"
+        },
+        {
+          "id": "NGSL12-2771",
+          "band": "rank_2001_2809",
+          "word": "weird",
+          "rank": 2771,
+          "reference_definition": "odd or unusual"
+        },
+        {
+          "id": "NGSL12-0014",
+          "band": "rank_0001_1000",
+          "word": "not",
+          "rank": 14,
+          "reference_definition": "word indicating the negative of verbs, adjectives, etc."
+        },
+        {
+          "id": "NGSL12-1552",
+          "band": "rank_1001_2000",
+          "word": "combination",
+          "rank": 1552,
+          "reference_definition": "result of mixing things together"
+        },
+        {
+          "id": "NGSL12-2611",
+          "band": "rank_2001_2809",
+          "word": "scan",
+          "rank": 2611,
+          "reference_definition": "to look within something for a particular person or thing"
+        },
+        {
+          "id": "NGSL12-0268",
+          "band": "rank_0001_1000",
+          "word": "bad",
+          "rank": 268,
+          "reference_definition": "not good; wrong"
+        },
+        {
+          "id": "NGSL12-1919",
+          "band": "rank_1001_2000",
+          "word": "confuse",
+          "rank": 1919,
+          "reference_definition": "to make something unclear or hard to understand"
+        },
+        {
+          "id": "NGSL12-2002",
+          "band": "rank_2001_2809",
+          "word": "negotiate",
+          "rank": 2002,
+          "reference_definition": "to have a formal discussion to reach an agreement"
+        },
+        {
+          "id": "NGSL12-0900",
+          "band": "rank_0001_1000",
+          "word": "profit",
+          "rank": 900,
+          "reference_definition": "to earn money from something"
+        },
+        {
+          "id": "NGSL12-1883",
+          "band": "rank_1001_2000",
+          "word": "abroad",
+          "rank": 1883,
+          "reference_definition": "in or to a foreign country"
+        },
+        {
+          "id": "NGSL12-2790",
+          "band": "rank_2001_2809",
+          "word": "module",
+          "rank": 2790,
+          "reference_definition": "part or unit with a specific job"
+        },
+        {
+          "id": "NGSL12-0952",
+          "band": "rank_0001_1000",
+          "word": "direction",
+          "rank": 952,
+          "reference_definition": "describes the way you are going (e.g., north)"
+        },
+        {
+          "id": "NGSL12-1117",
+          "band": "rank_1001_2000",
+          "word": "dinner",
+          "rank": 1117,
+          "reference_definition": "main meal of the day, usually in the evening in the us"
+        },
+        {
+          "id": "NGSL12-2532",
+          "band": "rank_2001_2809",
+          "word": "fancy",
+          "rank": 2532,
+          "reference_definition": "not plain or ordinary, expensive"
+        },
+        {
+          "id": "NGSL12-0870",
+          "band": "rank_0001_1000",
+          "word": "assume",
+          "rank": 870,
+          "reference_definition": "to believe, based on the evidence; suppose"
+        },
+        {
+          "id": "NGSL12-1987",
+          "band": "rank_1001_2000",
+          "word": "minority",
+          "rank": 1987,
+          "reference_definition": "a part of a group that is less than half of the whole; a small part"
+        },
+        {
+          "id": "NGSL12-2266",
+          "band": "rank_2001_2809",
+          "word": "ally",
+          "rank": 2266,
+          "reference_definition": "someone who supports, helps, or defends you"
+        },
+        {
+          "id": "NGSL12-0645",
+          "band": "rank_0001_1000",
+          "word": "miss",
+          "rank": 645,
+          "reference_definition": "to be too late to ride on something (e.g., train or bus)"
+        },
+        {
+          "id": "NGSL12-1278",
+          "band": "rank_1001_2000",
+          "word": "novel",
+          "rank": 1278,
+          "reference_definition": "written fiction story"
+        },
+        {
+          "id": "NGSL12-2326",
+          "band": "rank_2001_2809",
+          "word": "specify",
+          "rank": 2326,
+          "reference_definition": "to state, name, or mention exactly and clearly"
+        },
+        {
+          "id": "NGSL12-0051",
+          "band": "rank_0001_1000",
+          "word": "what",
+          "rank": 51,
+          "reference_definition": "asking for information about someone or something"
+        },
+        {
+          "id": "NGSL12-1748",
+          "band": "rank_1001_2000",
+          "word": "reward",
+          "rank": 1748,
+          "reference_definition": "to give something to someone because of their good work"
+        },
+        {
+          "id": "NGSL12-2165",
+          "band": "rank_2001_2809",
+          "word": "disorder",
+          "rank": 2165,
+          "reference_definition": "a lack of organization"
+        },
+        {
+          "id": "NGSL12-0878",
+          "band": "rank_0001_1000",
+          "word": "reference",
+          "rank": 878,
+          "reference_definition": "to cite a piece of research in speech or in writing"
+        },
+        {
+          "id": "NGSL12-1952",
+          "band": "rank_1001_2000",
+          "word": "neck",
+          "rank": 1952,
+          "reference_definition": "part of the body joining the head and the body"
+        },
+        {
+          "id": "NGSL12-2522",
+          "band": "rank_2001_2809",
+          "word": "scholar",
+          "rank": 2522,
+          "reference_definition": "a person who studies and knows a lot about a particular subject"
+        },
+        {
+          "id": "NGSL12-0273",
+          "band": "rank_0001_1000",
+          "word": "whether",
+          "rank": 273,
+          "reference_definition": "if something will happen or not"
+        },
+        {
+          "id": "NGSL12-1147",
+          "band": "rank_1001_2000",
+          "word": "grant",
+          "rank": 1147,
+          "reference_definition": "to give or let someone do what they want"
+        },
+        {
+          "id": "NGSL12-2096",
+          "band": "rank_2001_2809",
+          "word": "phenomenon",
+          "rank": 2096,
+          "reference_definition": "a fact that can be observed and studied"
+        },
+        {
+          "id": "NGSL12-0889",
+          "band": "rank_0001_1000",
+          "word": "search",
+          "rank": 889,
+          "reference_definition": "to carefully look for something"
+        },
+        {
+          "id": "NGSL12-1840",
+          "band": "rank_1001_2000",
+          "word": "emphasize",
+          "rank": 1840,
+          "reference_definition": "to stress the items that are important"
+        },
+        {
+          "id": "NGSL12-2183",
+          "band": "rank_2001_2809",
+          "word": "trail",
+          "rank": 2183,
+          "reference_definition": "a path through the countryside, often where people walk"
+        },
+        {
+          "id": "NGSL12-0010",
+          "band": "rank_0001_1000",
+          "word": "you",
+          "rank": 10,
+          "reference_definition": "person someone is speaking or writing to"
+        },
+        {
+          "id": "NGSL12-1209",
+          "band": "rank_1001_2000",
+          "word": "refuse",
+          "rank": 1209,
+          "reference_definition": "to say that you will not accept something"
+        },
+        {
+          "id": "NGSL12-2344",
+          "band": "rank_2001_2809",
+          "word": "offense",
+          "rank": 2344,
+          "reference_definition": "criminal act; something that causes hurt"
+        },
+        {
+          "id": "NGSL12-0253",
+          "band": "rank_0001_1000",
+          "word": "less",
+          "rank": 253,
+          "reference_definition": "smaller in amount or degree"
+        },
+        {
+          "id": "NGSL12-1885",
+          "band": "rank_1001_2000",
+          "word": "capable",
+          "rank": 1885,
+          "reference_definition": "able to do something; can do"
+        },
+        {
+          "id": "NGSL12-2567",
+          "band": "rank_2001_2809",
+          "word": "craft",
+          "rank": 2567,
+          "reference_definition": "to make by hand and with much skill"
+        },
+        {
+          "id": "NGSL12-0496",
+          "band": "rank_0001_1000",
+          "word": "teacher",
+          "rank": 496,
+          "reference_definition": "person who teaches others, especially in a school"
+        },
+        {
+          "id": "NGSL12-1591",
+          "band": "rank_1001_2000",
+          "word": "wild",
+          "rank": 1591,
+          "reference_definition": "living in nature; not tame"
+        },
+        {
+          "id": "NGSL12-2203",
+          "band": "rank_2001_2809",
+          "word": "reverse",
+          "rank": 2203,
+          "reference_definition": "to go in the opposite direction"
+        },
+        {
+          "id": "NGSL12-0016",
+          "band": "rank_0001_1000",
+          "word": "we",
+          "rank": 16,
+          "reference_definition": "used to refer to the speaker and other people together"
+        },
+        {
+          "id": "NGSL12-1980",
+          "band": "rank_1001_2000",
+          "word": "distribute",
+          "rank": 1980,
+          "reference_definition": "to hand in or deliver something to people"
+        },
+        {
+          "id": "NGSL12-2252",
+          "band": "rank_2001_2809",
+          "word": "infection",
+          "rank": 2252,
+          "reference_definition": "act or state of becoming infected with a disease"
+        },
+        {
+          "id": "NGSL12-0401",
+          "band": "rank_0001_1000",
+          "word": "body",
+          "rank": 401,
+          "reference_definition": "a person's physical self"
+        },
+        {
+          "id": "NGSL12-1511",
+          "band": "rank_1001_2000",
+          "word": "frame",
+          "rank": 1511,
+          "reference_definition": "(n) 1. the basic structure of something that gives it its shape, to which other parts are added; 2. one picture in a series that make a video; (v) 1. to put a picture in a supporting structure; 2. to produce false evidence so an innocent person appears guilty of a crime"
+        },
+        {
+          "id": "NGSL12-2025",
+          "band": "rank_2001_2809",
+          "word": "upset",
+          "rank": 2025,
+          "reference_definition": "troubled, worried, or angry"
+        },
+        {
+          "id": "NGSL12-0558",
+          "band": "rank_0001_1000",
+          "word": "address",
+          "rank": 558,
+          "reference_definition": "exact street location of a place"
+        },
+        {
+          "id": "NGSL12-1519",
+          "band": "rank_1001_2000",
+          "word": "literature",
+          "rank": 1519,
+          "reference_definition": "writings that are valued as works of art, esp. fiction, drama and poetry"
+        },
+        {
+          "id": "NGSL12-2423",
+          "band": "rank_2001_2809",
+          "word": "awareness",
+          "rank": 2423,
+          "reference_definition": "having knowledge of something"
+        }
+      ],
+      "form_sha256": "e012edd45099061cd35c083736f6c084ecade42b47e20fadbc663c4d97a0acbd"
+    }
+  ]
+}

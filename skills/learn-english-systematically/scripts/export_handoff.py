@@ -4,6 +4,7 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -12,6 +13,11 @@ MODULES = (
     "references/curriculum.md",
     "references/adaptive-teaching.md",
     "references/goal-management.md",
+    "references/goal-assessment.md",
+    "references/teaching-design.md",
+    "references/teaching-orchestration.md",
+    "references/course-media.md",
+    "references/vocabulary-assessment.md",
     "references/multimodal.md",
     "references/voice-sessions.md",
     "references/assessment.md",
@@ -29,6 +35,13 @@ PACK_FILES = (
     "assets/assessment-quality.example.json",
     "assets/video-lesson.example.json",
     "assets/voice-session.example.json",
+    "assets/teaching-scenarios.example.json",
+    "assets/teaching-enrollment.example.json",
+    "assets/teaching-lifecycle.example.json",
+    "assets/teaching-media-bundle.json",
+    "assets/vocabulary-ngsl-1.2.json",
+    "assets/vocabulary-ngsl-chat-forms.json",
+    "assets/vocabulary-instruments.json",
     "assets/dashboard-template.html",
     "assets/icon.svg",
     "scripts/learning_engine.py",
@@ -40,13 +53,21 @@ PACK_FILES = (
     "scripts/curriculum_runtime.py",
     "scripts/adaptive_learning.py",
     "scripts/goal_management.py",
+    "scripts/goal_assessment.py",
+    "scripts/teaching_design.py",
+    "scripts/teaching_media.py",
+    "scripts/vocabulary_assessment.py",
+    "scripts/education_platform.py",
+    "scripts/course_enrollment.py",
+    "scripts/teaching_orchestrator.py",
+    "scripts/course_media.py",
     "scripts/lesson_media.py",
     "scripts/voice_bridge.py",
     "scripts/export_handoff.py",
 )
 ENTRY = """# 系统英语学习 · 跨 AI 续学入口
 
-教学协议版本为 {version}。本目录收录教学规则、测评蓝图、教师用样题、评分与复习工具。个人学习进度请从学习者另行指定的档案读取。
+教学技能版本为 {teaching_version}，兼容教学协议 {version}。本目录收录全部原版教学文件，包括目标测评与课程教案、词汇测量题库与冻结聊天卷、可离线提取的原创有声微课，以及评分、复习和课程接续工具。个人学习进度请从学习者另行指定的档案读取。
 
 1. 打开 `SYSTEM_PROTOCOL.md` 阅读完整教学规则。支持技能目录的应用也可从 `SKILL.md` 进入，各章节在 `references/` 中可单独查阅。
 2. 学习者已指定档案时，按交接章节核对该档案的索引、当前检查点和未合并事件，再接着学习。离线时可以读取学习者提供的最新状态，并清楚标记本次保存状态。
@@ -71,14 +92,25 @@ def build_pack():
     version = blueprint["protocol_version"]
     if not isinstance(version, str) or not version:
         raise ValueError("测评蓝图缺少教学协议版本。")
+    match = re.search(r"正式安装版 (\d+\.\d+\.\d+)。", files["SKILL.md"].decode("utf-8"))
+    if not match:
+        raise ValueError("教学入口缺少正式安装版本。")
+    teaching_version = match.group(1)
+    canonical = sha256()
+    for name, data in sorted(files.items()):
+        path = name.encode("utf-8")
+        canonical.update(len(path).to_bytes(8, "big") + path + len(data).to_bytes(8, "big") + data)
     sections = [f"# 系统英语学习 · 教学协议 {version}\n"]
     for name in ("SKILL.md", *MODULES):
         sections.append(f"## 来源文件 `{name}`\n\n" + files[name].decode().strip())
     files["SYSTEM_PROTOCOL.md"] = ("\n\n---\n\n".join(sections) + "\n").encode()
-    entry = ENTRY.format(version=version).encode()
+    entry = ENTRY.format(version=version, teaching_version=teaching_version).encode()
     indexed_files = {**files, "START_HERE.md": entry}
     index = {
         "protocol_version": version,
+        "teaching_version": teaching_version,
+        "canonical_sha256": canonical.hexdigest(),
+        "canonical_file_count": len(PACK_FILES),
         "entrypoint": "START_HERE.md",
         "files": {
             name: {"file_sha256": sha256(data).hexdigest(), "bytes": len(data)}

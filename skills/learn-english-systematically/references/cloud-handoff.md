@@ -75,7 +75,7 @@ python scripts/learning_archive.py restore --manifest manifest.json --checkpoint
 |---|---|
 | `goal_intent_and_routing_completed` | 保留目标意向、拟定权重、时间预算与粗筛原答，放入 `diagnostic` 附加数据；不擅自冻结正式目标。 |
 | `baseline_block_completed` | 核对封存卷来源，原样保留该诊断块的作答、原记录分数和下一块；未冻结目标时不硬塞进正式 `assessments`。 |
-| `checkpoint_delta` | `append` 可向目标、观察、测评、课次、学习项，以及可选的 `curriculum_plans`、`lesson_events`、`voice_sessions`、`adaptation_policies`、`adaptation_events`、`planning_forecasts`、`readiness_events`、`goal_proposals` 和 `goal_revisions` 追加新 ID 记录，相同记录幂等；`set_fields` 可更新当前状态、活动目标、`active_curriculum_id`、`active_forecast_id`、下一步、个人设置和基线索引，每项都须明确 `before` 与 `after` 且实际旧值一致。 |
+| `checkpoint_delta` | `append` 可向目标、观察、测评、课次、学习项，以及可选的课程、语音、适应性计划与目标修订数组追加新 ID 记录；1.4.0 另接通 `goal_assessment_plans`、`goal_assessment_attempts`、`goal_assessment_reviews`、`teaching_courses`、`teaching_lessons`、`teaching_sessions`、`vocabulary_banks`、`vocabulary_sessions` 和 `education_events`。相同记录幂等；`set_fields` 可更新当前状态、活动目标、`active_curriculum_id`、`active_teaching_course_id`、`active_forecast_id`、下一步、个人设置和基线索引，每项都须明确 `before` 与 `after` 且实际旧值一致。 |
 
 总目标或冻结目录结构的变更通过[目标与课程协商](goal-management.md)生成增量。讨论只追加方案；接受时一起切换新目标和目录，旧预测清空并按新断点重排。旧目标、原始答案、评分、活动与调整记录仍保留；跨目标仅引用经过验证的能力证据，不复制总分或重复累计时间。
 

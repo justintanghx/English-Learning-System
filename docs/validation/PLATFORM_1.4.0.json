@@ -1,0 +1,255 @@
+{
+  "schema": 1,
+  "date": "2026-12-06",
+  "timezone": "Asia/Shanghai",
+  "teaching_version": "1.4.0",
+  "deployment_release": "2026.12.06.3",
+  "status": "frozen_source_and_local_acceptance_verified",
+  "source": {
+    "teaching_version": "1.4.0",
+    "deployment_release": "2026.12.06.3",
+    "canonical_sha256": "e311ac063603f98b6a4c9202f216a11bdfe7f6bed6474c032fa46bce3a063b6e",
+    "canonical_files": 52,
+    "teaching_files": 28,
+    "chat_files": 32,
+    "full_files": 58,
+    "source_git_tree": "27b49714a1aa2ccd6485944e7d4c489cca2b5eef",
+    "legacy_assessment_blueprint_bytes_unchanged": true,
+    "source_git_tree_scope": "skills/learn-english-systematically subtree only"
+  },
+  "compatibility": {
+    "protocol_version": "1.0.1",
+    "assessment_blueprint_version": "1.0.0",
+    "archive_schema_version": "1.0",
+    "ongoing_forms_original_answers_and_history_preserved": true,
+    "upgrade_requires_full_retest": false
+  },
+  "packages": [
+    {
+      "files": 32,
+      "bytes": 1570554,
+      "teaching_version": "1.4.0",
+      "deployment_release": "2026.12.06.3",
+      "sha256": "f009b0b6d9934c2af39eee6ba72cfc43966b5efa026a5ba1b262b38a1dc76305",
+      "filename": "learn-english-systematically-1.4.0-gemini-chat-2026.12.06.3.zip",
+      "byte_identical_to_previous_candidate": true
+    },
+    {
+      "files": 58,
+      "bytes": 1986821,
+      "teaching_version": "1.4.0",
+      "deployment_release": "2026.12.06.3",
+      "sha256": "c884d794a2015a17ffd54a7c957276a60c587f66c241f2fefe56ecc4897dc665",
+      "filename": "learn-english-systematically-full-1.4.0-2026.12.06.3.zip"
+    }
+  ],
+  "regression": {
+    "repository_python": {
+      "run": 587,
+      "passed": 584,
+      "skipped": 3,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 357.495,
+      "skip_reason": "Optional wordfreq 3.1.1 is not installed; three real-wordfreq integration checks."
+    },
+    "apps_script_local": {
+      "passed": 86,
+      "fictional_data_only": true
+    },
+    "drive_adapter_local": {
+      "passed": 23
+    },
+    "independent_lifecycle": {
+      "passed": 20,
+      "included_in_repository_total": true,
+      "distinct_unbundled_goals": 2,
+      "source_sha256": "ec383be0d663e53cf867e4e659dd1370ed243c473e6fa31a49f79669eb0d61b8",
+      "full_goal_to_graduation": true,
+      "actual_half_lesson_goal_change_and_lesson_two": true,
+      "policy_authorized_support_then_original_next_lesson": true,
+      "actual_visit_cap_pause_resume": true,
+      "delayed_assessment_clock": "explicit_simulation_not_real_wait"
+    },
+    "generic_media": {
+      "passed": 16,
+      "included_in_repository_total": true
+    },
+    "orchestration_contracts": {
+      "passed": 14,
+      "included_in_repository_total": true
+    },
+    "windows_export_fix": {
+      "passed": 49,
+      "included_in_repository_total": true,
+      "command": "python -m unittest test_course_enrollment test_teaching_design -v",
+      "working_directory": "tests",
+      "new_regressions": 1,
+      "crlf_translation_simulated": true,
+      "exported_utf8_bytes_match_frozen_hashes": true,
+      "valid_wav_mime_types_and_strict_decoded_bytes_checked": true,
+      "native_windows_ci": "Reported separately by the release pull request; local checks do not substitute its result."
+    },
+    "review_fix_regressions": {
+      "status": "passed",
+      "new_tests": 7,
+      "test_sources": [
+        {
+          "path": "tests/test_teaching_orchestrator_recovery.py",
+          "tests": 6,
+          "sha256": "6e9e1c22b21f20eb614464f539cc411681cd732245c901b3304d9cbf12fb70fe"
+        },
+        {
+          "path": "tests/test_apps_script_orchestration.py",
+          "tests": 1,
+          "sha256": "6a6ff62834febc1a0fe13f3320c8961b830d83023ffc1ca8371ed6b9a10f355d"
+        }
+      ],
+      "additional_to_total": false,
+      "run": 7,
+      "passed": 7,
+      "included_in_repository_total": true
+    },
+    "independent_overlay_continuation": {
+      "run": 1,
+      "passed": 1,
+      "failures": 0,
+      "errors": 0,
+      "included_in_repository_total": false,
+      "fictional_only": true,
+      "actual_generated_media": 1,
+      "raw_lesson_has_media": false,
+      "source_raw_lesson_sha256": "38020e851429a60e9ad5c8f2e751f1d17798ee7daa8746d1c2caf2ab52f0ec0a",
+      "source_session_lesson_sha256": "be7b3e9ac77c08930e55a84439cd74378cd5ec640c893ab45b77f482e5efa307",
+      "carried_source_lesson_sha256": "be7b3e9ac77c08930e55a84439cd74378cd5ec640c893ab45b77f482e5efa307",
+      "preserved_source_events": 7,
+      "original_events_and_times_preserved": true,
+      "target_achievement_transferred": false
+    }
+  },
+  "portable_handoff": {
+    "files_including_index": 55,
+    "indexed_payload_files": 54,
+    "canonical_files": 52,
+    "install_verify_repeat_and_portable_runtime": "passed",
+    "registered_commands_passed": 22
+  },
+  "runtime": {
+    "supported_tools": 19,
+    "selftests_run": 17,
+    "selftests_passed": 17,
+    "network_used_for_preparation": false,
+    "global_environment_changed": false,
+    "timezone_distribution": "tzdata 2026.6 / IANA 2026f",
+    "deployment_resources_sha256": {
+      "assets/runtime-integrity.json": "abbbbbd0618462d3c91fad4e737db0674a94f480c92116b4b62bdb1149fd0825",
+      "scripts/gemini_runtime.py": "66af77898ab9ad060a3e99ff801fba03228897d2f4511e223c845c33fb434c99",
+      "references/runtime-recovery.md": "fe82ff8cb98775e32dc84cf9c8e0f9bab5d1c8ef41c0e091de1db58cef1f1b3d",
+      "references/drive-sync.md": "851cd6fdf87a876040d091c721fcaf84a0696db305c6beb1de97f067d1b0ea36",
+      "assets/timezone-data.json": "9b5662ec71b20a79bf265ff40e16808d42ae4238206200b87b7a6af967fd3f76"
+    },
+    "media_cache_path_guard_verified": true,
+    "canonical_source_roundtrip_exact": true
+  },
+  "full_course_examples": {
+    "goals": 3,
+    "nodes": 16,
+    "lesson_packets": 9,
+    "checkpoint_forms": 7,
+    "planned_module_minutes": [
+      115,
+      135,
+      180
+    ],
+    "every_learning_node_has_full_packet": true,
+    "every_checkpoint_has_actual_forms": true
+  },
+  "actual_media": {
+    "canonical_course_lesson_videos": 9,
+    "checkpoint_audio_clips": 15,
+    "additional_unbundled_goal_videos": 6,
+    "actual_nonsilent_audio_verified": true,
+    "portable_restore_without_synthesis": "passed",
+    "full_course_media_zip_bytes": 14919260,
+    "full_course_media_zip_sha256": "dfea7b53fe666f123f93c34b729c57bb84b5685dfc142ec46669f53618d31544",
+    "learner_device_playback_confirmed": false,
+    "preview_browser_rendering": "not_verified_in_local_environment",
+    "preview_static_structure_script_and_embedded_bytes": "verified"
+  },
+  "production_publisher": {
+    "status": "saved_reloaded_and_pure_check_verified",
+    "source_sha256": "934d7203c480beb632698e7b11efd2a73d190a4b2cf2f608ca89039cb068d4d8",
+    "source_bytes": 110863,
+    "pure_checks": 20,
+    "drive_writes": 0,
+    "configuration_changed": false,
+    "trigger_changes": 0,
+    "actual_learner_publication": "not_performed_by_deployment_test",
+    "visit_pause_and_following_checkpoint_verified": true,
+    "malformed_pause_cases_rejected": 8
+  },
+  "installed_host_verification": {
+    "personal_skill_installed_directory_files": 52,
+    "personal_skill_registered_commands_passed": 22,
+    "personal_skill_quick_validate": "passed",
+    "final_cloud_install_and_new_session_receipts": "See DEPLOYMENT_1.4.0.json attached to the final release; this source snapshot does not substitute earlier candidate receipts.",
+    "chat_install_and_classroom_evidence": "Chat ZIP is byte-identical to the previous candidate; its prior verified install and reviewed classroom session may be reused and are labeled in DEPLOYMENT_1.4.0.json. Full must use the new canonical and package fingerprints."
+  },
+  "vocabulary": {
+    "ngsl_core_headwords": 2809,
+    "ngsl_version": "1.2",
+    "measurement": "Stratified meaning recall; number and conservative sampling interval are restricted to this list.",
+    "psychometric_status": "developmental_not_independently_validated",
+    "vst": "Private full 140-item form import and author-key verification; correct count x 100 written receptive word families.",
+    "overall_cefr_conversion": false,
+    "licensed_vst_bank_publicly_redistributed": false
+  },
+  "limits": [
+    "The AI host authors and reviews actual materials and judgments; deterministic workflow tests do not prove quality of all future outputs or long-term learning.",
+    "Automation continues within the active host session and its actual tool capabilities. It never creates learner answers, consent, recordings, playback confirmation or waiting time.",
+    "New media needs actual synthesis or verified host-produced files. Restoring bundled samples is not evidence of arbitrary-content synthesis.",
+    "Raw and target-relative scores are reported with coverage; missing evidence is not zero and is not a certified CEFR result."
+  ],
+  "privacy": {
+    "public_examples_and_test_records": "fictional",
+    "real_learner_records_modified": false,
+    "private_identifiers_source_answers_recordings_credentials_published": false
+  },
+  "review_fixes": {
+    "pause_publication": "Python and the original publisher accept the same valid observed visit pause and following checkpoint; malformed pause records are rejected.",
+    "deferred_diagnostic": "An available deferred baseline resumes its original frozen task during an active course, retains original responses, and observes the actual visit limit.",
+    "media_version_resolution": "Active and historical sessions resolve their exact lesson_sha256 across delivery, learner input, feedback, node review, course revision, report validation and continuation.",
+    "learner_choice_projection": "Diagnostic and checkpoint views retain choice labels/text while excluding nested answer and scoring metadata.",
+    "strict_pause_contract": {
+      "budget_and_breakpoint_objects_required": true,
+      "limit_finite_and_positive": true,
+      "elapsed_finite_and_nonnegative": true,
+      "observed_timestamps_match_elapsed_and_reach_limit": true,
+      "event_does_not_predate_observation": true,
+      "record_budget_identity_and_clock_evidence_agree": true,
+      "wallclock_minutes_are_not_actual_learning_minutes": true
+    }
+  },
+  "ci": {
+    "final_source_verification": "See the final release DEPLOYMENT_1.4.0.json. The previous candidate CI below does not validate this refrozen source.",
+    "previous_candidate": {
+      "head_sha": "e9683ee90badaa9d99f5ead0c591e958eb074797",
+      "workflow_run_id": 47633390672,
+      "result": "success",
+      "scope": "prior to the four review fixes",
+      "ubuntu": {
+        "reported_run": 567,
+        "reported_skipped": 13,
+        "passed_test_methods": 556,
+        "skipped_class_setup_records": 2
+      },
+      "windows": {
+        "reported_run": 567,
+        "reported_skipped": 14,
+        "passed_test_methods": 555,
+        "skipped_class_setup_records": 2
+      },
+      "skip_accounting": "Reported skips include two setUpClass placeholders not included in testsRun; hosted CI did not execute optional actual-media production acceptance."
+    }
+  }
+}

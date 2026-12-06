@@ -1,5 +1,13 @@
 # Assessment protocol · 1.0.0
 
+## Goal-driven extension in teaching version 1.4.0
+
+For a **new** goal, read [goal-assessment.md](goal-assessment.md) first. Declare observable target tasks, conditions, criteria, task sampling and weights before scored responses. A new formal goal may opt into `assessment_mode: goal_referenced_v1`; this uses its declared goal-task plan, rather than requiring the same generic item counts for travel, professional reading, academic writing and every other purpose. The fixed counts below remain the versioned comprehensive blueprint and the contract for existing sealed goals/forms. Do not migrate an in-progress assessment by silently changing its questions or denominator.
+
+Always report work actually assessed: original points and maxima, an available-evidence goal-weighted score when weights exist, coverage of the full target, and concrete learning needs. Missing oral evidence does not prevent a reading/writing/listening result. Separately state whether all required criteria have been assessed and met. The goal score describes performance on the declared tasks; it is not course completion, retained mastery, a universal proficiency score, or an externally certified grade. Historical proposed weights may be used for an explicitly labelled planning summary without rewriting original grades.
+
+Add an actual vocabulary instrument using [vocabulary-assessment.md](vocabulary-assessment.md) when vocabulary quantity is requested or needed. The bundled core-word sampling route and imported full VST route measure named constructs with different units. Do not replace measurement with a claim that no instrument exists, or substitute a material-frequency audit for a learner test.
+
 ## Contents
 
 1. Scope and scientific limits
@@ -33,7 +41,7 @@ The framework and decision logic stay stable during a learner's goal version. Co
 7. Administer the formal blueprint in four resumable blocks. After each block and on resumption, reconcile submitted answers, the saved next block and the first unanswered, unexposed item. Briefly explain the next step and directly administer the next feasible required diagnostic item after the form checks; do not ask the learner to choose between continuing the agreed diagnostic and optional remediation. Respect the exceptions in step 8. If floor/ceiling effects or conflicting samples remain, add a small tagged confirmation set or a new performance task. Keep these separate from the frozen form; do not silently change its denominator. An unresolved boundary remains a range or `insufficient_evidence`.
 8. Freeze the baseline after the scheduled diagnostic, distinguishing complete, partial and technically unavailable components. A single baseline success is **provisional**, not stable mastery. When a required modality is unavailable, complete other feasible required diagnostic components first. If no remaining required component can currently be administered, teaching may proceed from available evidence while the baseline remains incomplete; record the actual obstruction and precise resume point. Respect explicit requests to pause, change the activity or ask a specific question, as well as fatigue and time limits. Preserve submitted answers, keep practice and corrected repeats outside independent baseline evidence, and resume remaining diagnostics when conditions permit.
 
-Do not present a diagnostic profile until the relevant evidence exists. Before testing, show `not_assessed`, never a synthetic zero or a fabricated CEFR level. After the diagnostic, proactively deliver and explain the report in section 7 before introducing the course. When remaining required components are temporarily infeasible, explain the available results and missing evidence; saving a baseline or displaying completion alone is not report delivery.
+Before testing, show `not_assessed`, not a synthetic score. As soon as requested results or a completed diagnostic block exist, report their actual scores and useful implications. At diagnostic handoff, explain the goal score, coverage, strengths, gaps and resulting course decisions before teaching. A missing component cannot justify withholding completed results; saving a baseline or displaying completion alone is not report delivery.
 
 ## 3. Fixed assessment blueprints
 
@@ -69,7 +77,7 @@ Length/time constraints are set by the selected descriptor range and then frozen
 
 ### Formative lesson checks
 
-Use 3–5 short retrieval checks and one changed-context mini-task, embedded in teaching. Retrieval targets previously taught material; a first lesson need not start by demanding untaught expressions. A short diagnostic attempt must lead to appropriate explanation, examples and supported practice, not another unexplained question set. Record prompts and assistance. A supported answer is valuable learning evidence but not an independent mastery pass. Use the result to change teaching: recall problems lead to retrieval practice; rule confusion to explicit explanation and contrast; slow familiar performance to fluency work; memorized responses to transfer work.
+Use a small number of checks suited to the lesson budget, plus changed-context application after teaching. New-content lessons start with comprehensible input, necessary vocabulary, explanation and a worked model; they do not open with an untaught question set. Retrieval at the start is reserved for previously taught content. Record prompts and assistance. A supported answer is valuable learning evidence but not an independent mastery pass. Use feedback to change teaching and provide a repair opportunity before moving to unrelated new questions.
 
 ### Stage review
 

@@ -509,6 +509,10 @@ def validate(state, allow_unsealed=False):
     errors.extend(validate_adaptive(state))
     from goal_management import validate_state as validate_goal_changes
     errors.extend(validate_goal_changes(state))
+    from goal_assessment import validate_state as validate_target_assessment
+    errors.extend(validate_target_assessment(state))
+    from education_platform import validate_state as validate_education
+    errors.extend(validate_education(state))
     return errors
 
 
@@ -685,6 +689,8 @@ def assessment_source(record):
 def metrics(state, goal_id=None):
     gid = goal_id or state.get("active_goal_id")
     goal = next((g for g in state["goal_versions"] if g["id"] == gid), None)
+    from goal_assessment import report_for_state
+    goal_assessment_report = report_for_state(state, gid)
     empty = {"goal_id": gid, "goal_title": "待设定总体目标", "mastery_pct": None, "coverage_pct": None,
              "provisional_pct": None, "course_pct": None, "course_minutes_pct": None,
              "baseline_score": None, "current_score": None, "score_change": None,
@@ -699,7 +705,8 @@ def metrics(state, goal_id=None):
              "baseline_assessment": None, "current_assessment": None,
              "graduation_assessment_source": None, "graduation_assessment_reused": False,
              "graduation_applicability_status": "missing",
-             "runtime_warnings": runtime_warnings(state)}
+             "runtime_warnings": runtime_warnings(state), "goal_assessment": goal_assessment_report,
+             "assessment_mode": goal.get("assessment_mode", "legacy_fixed") if goal else None}
     if not goal:
         empty["curriculum"] = curriculum_metrics(state)
         return empty

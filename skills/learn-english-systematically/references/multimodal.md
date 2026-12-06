@@ -23,7 +23,7 @@
 ## 2. 视频课的完整流程
 
 1. **课前定位**：读入同一份档案及固定课节，说明今日目标、视频为何出现、最后要完成什么任务。教师先备妥当前材料，检查实际可播放性、音轨、字幕、许可和替代材料；“计划使用”不等于已交付，不把寻找教材的责任转给学员。
-2. **首次理解**：按当前水平准备必要词义、语块和示范，提供可理解的视频任务；明确字幕与回放条件。可以先做短尝试再补教，但不能在大量生词阻塞理解时继续堆问题。辅助后表现不算独立基线；学习字幕与正式听力测量条件分别记录。
+2. **首次理解**：先教授必要词义、语块和完整示范，再进入有支持的视频练习；明确字幕与回放条件。新内容不以未经讲解的问答开场。辅助后表现属于学习过程；学习字幕与正式听力测量条件分别记录。
 3. **分段暂停**：在预设语义边界暂停，要求学习者回忆信息、解释变化、预测回应或完成一个小动作。[M1, M4]
 4. **针对性讲解**：核对已答各项正误，围绕重点困难重播片段，解释语境义、语块或声音如何对应意思；提供可接受回答、依据和示范，再给修正机会。仅指出“错了”或接着问下一题不构成讲解。
 5. **新情境输出**：关闭不再需要的字幕/脚本，用不同人物、时间或条件要求学习者口述、复述、互动或写出回复。该活动仍是练习，不能直接冒充未见正式验收。[M5]
@@ -47,6 +47,21 @@
 示例文件中的全零哈希是占位值，不能用于发布或声称已验证。可使用仓库的可选 `tools/build_video_demo.py` 生成真实虚构演示；教学工具本身不依赖视频生成库。
 
 ### 3.2 可运行工具
+
+1.4.0 内含三段真正带英语音轨的原创教学视频，位于 `assets/teaching-media-bundle.json`，与旅行、办公、学术写作示例教案绑定。它们是可运行的有限示例，不是为所有学习者预定的课程，也不作为未见正式验收材料。提取不需要网络、FFmpeg 或语音账户：
+
+```bash
+python scripts/teaching_media.py examples
+python scripts/teaching_media.py extract --id travel --out-dir media/travel
+python scripts/teaching_design.py example travel --kind lesson --out travel-lesson.json
+python scripts/teaching_design.py render travel-lesson.json --media-root media --out travel-lesson.html
+```
+
+`extract` 输出带音轨的 MP4、英文字幕、中文解释和可播放页面，核对随包 SHA-256。声音来自 FFmpeg / Flite 合成，声音质量和学习者设备播放仍需实际检查。课堂播放器先展示教学，相关练习要求学习者确认能听见；播放日志不等于听懂。
+
+为**新目标**制作材料时，先写 `english-teaching-media/1` 教学规范（标题、目的、原创或适用许可、英文解说、屏幕示例、学习者语言解释），再运行 `teaching_media.py capabilities`。宿主具备 FFmpeg 的 `flite`、`drawtext`、`libx264` 与 FFprobe 时，`build --spec MEDIA.json --out-dir NEW_MEDIA_DIRECTORY` 产生实际 WAV、MP4、字幕和核验记录。程序不安装依赖、不联网、不写学习档案。缺少该引擎时可采用宿主实际提供的语音功能或已核对的合法素材；不能输出一个无声音的页面后声称交付了听力课。
+
+原分段视频播放器仍可使用：
 
 ```bash
 python scripts/lesson_media.py validate --lesson lesson.json
