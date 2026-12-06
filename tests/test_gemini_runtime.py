@@ -99,8 +99,8 @@ class GeminiRuntimeTests(unittest.TestCase):
         self.assertTrue(checks["course_enrollment_delta"]["evidence"]["input_preserved"])
         self.assertEqual(checks["course_enrollment_delta"]["evidence"]["new_ability_observations"], 0)
         self.assertEqual(checks["education_platform_next"]["evidence"]["after_report_delivery"], "deliver_orientation")
-        self.assertEqual(report["canonical_file_count"], 52)
-        self.assertEqual(report["package_file_count"], 58)
+        self.assertEqual(report["canonical_file_count"], 56)
+        self.assertEqual(report["package_file_count"], 62)
         restored = Path(report["runtime_path"])
         actual = {name: (restored / name).read_bytes() for name in RUNTIME.CANONICAL_FILES}
         self.assertEqual(RUNTIME.canonical_digest(actual), RUNTIME.CANONICAL_SHA256)
@@ -143,7 +143,9 @@ class GeminiRuntimeTests(unittest.TestCase):
         second, _ = self.prepare()
         self.assertEqual(second["generation"], first["generation"])
         self.assertEqual(second["action"], "reused")
-        self.assertFalse(second["selftests"]["cached"])
+        self.assertTrue(second["selftests"]["cached"])
+        self.assertEqual(second["selftests"]["execution"], "reused")
+        self.assertEqual(second["selftests"]["checked_at"], first["selftests"]["checked_at"])
         self.assertEqual(snapshot(self.workspace), before)
 
     def test_damaged_generation_is_preserved_and_reconstructed_elsewhere(self):

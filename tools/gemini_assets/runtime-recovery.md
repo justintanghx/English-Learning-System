@@ -1,6 +1,6 @@
 # 启动、环境恢复与续学
 
-适用：教学技能 1.4.0；Gemini 部署 2026.12.06.3。保留教学协议 1.0.1、旧测评蓝图 1.0.0、档案格式 1.0。本文补充运行与接续步骤。目标测评、词汇测量、可执行教案与课程接续使用版本化兼容扩展；旧目标、在途试卷、题量、评分和复习记录继续沿用。
+适用：教学技能 1.4.1；Gemini 部署 2026.12.06.4。保留教学协议 1.0.1、旧测评蓝图 1.0.0、档案格式 1.0。本文补充运行与接续步骤。目标测评、词汇测量、可执行教案与课程接续使用版本化兼容扩展；旧目标、在途试卷、题量、评分和复习记录继续沿用。
 
 本版增加[Drive 同步与唯一发布者](drive-sync.md)。只有该学习者的连接、脚本授权、同步配置和运行回执都实际成立，才能报告自动保存可用；本包本身不会创建 OAuth 凭据、安装触发器或自动获得 Drive 权限。
 
@@ -8,9 +8,11 @@
 
 ## 普通聊天
 
-本手册同时随 Chat 教学资料包提供。Chat 包含 32 个 Markdown / JSON 文件，完整保留目标测评、教案、显式课程接受与入学示例、NGSL 词表、冻结聊天试卷、词汇工具目录和原创微课数据。Chat 没有执行脚本；需要精确程序评分、媒体提取、检查、恢复、排程或导出时交给 Task 中的 `learn-english-systematically-full`。在普通聊天中仍按原教学方法上课，读取已授权的最新档案；不能读取时使用用户提供的已知检查点，标明来源。不能写回时保留本次原始作答与未同步增量。不得把历史 Task 成功、技能安装状态或聊天记忆当成本轮文件已验证、程序已运行或档案已保存。
+本手册同时随 Chat 教学资料包提供。Chat 包含 34 个 Markdown / JSON 文件，完整保留目标测评、教案、显式课程接受与入学示例、NGSL 词表、冻结聊天试卷、词汇工具目录和原创微课数据。Chat 没有执行脚本；需要精确程序评分、媒体提取、检查、恢复、排程或导出时交给 Task 中的 `learn-english-systematically-full`。在普通聊天中仍按原教学方法上课，读取已授权的最新档案；不能读取时使用用户提供的已知检查点，标明来源。不能写回时保留本次原始作答与未同步增量。不得把历史 Task 成功、技能安装状态或聊天记忆当成本轮文件已验证、程序已运行或档案已保存。
 
 ## Task 启动
+
+日常默认只读 SKILL.md 和 references/efficient-execution.md 的当前路径。本文是恢复操作参考，不在每轮重读。已挂载资源用文件通道执行，不打印源码、词库、媒体编码、整份档案或原始回执。词汇用 vocabulary_assessment 的批次与紧凑审阅，vocabulary_archive 自动准备归档；上下文入口为 learning_context。
 
 在新 Task、换窗口、环境恢复、技能更新或开始/继续课程时执行；同一会话后续每个原工具也经统一 `run` 入口调用。回答孤立词句时按原教学入口处理，无需为不使用工具的解释执行程序。
 
@@ -25,7 +27,7 @@ python3 scripts/gemini_runtime.py prepare --source FULL_SOURCE --workspace PRIVA
 
 参数由 AI 替换为实际路径与时区。`FULL_SOURCE` 支持完整目录或相同版本 ZIP。若已掌握发布 ZIP 的 SHA-256，取得后先核对。完整性清单用于发现缺失、意外改动及版本不匹配；可信来源仍是已安装技能或用户授权的正式发布，不把可被同时改写的清单当成数字签名。
 
-准备过程核对 Full 包内 58 个文件及原版 52 文件指纹；在独立工作区逐字节恢复原始 `SKILL.md` 和全部支持文件，按实际需要准备本地时区数据，运行程序检查及虚构数据自测。损坏的自有运行副本可由干净源重建为新代次，旧代次保留。完整、匹配的副本可复用，避免重复重建；每次仍检查源、执行副本、解释器与时区，并真实运行自测，不把历史成功回执当成本轮运行证据。
+准备过程核对 Full 包内 62 个文件及原版 56 文件指纹；在独立工作区逐字节恢复原始 `SKILL.md` 和全部支持文件，按实际需要准备本地时区数据，运行程序检查及虚构数据自测。损坏的自有运行副本可由干净源重建为新代次，旧代次保留。完整、匹配的副本可复用，避免重复重建；每次仍检查源、执行副本、解释器与时区；17项自测只在首次或这些绑定改变时执行，无变化时复用已绑定的成功回执，明确返回cached与原执行时间，不把复用伪装为本轮重跑。CLI默认简短摘要，完整回执留文件；排错可用--details或--refresh-selftests。
 
 之后把原技能表中的工具命令转换为统一入口。例如：
 
@@ -40,7 +42,7 @@ python3 scripts/gemini_runtime.py run --source FULL_SOURCE --workspace PRIVATE_R
 
 课程契约通过 `run --tool curriculum_runtime -- validate/metrics/seal ...` 调用；视频课件通过 `run --tool lesson_media -- ...` 调用；语音任务与归档通过 `run --tool voice_bridge -- ...` 调用。先读取 `references/curriculum.md`、`references/multimodal.md` 或 `references/voice-sessions.md`，使用其实际参数。旧课程目录保持原样；没有课程契约时不能凭模板生成个人完成率。Live 的工具权限必须在本轮核实，Task 已成功不代表手机 Live 已执行。
 
-1.4.0 的目标测评用 `run --tool goal_assessment -- validate-plan/score/report ...`，教案与教学断点用 `run --tool teaching_design -- validate-course/validate-lesson/start/advance/status/render ...`。先读 `references/goal-assessment.md` 与 `references/teaching-design.md`，从实际已测成绩和差距进入解释、示范与有提示练习。新目标的明确接受与课内证据通过 `run --tool course_enrollment -- enroll/review-node ...` 连接原课程契约；已有目标变更仍走原 `goal_management` 流程。统一下一步及兼容增量通过 `run --tool education_platform -- metrics/next/event ...` 计算，输出增量继续经原 archive 与同步链保存。
+1.4.1 的目标测评用 `run --tool goal_assessment -- validate-plan/score/report ...`，教案与教学断点用 `run --tool teaching_design -- validate-course/validate-lesson/start/advance/status/render ...`。先读 `references/goal-assessment.md` 与 `references/teaching-design.md`，从实际已测成绩和差距进入解释、示范与有提示练习。新目标的明确接受与课内证据通过 `run --tool course_enrollment -- enroll/review-node ...` 连接原课程契约；已有目标变更仍走原 `goal_management` 流程。统一下一步及兼容增量通过 `run --tool education_platform -- metrics/next/event ...` 计算，输出增量继续经原 archive 与同步链保存。
 
 整门课程由 `run --tool teaching_orchestrator -- build/readiness/next/consume ...` 持续编排，先按 `references/teaching-orchestration.md` 生成并核对全部课包、复习课与独立测评材料。逐课媒体通过 `run --tool course_media -- lesson/checkpoint/batch/work-order/export/import/accept-host ...` 处理，参数以 `references/course-media.md` 为准；它使用实际课包内容生成或恢复媒体，不限于随包的三个微课标识。没有实际合成能力或可恢复的字节时保留明确工作单，不能把工作单当作已完成媒体。教学视频与未见测评声音分开制作、保存和呈现。
 
@@ -63,7 +65,7 @@ python3 scripts/gemini_runtime.py run --source FULL_SOURCE --workspace PRIVATE_R
 5. 若入口或 manifest 列出私有测评审查，读取索引和当前课程适用的原卷审查，按 `references/assessment-quality.md` 核对绑定与更正解释。历史审查只解释其对应原记录，不能改哈希冒称新修订已审核。
 6. 向学习者简要说明本次实际读到的阶段、已完成小块和下一项活动，然后直接呈现该活动；初测未完成时，按教学技能规定接续可进行的剩余初测。已封存的目标、试卷、原始作答、历史评分与剩余题目继续沿用；主指针滞后时从已核验事件恢复，不要求重做已保存的题目。
 
-每次接续分别报告三件事：**程序检查状态、实际学习档案来源/修订、保存状态**。仅仅“runtime ready”不等于“档案已恢复”。缺权限时交付明确缺项；能按已验快照独立练习时保留来源与未同步增量，不制造学习进度。
+每次接续用一句简短状态分别说明三件事：**程序检查状态、实际学习档案来源/修订、保存状态**。仅仅“runtime ready”不等于“档案已恢复”。缺权限时交付明确缺项；能按已验快照独立练习时保留来源与未同步增量，不制造学习进度。
 
 ## 课末保存
 
