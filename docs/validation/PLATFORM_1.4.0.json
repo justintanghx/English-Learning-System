@@ -8,13 +8,14 @@
   "source": {
     "teaching_version": "1.4.0",
     "deployment_release": "2026.12.06.3",
-    "canonical_sha256": "364a8a7b98cf01b8d1b65f6397d0cfc78f62702f44cbca5648a6ae2a475fa174",
+    "canonical_sha256": "c79d75facd95651aade3717bfb712192db427d65e076cdc1a465c8fe806116f4",
     "canonical_files": 52,
     "teaching_files": 28,
     "chat_files": 32,
     "full_files": 58,
-    "source_git_tree": "03fe364b76ec01c9ad3e0da7be3bcbc00f4d245b",
-    "legacy_assessment_blueprint_bytes_unchanged": true
+    "source_git_tree": "b2c944f13fe3d970b7b1adde4702d9e8ea8890cc",
+    "legacy_assessment_blueprint_bytes_unchanged": true,
+    "source_git_tree_scope": "skills/learn-english-systematically subtree only"
   },
   "compatibility": {
     "protocol_version": "1.0.1",
@@ -30,25 +31,26 @@
       "teaching_version": "1.4.0",
       "deployment_release": "2026.12.06.3",
       "sha256": "f009b0b6d9934c2af39eee6ba72cfc43966b5efa026a5ba1b262b38a1dc76305",
-      "filename": "learn-english-systematically-1.4.0-gemini-chat-2026.12.06.3.zip"
+      "filename": "learn-english-systematically-1.4.0-gemini-chat-2026.12.06.3.zip",
+      "byte_identical_to_previous_candidate": true
     },
     {
       "files": 58,
-      "bytes": 1984951,
+      "bytes": 1984955,
       "teaching_version": "1.4.0",
       "deployment_release": "2026.12.06.3",
-      "sha256": "6c79c31d6a56f74aa90ce0cbdfff3dc90167d3801d8ab023cddef424f1f44521",
+      "sha256": "d5f99ed4fd30c31080546b5726d5b815930f174459e385a2c4b40db28285928b",
       "filename": "learn-english-systematically-full-1.4.0-2026.12.06.3.zip"
     }
   ],
   "regression": {
     "repository_python": {
-      "run": 579,
-      "passed": 576,
+      "run": 580,
+      "passed": 577,
       "skipped": 3,
       "failures": 0,
       "errors": 0,
-      "seconds": 200.785,
+      "seconds": 231.544,
       "skip_reason": "Optional wordfreq 3.1.1 is not installed; three real-wordfreq integration checks."
     },
     "apps_script_local": {
@@ -76,6 +78,17 @@
     "orchestration_contracts": {
       "passed": 14,
       "included_in_repository_total": true
+    },
+    "windows_export_fix": {
+      "passed": 49,
+      "included_in_repository_total": true,
+      "command": "python -m unittest test_course_enrollment test_teaching_design -v",
+      "working_directory": "tests",
+      "new_regressions": 1,
+      "crlf_translation_simulated": true,
+      "exported_utf8_bytes_match_frozen_hashes": true,
+      "valid_wav_mime_types_and_strict_decoded_bytes_checked": true,
+      "native_windows_ci": "Reported separately by the release pull request; local checks do not substitute its result."
     }
   },
   "portable_handoff": {
@@ -93,13 +106,14 @@
     "global_environment_changed": false,
     "timezone_distribution": "tzdata 2026.6 / IANA 2026f",
     "deployment_resources_sha256": {
-      "assets/runtime-integrity.json": "34877bbe2d53a89512a7910ed69ed176ef8884d96a3621015b1fdfb7cd353ae4",
-      "scripts/gemini_runtime.py": "54d69592f241f0d364ffc53dac60fdcf5cafa186db38c471b9c5f1cba695c0e9",
+      "assets/runtime-integrity.json": "654581f586c9438e31649f97625cdf6d04e371886dd74d75041d104df2e448a6",
+      "scripts/gemini_runtime.py": "f9593911e6e809cbc4087d279a6fc9157cd5f0e31868d056387d6c56bb768e33",
       "references/runtime-recovery.md": "fe82ff8cb98775e32dc84cf9c8e0f9bab5d1c8ef41c0e091de1db58cef1f1b3d",
       "references/drive-sync.md": "851cd6fdf87a876040d091c721fcaf84a0696db305c6beb1de97f067d1b0ea36",
       "assets/timezone-data.json": "9b5662ec71b20a79bf265ff40e16808d42ae4238206200b87b7a6af967fd3f76"
     },
-    "media_cache_path_guard_verified": true
+    "media_cache_path_guard_verified": true,
+    "canonical_source_roundtrip_exact": true
   },
   "full_course_examples": {
     "goals": 3,
@@ -140,7 +154,8 @@
     "personal_skill_installed_directory_files": 52,
     "personal_skill_registered_commands_passed": 22,
     "personal_skill_quick_validate": "passed",
-    "final_cloud_install_and_new_session_receipts": "See DEPLOYMENT_1.4.0.json attached to the final release; this source snapshot does not substitute earlier candidate receipts."
+    "final_cloud_install_and_new_session_receipts": "See DEPLOYMENT_1.4.0.json attached to the final release; this source snapshot does not substitute earlier candidate receipts.",
+    "chat_install_and_classroom_evidence": "Chat ZIP is byte-identical to the previous candidate; its prior verified install and reviewed classroom session may be reused and are labeled in DEPLOYMENT_1.4.0.json. Full must use the new canonical and package fingerprints."
   },
   "vocabulary": {
     "ngsl_core_headwords": 2809,

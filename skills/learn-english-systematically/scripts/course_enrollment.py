@@ -569,8 +569,8 @@ def export_example(identity, destination):
              "assessment.forms.json": json.dumps(example["assessment_forms"], ensure_ascii=False, indent=2, allow_nan=False) + "\n",
              "enrollment.event.json": json.dumps(delta, ensure_ascii=False, indent=2, allow_nan=False) + "\n"}
     for name, content in files.items():
-        with (directory / name).open("x", encoding="utf-8") as stream:
-            stream.write(content)
+        with (directory / name).open("xb") as stream:
+            stream.write(content.encode("utf-8"))
     return {"fictional": True, "directory": str(directory), "files": list(files), "base_checkpoint_sha256": source_hash,
             "archive_written": False, "score_created": False,
             "notice": "独立虚构演练；事件尚未提交档案。真实目标须另写标准、题面、真实作答及实际接受记录。"}

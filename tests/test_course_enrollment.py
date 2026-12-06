@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import sys
 import unittest
+from unittest import mock
 import subprocess
 import tempfile
 
@@ -100,6 +101,23 @@ class CourseEnrollmentTests(unittest.TestCase):
             self.assertEqual([], learning_engine.validate(apply(state, delta)))
             repeat = subprocess.run(command, capture_output=True, text=True)
             self.assertEqual(2, repeat.returncode)
+
+    def test_example_hash_binds_exported_bytes_with_windows_text_newlines(self):
+        original_open = Path.open
+
+        def windows_text_open(path, mode="r", **kwargs):
+            if "b" not in mode and any(flag in mode for flag in "wax"):
+                kwargs.setdefault("newline", "\r\n")
+            return original_open(path, mode, **kwargs)
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fictional-windows-export"
+            with mock.patch.object(Path, "open", windows_text_open):
+                report = enrollment.export_example("office", path)
+            _, raw = learning_archive.read_object(path / "checkpoint.initial.json")
+            delta, _ = learning_archive.read_object(path / "enrollment.event.json")
+            self.assertEqual(learning_archive.raw_hash(raw), report["base_checkpoint_sha256"])
+            self.assertEqual(learning_archive.raw_hash(raw), delta["base_checkpoint_sha256"])
 
     def test_public_native_forms_have_actual_items_or_declared_rubric_dimensions(self):
         for identity in ("travel", "office", "academic"):

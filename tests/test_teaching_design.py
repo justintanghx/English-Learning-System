@@ -1,4 +1,5 @@
 """Transferable course design and teach-first classroom execution with fictional data."""
+import base64
 import copy
 import hashlib
 import json
@@ -426,7 +427,9 @@ class TeachingArtifactTests(unittest.TestCase):
             lesson = scenario()["lesson"]
             lesson["media"] = [{"id": "sound", "kind": "audio", "source": {"kind": "local", "path": "sample.wav", "rights": "original", "attribution": "Fictional parser fixture; not actual playable audio"}, "duration_seconds": 1, "transcript": "A fixture.", "required_for": [], "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}]
             result = teaching.render_lesson(lesson, root)
-            self.assertIn("data:audio/x-wav;base64,", result)
+            embedded = re.search(r"data:audio/(?:x-)?wav;base64,([A-Za-z0-9+/=]+)", result)
+            self.assertIsNotNone(embedded)
+            self.assertEqual(path.read_bytes(), base64.b64decode(embedded.group(1), validate=True))
             lesson["media"][0]["sha256"] = "0" * 64
             with self.assertRaisesRegex(teaching.TeachingError, "recorded bytes"):
                 teaching.render_lesson(lesson, root)
