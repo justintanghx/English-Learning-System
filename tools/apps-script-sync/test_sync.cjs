@@ -122,6 +122,21 @@ function acceptGoalFixture(g) {
     n.active_goal_id = g.target.id; n.active_curriculum_id = g.second.id; n.active_forecast_id = null;
   });
 }
+function finalReferenceFixture() {
+  const g = goalChangeFixture();
+  const source = {id: 'fictional-original-final', goal_id: g.first.goal_id, kind: 'final', occurred_at: '2026-01-01T10:00:00Z', original_answers: ['UNCHANGED']};
+  g.proposal.change_kind = 'curriculum_restructure';
+  g.proposal.final_applicability = {source_goal_id: source.goal_id, assessment_id: source.id, assessment_sha256: hash(json(source)), comparison_key_sha256: hash('fictional equivalent comparison conditions'), review: {reviewer: 'Fictional reviewer', reviewed_at: '2026-01-02T08:50:00Z', evidence_ref: 'fictional-review', scope_matches: true, conditions_match: true}};
+  g.revision.final_applicability = copy(g.proposal.final_applicability);
+  g.f = adaptiveFixture({assessments: [source], goal_proposals: [g.proposal], goal_revisions: [], assessment_applicability_events: []});
+  g.source = source;
+  return g;
+}
+function finalApplicabilityEvent(g, kind = 'revoke_reference') {
+  const row = {schema_version: '1.0', id: 'fictional-final-applicability-event', learner_id: g.first.learner_id, occurred_at: '2026-01-04T10:00:00Z', kind, assessment_id: g.source.id, assessment_sha256: g.proposal.final_applicability.assessment_sha256, reason: 'Fictional subsequent evidence review', reviewer: 'Fictional reviewer', evidence_ref: 'fictional-later-evidence'};
+  if (kind === 'revoke_reference') Object.assign(row, {revision_id: g.revision.id, revision_sha256: hash(json(g.revision))});
+  return row;
+}
 function advanceAgain(f) {
   const state = copy(f.next); state.revision = 3; state.event_ids.push('event-fictional-later');
   const r = f.s.put('checkpoint-later', f.c.checkpoints_folder_id, 'state-r0003-fictional.json', state);
@@ -361,6 +376,76 @@ test('callable goal cloud smoke leaves all Google services and learner state unu
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'Code.gs'), 'utf8'), isolated);
   const result = isolated.testEnglishGoalChangeCompatibility();
   assert.equal(result.status, 'fictional_goal_change_compatibility_verified'); assert.equal(result.checks, 7);
+  assert.equal(result.drive_writes, 0); assert.equal(result.production_configuration_changed, false); assert.equal(result.trigger_changes, 0);
+});
+test('a reviewed final reference publishes without copying or rewriting the original assessment', () => {
+  const g = finalReferenceFixture(); acceptGoalFixture(g);
+  assert.equal(run(g.f).status, 'verified'); assert.equal(g.f.s.writes, 1);
+  const state = JSON.parse(g.f.s.read('checkpoint-next').text);
+  assert.deepEqual(state.assessments, g.f.base.assessments);
+  assert.deepEqual(state.goal_revisions[0].final_applicability, g.proposal.final_applicability);
+});
+test('final references require a structural revision, an original final and a prior explicit review', () => {
+  const cases = [
+    [p => { p.change_kind = 'goal_revision'; }, 'final_applicability_reference_invalid'],
+    [p => { p.final_applicability.assessment_sha256 = ''; }, 'final_applicability_reference_invalid'],
+    [p => { p.final_applicability.assessment_id = 'missing-final'; }, 'final_applicability_source_invalid'],
+    [p => { p.final_applicability.review.conditions_match = false; }, 'final_applicability_review_invalid'],
+    [p => { p.final_applicability.review.reviewed_at = '2026-01-05T10:00:00Z'; }, 'final_applicability_review_invalid']
+  ];
+  for (const [change, expected] of cases) {
+    const g = finalReferenceFixture(), f = adaptiveFixture({assessments: [g.source], goal_proposals: [], goal_revisions: []});
+    const proposal = copy(g.proposal); change(proposal);
+    updateCheckpoint(f, n => { n.goal_proposals.push(proposal); }); reason(run(f), expected); assert.equal(f.s.writes, 0);
+  }
+});
+test('accepted final applicability must match the immutable proposal exactly', () => {
+  for (const change of [n => { delete n.goal_revisions[0].final_applicability; }, n => { n.goal_revisions[0].final_applicability.review.reviewer = 'unreviewed substitution'; }]) {
+    const g = finalReferenceFixture(); acceptGoalFixture(g); updateCheckpoint(g.f, change);
+    reason(run(g.f), 'goal_revision_final_applicability_changed'); assert.equal(g.f.s.writes, 0);
+  }
+});
+test('reference revocation and source withdrawal append without altering original answers or scores', () => {
+  for (const kind of ['revoke_reference', 'withdraw_source']) {
+    const g = finalReferenceFixture(); acceptGoalFixture(g);
+    updateCheckpoint(g.f, n => { n.assessment_applicability_events.push(finalApplicabilityEvent(g, kind)); });
+    assert.equal(run(g.f).status, 'verified'); assert.equal(g.f.s.writes, 1);
+    const state = JSON.parse(g.f.s.read('checkpoint-next').text);
+    assert.deepEqual(state.assessments, g.f.base.assessments);
+    assert.equal(state.assessment_applicability_events[0].kind, kind);
+  }
+});
+test('invalid withdrawal identity, source, revision or chronology cannot publish', () => {
+  const cases = [
+    [r => { r.learner_id = 'ANOTHER-LEARNER'; }, 'assessment_applicability_event_invalid'],
+    [r => { r.assessment_id = 'missing'; }, 'assessment_applicability_source_invalid'],
+    [r => { r.revision_id = 'missing'; }, 'assessment_applicability_revision_invalid'],
+    [r => { r.assessment_sha256 = 'f'.repeat(64); }, 'assessment_applicability_revision_invalid'],
+    [r => { r.occurred_at = '2026-01-02T10:00:00Z'; }, 'assessment_applicability_revision_invalid'],
+    [r => { r.kind = 'withdraw_source'; }, 'assessment_applicability_revision_invalid']
+  ];
+  for (const [change, expected] of cases) {
+    const g = finalReferenceFixture(); acceptGoalFixture(g); const row = finalApplicabilityEvent(g); change(row);
+    updateCheckpoint(g.f, n => { n.assessment_applicability_events.push(row); }); reason(run(g.f), expected); assert.equal(g.f.s.writes, 0);
+  }
+});
+test('applicability withdrawal history is append-only and rejects duplicate IDs', () => {
+  const g = finalReferenceFixture(); acceptGoalFixture(g);
+  updateCheckpoint(g.f, n => { n.assessment_applicability_events.push(finalApplicabilityEvent(g)); });
+  const prior = JSON.parse(g.f.s.read('checkpoint-next').text);
+  const edit = copy(prior); edit.assessment_applicability_events[0].extra = 'silent amendment';
+  assert.throws(() => core.preserveState(prior, edit), e => e.code === 'frozen_assessment_applicability_history_changed');
+  const duplicate = copy(prior); duplicate.assessment_applicability_events.push(copy(duplicate.assessment_applicability_events[0]));
+  assert.throws(() => core.preserveState(prior, duplicate), e => e.code === 'assessment_applicability_id_invalid');
+});
+test('callable final applicability cloud smoke requires no Google services or real learning records', () => {
+  const isolated = vm.createContext({console});
+  for (const service of ['DriveApp', 'PropertiesService', 'LockService', 'ScriptApp', 'Utilities', 'CacheService']) {
+    Object.defineProperty(isolated, service, {get() { throw Error('Final smoke attempted Google service access: ' + service); }});
+  }
+  vm.runInContext(fs.readFileSync(path.join(__dirname, 'Code.gs'), 'utf8'), isolated);
+  const result = isolated.testEnglishFinalApplicabilityCompatibility();
+  assert.equal(result.status, 'fictional_final_applicability_compatibility_verified'); assert.equal(result.checks, 8);
   assert.equal(result.drive_writes, 0); assert.equal(result.production_configuration_changed, false); assert.equal(result.trigger_changes, 0);
 });
 test('callable curriculum cloud smoke test uses no Google services or persistent state', () => {

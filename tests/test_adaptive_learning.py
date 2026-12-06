@@ -114,10 +114,267 @@ class AdaptiveTests(unittest.TestCase):
 
     def test_forecast_rejects_hash_binding_and_future_revision(self):
         state = apply(fictional_state(), adaptive.schedule(fictional_state(), schedule_spec(), BASE))
-        for key, value in (("plan_definition_sha256", "f" * 64), ("base_revision", 10000), ("progress_sha256", "wrong")):
+        for key, value in (("plan_definition_sha256", "f" * 64), ("base_revision", 10000),
+                           ("progress_sha256", "wrong"), ("progress_sha256", "f" * 64)):
             bad = copy.deepcopy(state)
             bad["planning_forecasts"][0][key] = value
             self.assertTrue(adaptive.validate_state(bad), key)
+
+    def test_forecast_cannot_hide_unfinished_work_as_complete(self):
+        state = apply(fictional_state(), adaptive.schedule(fictional_state(), schedule_spec(), BASE))
+        forecast = state["planning_forecasts"][0]
+        forecast.update(sessions=[], scheduled_minutes=0, excluded_lesson_ids=[], status="complete")
+        self.assertTrue(any("status differs" in error for error in adaptive.validate_state(state)))
+
+    def test_forecast_requires_every_unfinished_activity_and_all_its_minutes(self):
+        state = apply(fictional_state(), adaptive.schedule(fictional_state(), schedule_spec(), BASE))
+        for change in ("drop_activity", "duplicate_activity", "underallocate", "overallocate"):
+            with self.subTest(change=change):
+                bad = copy.deepcopy(state)
+                forecast = bad["planning_forecasts"][0]
+                if change == "drop_activity":
+                    forecast["sessions"].pop(0)
+                elif change == "duplicate_activity":
+                    duplicate = copy.deepcopy(forecast["sessions"][0])
+                    duplicate["id"] += "-duplicate"
+                    forecast["sessions"].insert(1, duplicate)
+                else:
+                    amount = 3 if change == "underallocate" else 5
+                    forecast["sessions"][0]["minutes"] = amount
+                    forecast["sessions"][0]["blocks"][0]["minutes"] = amount
+                for ordinal, session in enumerate(forecast["sessions"], 1):
+                    session["ordinal"] = ordinal
+                forecast["scheduled_minutes"] = sum(session["minutes"] for session in forecast["sessions"])
+                self.assertTrue(adaptive.validate_state(bad))
+
+    def test_forecast_remaining_range_cannot_be_reduced_with_matching_weeks(self):
+        state = apply(fictional_state(), adaptive.schedule(fictional_state(), schedule_spec(), BASE))
+        forecast = state["planning_forecasts"][0]
+        forecast["remaining_minutes"] = {key: value / 2 for key, value in forecast["remaining_minutes"].items()}
+        forecast["nominal_weeks"] = {key: value / 2 for key, value in forecast["nominal_weeks"].items()}
+        self.assertTrue(any("unfinished evidenced activities" in error for error in adaptive.validate_state(state)))
+
+    def test_completed_activity_without_required_evidence_remains_in_forecast(self):
+        state = fictional_state()
+        partial = event(status="paused", activities=["act-video"])
+        partial["activity_evidence"] = {}
+        state["lesson_events"] = [partial]
+        after = apply(state, adaptive.schedule(state, schedule_spec(), BASE))
+        forecast = after["planning_forecasts"][0]
+        self.assertEqual(20, forecast["remaining_minutes"]["likely_minutes"])
+        self.assertEqual("act-video", forecast["sessions"][0]["blocks"][0]["activity_id"])
+        forecast["sessions"].pop(0)
+        for ordinal, session in enumerate(forecast["sessions"], 1):
+            session["ordinal"] = ordinal
+        forecast["scheduled_minutes"] = sum(session["minutes"] for session in forecast["sessions"])
+        self.assertTrue(adaptive.validate_state(after))
+
+    def test_unfinished_optional_activity_cannot_disappear_from_workload(self):
+        state = fictional_state()
+        goal, plan = state["goal_versions"][0], state["curriculum_plans"][0]
+        goal["units"][0]["planned_minutes"] = 22
+        goal["definition_sha256"] = engine.goal_digest(goal)
+        plan["goal_definition_sha256"] = goal["definition_sha256"]
+        lesson = plan["lessons"][0]
+        lesson["budget"]["likely_minutes"] = 12
+        lesson["activities"].append({**copy.deepcopy(lesson["activities"][0]),
+                                     "id": "optional-review", "kind": "review", "minutes": 2,
+                                     "required": False, "evidence_required": False})
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        after = apply(state, adaptive.schedule(state, schedule_spec(), BASE))
+        forecast = after["planning_forecasts"][0]
+        self.assertEqual(22, forecast["remaining_minutes"]["likely_minutes"])
+        for session in forecast["sessions"]:
+            session["blocks"] = [block for block in session["blocks"] if block["activity_id"] != "optional-review"]
+            session["minutes"] = sum(block["minutes"] for block in session["blocks"])
+        forecast["scheduled_minutes"] = sum(session["minutes"] for session in forecast["sessions"])
+        self.assertTrue(adaptive.validate_state(after))
+
+    def test_forecast_complete_requires_actual_lesson_completion(self):
+        state = fictional_state()
+        state["lesson_events"] = [event(), event("finish-two", lesson_id="lesson-two", at="2026-01-02T09:30:00Z")]
+        after = apply(state, adaptive.schedule(state, schedule_spec(), BASE))
+        forecast = after["planning_forecasts"][0]
+        self.assertEqual("complete", forecast["status"])
+        self.assertEqual([], forecast["sessions"])
+        self.assertEqual(0, forecast["remaining_minutes"]["likely_minutes"])
+        self.assertEqual([], adaptive.validate_state(after))
+        state["lesson_events"][-1]["status"] = "partial"
+        pending_review = apply(state, adaptive.schedule(state, schedule_spec(), BASE))
+        forecast = pending_review["planning_forecasts"][0]
+        self.assertEqual("blocked", forecast["status"])
+        self.assertEqual(0, forecast["remaining_minutes"]["likely_minutes"])
+        forecast["status"] = "complete"
+        self.assertTrue(adaptive.validate_state(pending_review))
+
+    def test_practice_output_requires_explicit_permission_to_split(self):
+        state = fictional_state()
+        after = apply(state, adaptive.schedule(state, schedule_spec(), BASE))
+        forecast = after["planning_forecasts"][0]
+        output = forecast["sessions"][1]
+        output["minutes"] = output["blocks"][0]["minutes"] = 3
+        extra = copy.deepcopy(output)
+        extra["id"] += "-split"
+        extra["blocks"][0]["part"] = 2
+        forecast["sessions"].insert(2, extra)
+        for ordinal, session in enumerate(forecast["sessions"], 1):
+            session["ordinal"] = ordinal
+        self.assertTrue(any("cannot be segmented" in error for error in adaptive.validate_state(after)))
+        plan = state["curriculum_plans"][0]
+        for lesson in plan["lessons"]:
+            lesson["activities"][1]["splittable"] = True
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        allowed = apply(state, adaptive.schedule(state, schedule_spec(minutes=5), BASE))
+        self.assertEqual([], adaptive.validate_state(allowed))
+        self.assertTrue(any(block["activity_id"] == "act-output" and block["part"] == 2
+                            for session in allowed["planning_forecasts"][0]["sessions"] for block in session["blocks"]))
+
+    def test_explicitly_indivisible_input_cannot_be_split_or_forced_into_forecast(self):
+        state = fictional_state()
+        plan = state["curriculum_plans"][0]
+        first = plan["lessons"][0]
+        first["activities"][0].update(minutes=8, splittable=False)
+        first["activities"][1]["minutes"] = 2
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        after = apply(state, adaptive.schedule(state, schedule_spec(minutes=5), BASE))
+        forecast = after["planning_forecasts"][0]
+        self.assertIn("lesson-one", forecast["excluded_lesson_ids"])
+        self.assertFalse(any(block["lesson_id"] == "lesson-one" and block["activity_id"] == "act-video"
+                             for session in forecast["sessions"] for block in session["blocks"]))
+        for part in (1, 2):
+            forecast["sessions"].append({"id": "forged-input-" + str(part), "ordinal": len(forecast["sessions"]) + 1,
+                "minutes": 4, "blocks": [{"lesson_id": "lesson-one", "activity_id": "act-video",
+                                         "minutes": 4, "part": part, "conditional": False}]})
+        forecast["scheduled_minutes"] += 8
+        self.assertTrue(adaptive.validate_state(after))
+
+    def test_forecast_cannot_clear_prerequisite_or_date_conditions(self):
+        for gate in ("prerequisite", "date"):
+            with self.subTest(gate=gate):
+                state = fictional_state()
+                plan = state["curriculum_plans"][0]
+                if gate == "date":
+                    plan["lessons"][1].update(prerequisite_lesson_ids=[], not_before="2026-01-04T09:00:00Z")
+                    plan["definition_sha256"] = curriculum.plan_digest(plan)
+                after = apply(state, adaptive.schedule(state, schedule_spec(), BASE))
+                self.assertEqual([], adaptive.validate_state(after))
+                for session in after["planning_forecasts"][0]["sessions"]:
+                    for block in session["blocks"]:
+                        if block["lesson_id"] == "lesson-two":
+                            block["conditional"] = False
+                self.assertTrue(adaptive.validate_state(after))
+
+    def test_blocked_branch_is_explicit_and_independent_branch_stays_available(self):
+        state = fictional_state()
+        goal, plan = state["goal_versions"][0], state["curriculum_plans"][0]
+        goal["units"][0]["planned_minutes"] = 30
+        goal["definition_sha256"] = engine.goal_digest(goal)
+        plan["goal_definition_sha256"] = goal["definition_sha256"]
+        third = copy.deepcopy(plan["lessons"][0])
+        third.update(id="lesson-independent", order=3)
+        plan["lessons"].append(third)
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        state["readiness_events"] = [{"id": "support", "learner_id": state["learner_id"],
+            "goal_id": state["active_goal_id"], "plan_id": plan["id"], "lesson_id": "lesson-one",
+            "occurred_at": "2026-01-02T09:30:00Z", "status": "needs_support",
+            "evidence_refs": ["fictional-response"], "reason": "Independent prerequisite response needs support"}]
+        after = apply(state, adaptive.schedule(state, schedule_spec(), BASE))
+        forecast = after["planning_forecasts"][0]
+        self.assertEqual(["lesson-two"], forecast["excluded_lesson_ids"])
+        self.assertTrue(any(block["lesson_id"] == "lesson-independent" and not block["conditional"]
+                            for session in forecast["sessions"] for block in session["blocks"]))
+        hidden = copy.deepcopy(after)
+        hidden["planning_forecasts"][0]["excluded_lesson_ids"] = []
+        self.assertTrue(adaptive.validate_state(hidden))
+        forecast["sessions"].append({"id": "forged-dependent-work", "ordinal": len(forecast["sessions"]) + 1,
+            "minutes": 4, "blocks": [{"lesson_id": "lesson-two", "activity_id": "act-video",
+                                     "minutes": 4, "part": 1, "conditional": True}]})
+        forecast["scheduled_minutes"] += 4
+        self.assertTrue(adaptive.validate_state(after))
+
+    def test_forecast_source_cannot_omit_existing_readiness_or_invent_counts(self):
+        state = fictional_state()
+        state["readiness_events"] = [{"id": "support", "learner_id": state["learner_id"],
+            "goal_id": state["active_goal_id"], "plan_id": state["active_curriculum_id"], "lesson_id": "lesson-one",
+            "occurred_at": "2026-01-02T09:30:00Z", "status": "needs_support",
+            "evidence_refs": ["fictional-response"], "reason": "Support needed"}]
+        after = apply(state, adaptive.schedule(state, schedule_spec(), BASE))
+        for value in (True, -1, 2, "1"):
+            bad = copy.deepcopy(after)
+            bad["planning_forecasts"][0]["progress_counts"]["readiness_events"] = value
+            self.assertTrue(adaptive.validate_state(bad))
+        forecast = after["planning_forecasts"][0]
+        forecast["progress_counts"]["readiness_events"] = 0
+        omitted = copy.deepcopy(state)
+        omitted["readiness_events"] = []
+        forecast["progress_sha256"] = adaptive.progress_digest(omitted, state["active_curriculum_id"])
+        self.assertTrue(any("omits progress" in error for error in adaptive.validate_state(after)))
+
+    def test_later_same_time_or_backdated_progress_preserves_historical_snapshot(self):
+        for at in ("2026-01-02T10:00:00Z", "2026-01-02T09:00:00Z"):
+            with self.subTest(at=at):
+                state = fictional_state()
+                after = apply(state, adaptive.schedule(state, schedule_spec(), BASE))
+                original = copy.deepcopy(after["planning_forecasts"][0])
+                progress = event(at=at)
+                after["lesson_events"].append(progress)
+                after["event_history"] = [{"event": {"kind": "checkpoint_delta", "base_revision": after["revision"],
+                    "append": {"lesson_events": [copy.deepcopy(progress)]}}}]
+                after["revision"] += 1
+                self.assertEqual([], adaptive.validate_state(after))
+                self.assertEqual("needs_refresh", adaptive.metrics(after)["status"])
+                self.assertEqual(original, after["planning_forecasts"][0])
+                legacy = copy.deepcopy(after)
+                del legacy["planning_forecasts"][0]["progress_counts"]
+                self.assertEqual([], adaptive.validate_state(legacy))
+
+    def test_archive_cli_rejects_empty_complete_forecast_and_split_output(self):
+        """Regression for two accepted malformed deltas found by independent CLI audit."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkpoint = root / "state.json"
+            state = fictional_state()
+            raw = json.dumps(state, ensure_ascii=False).encode()
+            checkpoint.write_bytes(raw)
+            base_hash = hashlib.sha256(raw).hexdigest()
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({"learner_id": state["learner_id"], "schema_version": "1.0",
+                "protocol_version": state["protocol_version"], "revision": state["revision"],
+                "current_checkpoint": {"file_id": "fictional-checkpoint", "file_sha256": base_hash},
+                "last_event_id": None}))
+            original = adaptive.schedule(state, schedule_spec(), base_hash)
+            for mutation in ("valid", "empty_complete", "split_output"):
+                with self.subTest(mutation=mutation):
+                    delta = copy.deepcopy(original)
+                    forecast = delta["append"]["planning_forecasts"][0]
+                    if mutation == "empty_complete":
+                        forecast.update(sessions=[], scheduled_minutes=0, excluded_lesson_ids=[], status="complete")
+                    elif mutation == "split_output":
+                        first = forecast["sessions"][1]
+                        first["minutes"] = first["blocks"][0]["minutes"] = 3
+                        second = copy.deepcopy(first)
+                        second["id"] += "-split"
+                        second["blocks"][0]["part"] = 2
+                        forecast["sessions"].insert(2, second)
+                        for ordinal, session in enumerate(forecast["sessions"], 1):
+                            session["ordinal"] = ordinal
+                    events = root / mutation
+                    events.mkdir()
+                    (events / "event.json").write_text(json.dumps(delta))
+                    output = root / (mutation + "-restored.json")
+                    command = [sys.executable, "-B", str(SKILL_ROOT / "scripts/learning_archive.py"), "restore",
+                        "--manifest", str(manifest), "--checkpoint", str(checkpoint), "--events", str(events),
+                        "--expected-learner", state["learner_id"], "--out", str(output)]
+                    run = subprocess.run(command, capture_output=True, text=True, encoding="utf-8")
+                    if mutation == "valid":
+                        self.assertEqual(0, run.returncode, run.stdout + run.stderr)
+                        restored = json.loads(output.read_text())
+                        self.assertEqual([], engine.validate(restored))
+                        self.assertEqual(20, restored["planning_forecasts"][0]["scheduled_minutes"])
+                    else:
+                        self.assertNotEqual(0, run.returncode, run.stdout + run.stderr)
+                        self.assertFalse(output.exists())
+                    self.assertEqual(raw, checkpoint.read_bytes())
 
     def test_long_output_is_not_silently_split(self):
         state = fictional_state()

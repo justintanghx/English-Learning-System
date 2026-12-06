@@ -163,7 +163,86 @@ def _event_check(row, goals, plans, policies, events, forecasts, learner):
                 auth["ref"] == forecast["request_ref"], "Schedule needs its forecast and explicit preference evidence")
 
 
-def _forecast_check(row, plans, learner, revision):
+def _forecast_source(state, row):
+    """Recover the append-only progress prefix that the forecast actually read.
+
+    Later learning must mark a snapshot stale, not silently change the work it
+    originally scheduled. Counts bind new snapshots without copying responses;
+    older snapshots can recover the same prefix from time and archive history.
+    The existing progress digest authenticates either reconstruction.
+    """
+    fields = ("lesson_events", "readiness_events")
+    later_ids = {field: set() for field in fields}
+    for record in state.get("event_history", []):
+        event = record.get("event", {}) if isinstance(record, dict) else {}
+        if event.get("kind") != "checkpoint_delta":
+            continue
+        appends = event.get("append", {})
+        for saved in appends.get("planning_forecasts", []):
+            if saved.get("id") == row["id"]:
+                require(saved == row, "Forecast differs from its archived delta")
+                require(event.get("base_revision") == row["base_revision"] and
+                        event.get("base_checkpoint_sha256") == row["base_checkpoint_sha256"],
+                        "Forecast source differs from its archived checkpoint binding")
+        # A later checkpoint can legitimately contain a backdated observation.
+        # An event from the forecast's own base revision cannot justify omitting
+        # evidence already present in that source checkpoint.
+        if type(event.get("base_revision")) is int and event["base_revision"] > row["base_revision"]:
+            for field in fields:
+                later_ids[field].update(item["id"] for item in appends.get(field, []))
+    counts = row.get("progress_counts")
+    if counts is not None:
+        require(isinstance(counts, dict) and set(counts) == set(fields) and
+                all(type(counts[field]) is int and 0 <= counts[field] <= len(state.get(field, [])) for field in fields),
+                "Forecast progress prefix counts are invalid")
+    source = copy.deepcopy(state)
+    for field in fields:
+        records = state.get(field, [])
+        def later(record):
+            return (instant(record["occurred_at"]) > instant(row["occurred_at"]) or
+                    record["id"] in later_ids[field])
+        count = (counts[field] if counts is not None else
+                 next((i for i, record in enumerate(records) if later(record)), len(records)))
+        require(all(later(record) for record in records[count:]),
+                "Forecast omits progress already available at its source checkpoint")
+        source[field] = copy.deepcopy(records[:count])
+    require(progress_digest(source, row["plan_id"]) == row["progress_sha256"],
+            "Forecast historical progress binding differs")
+    _current_progress_time(source, row["occurred_at"])
+    return source
+
+
+def _forecast_work(course, cap):
+    """Describe all eligible activity work and every explicit blocking reason."""
+    support_sources = {lesson["id"] for lesson in course["lessons"]
+                       if lesson.get("readiness_status") == "needs_support"}
+    dependent, excluded, eligible = set(), set(), {}
+    for lesson in course["lessons"]:
+        if any(dep in dependent or dep in support_sources for dep in lesson["prerequisite_lesson_ids"]):
+            dependent.add(lesson["id"])
+        if lesson["status"] == "completed":
+            continue
+        remaining = [activity for activity in lesson["activities"]
+                     if activity["id"] in lesson["remaining_activity_ids"]]
+        formal = lesson["assessment"]["kind"] != "practice"
+        if (lesson["id"] in dependent or not remaining or
+                (formal and sum(activity["minutes"] for activity in remaining) > cap + 0.001)):
+            excluded.add(lesson["id"])
+            continue
+        for activity in remaining:
+            splittable = not formal and activity.get("splittable", activity["kind"] in {"input", "practice", "review"}) is True
+            if activity["minutes"] > cap and not splittable:
+                excluded.add(lesson["id"])
+                continue
+            eligible[(lesson["id"], activity["id"])] = {
+                "minutes": activity["minutes"], "splittable": splittable,
+                "conditional": lesson["availability"] != "ready"}
+    status = ("complete" if course["remaining_lessons"] == 0 else "blocked" if excluded else
+              "conditional" if any(work["conditional"] for work in eligible.values()) else "ready")
+    return eligible, excluded, status
+
+
+def _forecast_check(row, plans, learner, revision, state):
     plan = plans.get(row.get("plan_id"))
     require(plan is not None and row.get("learner_id") == learner and row.get("goal_id") == plan["goal_id"] and
             row.get("plan_definition_sha256") == plan["definition_sha256"], "Forecast learner/goal/plan seal differs")
@@ -181,6 +260,13 @@ def _forecast_check(row, plans, learner, revision):
     lessons = {l["id"]: l for l in plan["lessons"]}
     require(refs(row.get("excluded_lesson_ids"), empty=True) and set(row["excluded_lesson_ids"]) <= lessons.keys(),
             "Forecast excludes an unknown lesson")
+    source = _forecast_source(state, row)
+    course = curriculum.curriculum_metrics(source, plan_id=plan["id"], at=row["occurred_at"])
+    eligible, excluded, expected_status = _forecast_work(course, constraints["session_minutes"])
+    require(set(row["excluded_lesson_ids"]) == excluded,
+            "Forecast blocked lessons differ from its unfinished work and time constraints")
+    require(row["status"] == expected_status,
+            "Forecast status differs from its remaining lessons and blocking conditions")
     sessions = row.get("sessions")
     require(isinstance(sessions, list) and all(isinstance(s, dict) for s in sessions), "Forecast sessions must be an array")
     ids, parts, formal_sessions, total = set(), {}, {}, 0
@@ -197,6 +283,11 @@ def _forecast_check(row, plans, learner, revision):
             require(activity is not None and number(block.get("minutes"), 0.001) and type(block.get("conditional")) is bool,
                     "Forecast block activity/time/condition is invalid")
             key = (lesson["id"], activity["id"])
+            require(key in eligible, "Forecast includes completed or blocked activity work")
+            require(block["conditional"] == eligible[key]["conditional"],
+                    "Forecast cannot bypass a prerequisite or date condition")
+            require(eligible[key]["splittable"] or block.get("part") == 1,
+                    "This activity cannot be segmented across forecast blocks or sessions")
             if lesson["assessment"]["kind"] != "practice":
                 require(block.get("part") == 1, "Formal assessment activities cannot be segmented")
                 formal_sessions.setdefault(lesson["id"], set()).add(session["id"])
@@ -208,12 +299,15 @@ def _forecast_check(row, plans, learner, revision):
             subtotal += block["minutes"]
         require(abs(subtotal - session["minutes"]) < 0.001, "Forecast session minutes differ from its blocks")
         total += subtotal
+    require(set(parts) == set(eligible), "Forecast does not cover every eligible unfinished activity")
     for (lid, aid), (_, allocated) in parts.items():
         activity = next(a for a in lessons[lid]["activities"] if a["id"] == aid)
         require(abs(allocated - activity["minutes"]) < 0.001, "Forecast silently drops part of an unfinished activity")
     remaining = row.get("remaining_minutes", {})
     require(isinstance(remaining, dict) and all(number(remaining.get(k)) for k in ("min_minutes", "likely_minutes", "max_minutes")) and
             remaining["min_minutes"] <= remaining["likely_minutes"] <= remaining["max_minutes"], "Forecast remaining range is invalid")
+    require(all(abs(remaining[key] - course["remaining_minutes"][key]) < 0.001 for key in course["remaining_minutes"]),
+            "Forecast remaining minutes differ from its unfinished evidenced activities")
     require(number(row.get("scheduled_minutes")) and abs(total - row["scheduled_minutes"]) < 0.001 and
             total <= remaining["likely_minutes"] + 0.01, "Forecast scheduled workload differs")
     weeks = row.get("nominal_weeks", {})
@@ -292,7 +386,7 @@ def validate_state(state):
             require(used <= policy["max_added_minutes"] + 0.001, "Cumulative added teaching time exceeds the accepted policy")
         prior_revisions, prior_forecast_times = {}, {}
         for row in forecasts.values():
-            _forecast_check(row, plans, state.get("learner_id"), state.get("revision", -1))
+            _forecast_check(row, plans, state.get("learner_id"), state.get("revision", -1), state)
             if row["progress_sha256"] == progress_digest(state, row["plan_id"]):
                 _current_progress_time(state, row["occurred_at"])
             require(row["base_revision"] >= prior_revisions.get(row["plan_id"], -1), "Forecast base revisions regress")
@@ -375,6 +469,7 @@ def schedule(state, spec, base_sha256):
     row = {**_binding(state, spec), "plan_definition_sha256": plan["definition_sha256"],
            "base_revision": state["revision"], "base_checkpoint_sha256": base_sha256,
            "progress_sha256": progress_digest(state, plan["id"]), "request_ref": spec.get("request_ref"),
+           "progress_counts": {field: len(state.get(field, [])) for field in ("lesson_events", "readiness_events")},
            "constraints": {"session_minutes": spec.get("session_minutes"), "weekly_minutes": spec.get("weekly_minutes")}}
     cap, weekly = spec.get("session_minutes"), spec.get("weekly_minutes")
     require(number(cap, 5, 240) and number(weekly, cap, 10080), "Session time must be 5–240 minutes within the weekly budget")
