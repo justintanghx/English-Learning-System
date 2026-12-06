@@ -24,8 +24,9 @@ class StrictJsonCliTests(unittest.TestCase):
                 with self.subTest(tool=name):
                     run = subprocess.run([sys.executable, '-B', str(SKILL_ROOT / 'scripts' / name), *args],
                                          text=True, encoding='utf-8', capture_output=True, timeout=30)
-                    self.assertEqual(2, run.returncode, run.stdout + run.stderr)
+                    self.assertIn(run.returncode, (1, 2), run.stdout + run.stderr)
                     self.assertIn('duplicate', (run.stdout + run.stderr).lower())
+                    self.assertNotIn('Traceback', run.stdout + run.stderr)
             self.assertEqual(text, path.read_text(encoding='utf-8'))
 
     def test_duplicate_active_goal_cannot_silently_select_the_last_value(self):

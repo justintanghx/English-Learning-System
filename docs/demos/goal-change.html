@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="English Learning Dashboard">
+<meta name="color-scheme" content="dark light">
+<meta name="referrer" content="no-referrer">
+<title>英语学习驾驶舱 · English Learning System</title>
+<style>
+:root {color-scheme: dark; --bg:#080d19; --surface:#101a2c; --line:#28354b; --text:#edf3ff; --muted:#adbbd0; --cyan:#65e7ed; --blue:#87b8ff; --violet:#b5a1ff; --green:#8be4bd; --amber:#ffd293; --rose:#ffaab5; font-family:Inter,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif; font-size:15px; line-height:1.65; color:var(--text); background:var(--bg); font-synthesis:none; text-rendering:optimizeLegibility}
+* {box-sizing:border-box}
+html {scroll-behavior:smooth}
+body {margin:0; min-width:280px; background:radial-gradient(ellipse at 12% 0,#182c4938,transparent 48%),radial-gradient(ellipse at 100% 30%,#27244726,transparent 42%),var(--bg)}
+body::before {content:""; pointer-events:none; position:fixed; inset:0; opacity:.15; background-image:linear-gradient(#5c779526 1px,transparent 1px),linear-gradient(90deg,#5c779526 1px,transparent 1px); background-size:64px 64px; mask-image:linear-gradient(#000,transparent 80%)}
+button {font:inherit; cursor:pointer; border:1px solid var(--line); border-radius:10px; color:var(--text); background:#172237; padding:.48rem .8rem}
+button:hover {border-color:#627b9b; background:#213049}
+button:active {transform:translateY(1px)}
+button:focus-visible,summary:focus-visible,a:focus-visible {outline:3px solid var(--cyan); outline-offset:5px}
+a {color:var(--cyan)}
+main,.site-header,.site-footer {width:min(1260px,calc(100% - 72px)); margin-inline:auto; position:relative}
+.site-header {display:flex; justify-content:space-between; align-items:center; gap:24px; padding:32px 0 23px; border-bottom:1px solid var(--line)}
+.brand {display:flex; align-items:center; gap:13px}
+.brand-icon {display:grid; place-items:center; width:43px; height:43px; border:1px solid #6096af61; border-radius:13px; background:linear-gradient(145deg,#65e7ed16,#87b8ff08); box-shadow:0 0 28px #65e7ed0d}
+.brand-icon svg {width:26px; height:26px; color:var(--cyan)}
+.brand-name {font-size:.76rem; font-weight:750; letter-spacing:.16em; color:var(--muted)}
+h1 {font-size:1.33rem; line-height:1.5; margin:1px 0 0; font-weight:650; letter-spacing:.035em}
+h2,h3,h4 {line-height:1.4; font-weight:650}
+h2 {font-size:1.48rem; margin:0}
+h3 {font-size:1.13rem; margin:1.5rem 0 .7rem}
+h4 {font-size:1.08rem; margin:0}
+p {margin:.6rem 0}
+small {font-size:.75em; font-weight:450}
+b,strong {font-weight:650}
+.toolbar {display:flex; gap:9px; font-size:.82rem}
+.toolbar button {background:#0c1424; color:var(--muted)}
+.toolbar svg {width:15px; height:15px; vertical-align:-.15em; margin-right:5px}
+.js-only {display:none}
+.enhanced .js-only {display:flex}
+.snapshot-meta {display:flex; justify-content:space-between; gap:15px; padding:14px 0 10px; color:var(--muted); font-size:.8rem}
+.snapshot-meta p {margin:0; display:flex; gap:12px; flex-wrap:wrap}
+.snapshot-meta strong {color:var(--text)}
+.snapshot-meta p:last-child {text-align:right; justify-content:flex-end; font-variant-numeric:tabular-nums}
+.save-banner {padding:13px 17px; margin:5px 0 24px; background:#ffd29307; border:1px solid #8b72433b; border-left:3px solid var(--amber); border-radius:10px; font-size:.79rem}
+.save-banner>div {display:flex; align-items:center; gap:9px; flex-wrap:wrap}
+.save-banner strong {color:var(--amber); font-weight:600}
+.save-banner span:not(.status-light),.save-banner p {color:var(--muted)}
+.save-banner p {margin:4px 0 0}
+.save-banner.verified {background:#8be4bd08; border-color:#8be4bd2d; border-left-color:var(--green)}
+.save-banner.verified strong {color:var(--green)}
+.save-banner details {background:none; margin:9px 0 0; padding:0; border:0; border-radius:0}
+.save-banner summary {font-size:.76rem; color:var(--muted); padding:0}
+.status-light {width:6px; height:6px; border-radius:50%; background:var(--amber); flex:0 0 auto}
+.verified .status-light {background:var(--green)}
+.hero {position:relative; overflow:hidden; isolation:isolate; display:grid; grid-template-columns:minmax(0,1fr) 290px; gap:40px; padding:37px 40px 31px; background:linear-gradient(112deg,#14233a,#101b31 64%,#18203c); border:1px solid #334564; border-radius:22px; box-shadow:0 20px 70px #0000001f}
+.hero::before {content:""; position:absolute; z-index:-1; width:400px; height:400px; top:-130px; right:-120px; border-radius:50%; background:radial-gradient(circle,#6ce8e818,transparent 65%); animation:drift 12s ease-in-out infinite alternate; pointer-events:none}
+.hero::after {content:""; position:absolute; z-index:-1; width:390px; height:390px; bottom:-240px; left:22%; border:1px solid #6689bc19; border-radius:50%; box-shadow:0 0 0 60px #6689bc05,0 0 0 120px #6689bc03; pointer-events:none}
+.eyebrow {font-size:.67rem; font-weight:650; line-height:1.4; letter-spacing:.19em; color:var(--cyan); margin:0 0 10px}
+.signal-dot {display:inline-block; width:6px; height:6px; margin-right:7px; border-radius:50%; background:var(--cyan); box-shadow:0 0 12px #65e7ed66; animation:signal 3s ease-in-out infinite}
+.hero h2 {font-size:clamp(2rem,4vw,3rem); letter-spacing:-.035em; font-weight:700}
+.hero-headline {font-size:1.15rem; margin:6px 0 18px; color:#c2d9f8}
+.goal-intent {font-size:.9rem; max-width:43rem; margin:0 0 13px; color:#c4cfe0; line-height:1.9}
+.goal-intent>span {display:block; font-size:.68rem; letter-spacing:.08em; color:#93a9c5; margin-bottom:4px}
+.hero-note {font-size:.77rem; color:#b1bfd2; margin:8px 0 0; max-width:44rem}
+.hero-stats {display:grid; grid-template-columns:1.25fr 1fr 1fr; margin-top:26px; border-top:1px solid #94b0dc26; padding-top:19px; max-width:560px; gap:18px}
+.hero-stats>div+div {border-left:1px solid #94b0dc26; padding-left:22px}
+.hero-stats span {display:block; font-size:.74rem; color:var(--muted); margin-bottom:1px}
+.hero-stats strong {display:block; font-size:1.75rem; line-height:1.4; font-variant-numeric:tabular-nums}
+.hero-stats strong small {color:var(--muted); font-size:.6em}
+.hero-stats .text-stat {font-size:1.15rem; padding-top:7px}
+.hero-visual {text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center}
+.visual-label {font-size:.74rem; letter-spacing:.12em; color:#cee0f8; margin:0}
+.score-ring {position:relative; width:235px; height:235px; margin:0 auto}
+.score-ring svg {width:100%; height:100%; overflow:visible}
+.ring-orbit {stroke:#7795c044; stroke-width:1; stroke-dasharray:2 8; fill:none}
+.ring-track {stroke:#2b3d58; stroke-width:12; fill:none}
+.ring-value {stroke:var(--cyan); stroke-width:12; fill:none; stroke-linecap:butt; filter:drop-shadow(0 0 5px #65e7ed38); animation:ring-arrive 1.4s cubic-bezier(.18,.67,.32,1) both}
+.ring-label {position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; pointer-events:none}
+.ring-label>span {font-size:.72rem; color:var(--muted); letter-spacing:.04em}
+.ring-label>span:last-child {font-size:1rem; color:#cee0f8; margin-top:-3px; font-variant-numeric:tabular-nums}
+.ring-label strong {font-size:3.45rem; line-height:1.35; letter-spacing:-.05em; color:#f3feff; font-variant-numeric:tabular-nums}
+.ring-label small {font-size:.36em; color:#b7d0e4; margin-left:3px}
+.visual-foot {font-size:.71rem; color:#a9bbd1; margin:-1px 0 0; line-height:1.7}
+.ring-empty {width:230px; height:230px; margin:13px auto; border:10px solid #2b3d58; border-radius:50%; display:grid; align-content:center; gap:8px; padding:16px}
+.ring-empty strong {font-size:1.65rem; color:var(--muted)}
+.ring-empty span {font-size:.7rem; color:var(--muted)}
+.section-block {margin:33px 0}
+.section-heading {display:flex; align-items:flex-end; justify-content:space-between; gap:24px; margin-bottom:17px}
+.section-heading .eyebrow {margin-bottom:7px; color:#8ba7cd; font-size:.61rem}
+.section-heading>p {color:var(--muted); font-size:.76rem; margin:0 0 3px; text-align:right}
+.section-note {font-size:.75rem; color:var(--muted); margin-top:14px; line-height:1.75}
+.domain-grid {display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px}
+.domain-card {background:linear-gradient(145deg,#142139,#0f1a2c); padding:20px 18px 18px; border-radius:14px; border:1px solid var(--line); position:relative; overflow:hidden}
+.domain-card.completed {border-color:#416d855e}
+.domain-card.completed::before {content:""; position:absolute; top:0; left:18px; right:18px; height:1px; background:linear-gradient(90deg,var(--cyan),transparent); opacity:.8}
+.domain-card.not-tested {background:#0e1727; border-style:dashed}
+.domain-top {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:7px}
+.domain-top h3 {font-size:.92rem; margin:0; color:#dfeaf9}
+.domain-state {font-size:.61rem; color:#94c9d8; background:#65e7ed0b; padding:2px 6px; border-radius:5px; white-space:nowrap}
+.not-tested .domain-state {background:#91a7c10b; color:#b1bfd2}
+.domain-score {display:flex; flex-direction:column; margin:16px 0 14px}
+.domain-score strong {font-size:2rem; font-weight:600; line-height:1.3; letter-spacing:-.035em; font-variant-numeric:tabular-nums}
+.domain-score small {font-size:.48em; margin-left:2px; color:var(--muted)}
+.domain-score>span {font-size:.73rem; color:var(--muted); min-height:1.2em; font-variant-numeric:tabular-nums}
+.domain-score .untested {font-size:1.42rem; color:#bdcadc; line-height:1.84; letter-spacing:.01em}
+progress {display:inline-block; vertical-align:middle; width:min(8rem,20vw); height:6px; border-radius:8px; border:0; overflow:hidden; background:#26344c; accent-color:var(--cyan)}
+progress::-webkit-progress-bar {background:#26344c; border-radius:8px}
+progress::-webkit-progress-value {background:linear-gradient(90deg,#5ea9d8,var(--cyan)); border-radius:8px}
+progress::-moz-progress-bar {background:var(--cyan); border-radius:8px}
+.domain-card progress {width:100%; display:block; height:4px}
+.empty-meter {height:4px; background:repeating-linear-gradient(90deg,#2a385080 0,#2a385080 6px,transparent 6px,transparent 10px); border-radius:5px}
+.evidence-panel {background:#0d1728; border:1px solid var(--line); border-radius:19px; padding:28px}
+.section-score {display:flex; flex-direction:column; align-items:flex-end; white-space:nowrap; text-align:right}
+.section-score strong {color:var(--cyan); font-size:1.5rem; font-variant-numeric:tabular-nums; line-height:1.35}
+.section-score span {font-size:.69rem; color:var(--muted); margin-top:5px; font-variant-numeric:tabular-nums}
+.chart-grid {display:grid; grid-template-columns:1.17fr 1fr; gap:16px}
+.chart-card {border:1px solid #2b3b54; border-radius:13px; background:linear-gradient(135deg,#142139,#111c30); padding:23px 24px 19px}
+.chart-card:nth-child(even) {background:linear-gradient(135deg,#191f38,#141e33)}
+.chart-card:nth-child(even) progress {accent-color:var(--violet)}
+.chart-card:nth-child(even) progress::-webkit-progress-value {background:linear-gradient(90deg,#847edc,var(--violet))}
+.chart-card:nth-child(even) progress::-moz-progress-bar {background:var(--violet)}
+.chart-subtitle {font-size:.7rem; color:var(--muted); margin:6px 0 22px}
+.chart-bars {display:grid; gap:18px}
+.chart-label {display:flex; justify-content:space-between; gap:14px; align-items:baseline; font-size:.81rem; margin-bottom:7px}
+.chart-label>span:last-child {white-space:nowrap; font-variant-numeric:tabular-nums}
+.chart-label b {font-size:.77rem; font-weight:600}
+.chart-label em {font-style:normal; display:inline-block; min-width:44px; text-align:right; color:#c5d2e6; font-size:.7rem; margin-left:9px}
+.chart-row progress {width:100%; height:7px; display:block}
+.chart-observation {font-size:.7rem; color:var(--muted); margin-top:23px; padding-top:13px; border-top:1px solid #91a8cd21; line-height:1.8}
+.chart-observation b {color:#ccd9ed; font-weight:550}
+.item-evidence {border-top:1px solid #2b3a50; margin-top:22px; padding-top:22px}
+.section-line {display:flex; align-items:center; justify-content:space-between; gap:20px}
+.section-line p {font-size:.71rem; margin:5px 0 0}
+.item-filters {gap:5px; flex-wrap:wrap; flex:0 0 auto}
+.item-filters button {font-size:.71rem; padding:5px 9px; background:transparent; border-radius:7px; color:var(--muted)}
+.item-filters button[aria-pressed="true"] {background:#65e7ed16; color:#bff8fa; border-color:#65e7ed63}
+.evidence-count {font-size:.7rem; color:var(--muted); margin:15px 0 11px}
+.item-grid {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; align-items:start}
+details {border:1px solid var(--line); background:#101a2c; border-radius:11px; padding:13px 16px; margin:10px 0; overflow-wrap:anywhere}
+summary {cursor:pointer; font-weight:600; color:#dce7f8; font-size:.9rem; line-height:1.6}
+details[open]>summary {margin-bottom:13px}
+details>:last-child {margin-bottom:0}
+.item-card {padding:0; margin:0; border-radius:9px; background:#0e192b; border-color:#8be4bd2c}
+.item-card.incorrect {border-color:#ffaab53a; background:#251a2b50}
+.item-card.partial {border-color:#ffd2933a}
+.item-card.unknown {border-color:#adbbd03a}
+.item-card>summary {padding:11px 11px 9px; display:grid; grid-template-columns:16px minmax(0,1fr); column-gap:7px; list-style:none; margin:0; position:relative}
+.item-card>summary::-webkit-details-marker {display:none}
+.item-card>summary::after {content:"+"; position:absolute; right:9px; bottom:7px; color:var(--muted); font-size:.75rem; font-weight:400}
+.item-card[open]>summary::after {content:"−"}
+.item-mark {color:var(--green); font-size:.9rem; grid-row:span 2}
+.incorrect .item-mark {color:var(--rose)}
+.partial .item-mark {color:var(--amber)}
+.unknown .item-mark {color:var(--muted)}
+.item-name {font-size:.68rem; font-weight:550; overflow-wrap:anywhere; color:#d7e4f7; line-height:1.7; padding-right:4px}
+.item-result {font-size:.59rem; color:#a5c8bc; font-weight:450}
+.incorrect .item-result {color:#e4b3be}
+.partial .item-result {color:#e2c99f}
+.unknown .item-result {color:var(--muted)}
+.item-detail {padding:0 13px 12px; border-top:1px solid #8fa7c519; font-size:.72rem; color:#c6d4e7}
+.item-detail p {line-height:1.8; margin:9px 0 0}
+.item-detail .muted {font-size:.65rem}
+.evidence-caution {color:var(--amber)}
+.filter-empty {font-size:.78rem; color:var(--muted); padding:12px 0}
+.source-records {background:#101a2c; padding:17px 20px; margin:-9px 0 32px}
+.source-records summary {font-size:.82rem; color:#bdcce1}
+.source-records p {font-size:.74rem}
+.table-scroll {overflow-x:auto; margin:12px 0; -webkit-overflow-scrolling:touch}
+table {border-collapse:collapse; width:100%; font-size:.79rem; font-variant-numeric:tabular-nums}
+th,td {padding:11px 12px; text-align:left; vertical-align:top; border-bottom:1px solid #2a3850; overflow-wrap:anywhere; min-width:5rem}
+th {color:var(--muted); font-weight:550; background:#1a27404d; font-size:.71rem; white-space:nowrap}
+td {color:#d6e1f2}
+tr:last-child td {border-bottom:0}
+td progress {margin-right:5px}
+.muted {color:var(--muted)}
+.empty-note {font-size:.8rem; color:var(--muted); padding:9px 0}
+.next-panel {position:relative; background:linear-gradient(110deg,#193240,#132335 72%); border:1px solid #477a8a70; border-radius:17px; padding:26px 30px; margin:32px 0}
+.next-panel::after {content:"↗"; position:absolute; right:27px; top:18px; color:#a5f7f1; font-size:2rem; opacity:.6}
+.next-panel .eyebrow {font-size:.61rem; margin-bottom:7px}
+.next-panel h2 {font-size:1.35rem}
+.next-panel ul {list-style:none; padding:0; margin:16px 0 0; max-width:65rem}
+.next-panel li {position:relative; padding-left:23px; margin:9px 0 0; color:#e1edf8; font-size:.9rem; line-height:1.85}
+.next-panel li::before {content:"→"; position:absolute; left:0; color:var(--cyan)}
+.material-grid {display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; align-items:start}
+.material-card {margin:0; padding:16px; border-radius:11px}
+.material-card>summary {display:flex; align-items:center; justify-content:space-between; gap:9px; font-size:.81rem; list-style:none}
+.material-card>summary::-webkit-details-marker {display:none}
+.material-card>summary strong {font-size:1.25rem; font-variant-numeric:tabular-nums; color:#cee1fa}
+.material-card small {font-size:.55em; color:var(--muted)}
+.material-card[open] {grid-column:span 5}
+.material-card[open]>summary {justify-content:flex-start}
+.material-card>summary::after {content:"+"; color:var(--muted); font-size:.85rem}
+.material-card[open]>summary::after {content:"−"; margin-left:auto}
+.goal-panel {padding:22px; margin:20px 0; background:#101b2e}
+.goal-panel>summary {font-size:1.1rem}
+.goal-panel p,.goal-panel li {font-size:.83rem; color:#c4d1e4}
+.goal-metrics {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:20px 0}
+.metric-card {padding:17px; border:1px solid #39607570; background:#13304040; border-radius:12px}
+.metric-card span {display:block; font-size:.73rem; color:var(--muted)}
+.metric-card strong {display:block; color:var(--cyan); font-size:1.75rem; margin-top:7px}
+.plot {width:100%; height:auto; max-height:14rem; display:block; padding:14px; background:#0b1526; border:1px solid var(--line); border-radius:12px}
+.course-header {display:flex; align-items:center; justify-content:space-between; gap:20px; padding:24px 27px; background:linear-gradient(120deg,#142d3e,#191f39); border:1px solid #4f75885c; border-radius:17px}
+.course-header h3 {margin:0; font-size:1.4rem} .course-header p {margin:8px 0 0; color:var(--muted); font-size:.75rem}
+.course-lock {font-size:.71rem; color:var(--green); border:1px solid #8be4bd55; border-radius:20px; padding:7px 13px; white-space:nowrap}
+.course-stats {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:16px 0}
+.course-stats small {color:var(--muted); font-size:.68rem} .course-stats strong {font-size:1.65rem}
+.course-budget {padding:15px 20px; border:1px solid var(--line); border-radius:12px; font-size:.8rem; color:var(--muted)} .course-budget strong {color:var(--text); margin-right:10px}
+.course-resume {border-left:3px solid var(--cyan); padding:17px 22px; background:#65e7ed08; margin:20px 0; border-radius:0 12px 12px 0}
+.course-resume>span {display:block; font-size:.69rem; color:var(--cyan); margin-bottom:5px} .course-resume>strong {font-size:1.1rem} .course-resume p {font-size:.82rem; color:var(--muted)}
+.course-stage {padding:20px 23px; margin:15px 0; background:#0e182a; border-color:#374d68}
+.course-stage>summary {font-size:1.05rem; color:#d8eaff} .stage-evidence {font-size:.78rem; color:var(--muted)}
+.course-unit {margin-left:8px; border-left:1px solid #42637c66; padding-left:20px} .course-unit h3 {font-size:.97rem; color:#bbcde7} .course-unit h3 small {margin-left:10px; color:var(--muted)}
+.lesson-card {padding:0; background:linear-gradient(100deg,#17233a,#111b2d); overflow:hidden; transition:border-color .2s}
+.lesson-card:hover {border-color:#6c92ad} .lesson-card.completed {border-color:#8be4bd55} .lesson-card.partial,.lesson-card.paused {border-color:#ffd29360}
+.lesson-card>summary {display:grid; grid-template-columns:34px minmax(0,1fr) auto; align-items:center; gap:13px; padding:15px; list-style:none; margin:0!important}
+.lesson-card>summary::-webkit-details-marker {display:none} .lesson-order {width:32px; height:32px; display:grid; place-items:center; border:1px solid #65e7ed45; border-radius:9px; color:var(--cyan); font-variant-numeric:tabular-nums}
+.lesson-card summary small {display:block; margin-top:4px; font-size:.66rem; font-weight:400; color:var(--muted)} .lesson-status {font-size:.68rem; padding:4px 9px; background:#87b8ff0d; border-radius:6px; color:#aec7e9}
+.completed .lesson-status {color:var(--green)} .partial .lesson-status,.paused .lesson-status {color:var(--amber)}
+.lesson-card>p,.lesson-card>h4,.lesson-card>ul,.lesson-card>.table-scroll {margin-inline:20px} .lesson-card>p,.lesson-card>ul {font-size:.79rem; color:#c3d2e5} .lesson-card>h4 {font-size:.87rem; margin-top:17px}
+.lesson-card[open] {padding-bottom:16px} .lesson-card[open]>summary {border-bottom:1px solid var(--line); margin-bottom:14px!important}
+.course-empty {padding:23px 26px; border:1px dashed #566a85; border-radius:14px; background:#121d3066} .course-empty p {font-size:.82rem; color:var(--muted)}
+@media (max-width:760px) {.course-stats {grid-template-columns:repeat(2,minmax(0,1fr))} .course-header {flex-direction:column; align-items:flex-start; padding:20px} .course-stage {padding:15px} .course-unit {padding-left:12px; margin-left:0} .lesson-card>summary {grid-template-columns:28px minmax(0,1fr); gap:10px; padding:12px} .lesson-status {grid-column:2; width:max-content} .lesson-order {width:27px; height:27px} .lesson-card>p,.lesson-card>h4,.lesson-card>ul,.lesson-card>.table-scroll {margin-inline:13px}}
+.runtime-note {padding:14px 17px; font-size:.8rem; border:1px solid #b89b5e70; border-radius:10px; color:var(--amber)}
+.site-footer {display:flex; justify-content:space-between; gap:25px; padding:23px 0 40px; margin-top:36px; border-top:1px solid var(--line); color:#91a4c0; font-size:.69rem}
+.site-footer p {margin:0; max-width:43rem}
+.footer-mark {font-size:.63rem; letter-spacing:.15em; white-space:nowrap; color:#90accd}
+.no-script {font-size:.76rem; color:var(--muted); margin-top:20px}
+[hidden] {display:none!important}
+@keyframes signal {0%,100% {box-shadow:0 0 0 0 #65e7ed1f,0 0 12px #65e7ed44} 50% {box-shadow:0 0 0 5px #65e7ed00,0 0 16px #65e7ed66}}
+@keyframes drift {from {transform:translate(0,0)} to {transform:translate(-35px,25px)}}
+@keyframes ring-arrive {from {stroke-dashoffset:100} to {stroke-dashoffset:0}}
+.motion-off *,.motion-off *::before,.motion-off *::after {animation:none!important; transition:none!important; scroll-behavior:auto!important}
+@media (prefers-reduced-motion:reduce) {:root:not(.motion-on) *,:root:not(.motion-on) *::before,:root:not(.motion-on) *::after {animation:none!important; transition:none!important; scroll-behavior:auto!important}}
+@media (max-width:1050px) {
+  main,.site-header,.site-footer {width:min(100% - 40px,1260px)}
+  .hero {grid-template-columns:minmax(0,1fr) 235px; gap:25px; padding:30px}
+  .domain-card {padding:15px 13px} .chart-card {padding:20px}
+  .item-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .section-line {align-items:flex-start; flex-direction:column; gap:11px}
+}
+@media (max-width:760px) {
+  .site-header {padding-top:23px; gap:15px; align-items:flex-start}
+  .brand-name {font-size:.59rem} .brand-icon {width:37px; height:37px; border-radius:11px} .brand {gap:10px} h1 {font-size:1.12rem}
+  .toolbar {gap:5px; flex-wrap:wrap; justify-content:flex-end} .toolbar button {font-size:.68rem; padding:6px 8px} .toolbar svg {display:none}
+  .snapshot-meta {font-size:.7rem; gap:8px} .snapshot-meta p {gap:3px 8px} .snapshot-meta p:first-child {flex-direction:column}
+  .save-banner {font-size:.72rem; padding:11px 13px}
+  .hero {padding:27px 24px 24px; grid-template-columns:minmax(0,1fr); gap:20px}
+  .hero-copy {display:contents} .hero .eyebrow {grid-row:1; margin-bottom:-12px} .hero h2 {grid-row:2; font-size:2.15rem; margin-bottom:-12px}
+  .hero-headline {grid-row:3; margin:0 0 -5px; font-size:1rem}
+  .hero-visual {grid-row:4; padding:7px 0 13px; border-block:1px solid #94b0dc26}
+  .score-ring {width:205px; height:205px} .ring-label strong {font-size:2.9rem}
+  .goal-intent {grid-row:5; margin:0; font-size:.84rem} .hero-note {grid-row:6; margin:-9px 0 0; font-size:.72rem}
+  .hero-stats {grid-row:7; margin:-2px 0 0; padding-top:15px; gap:12px; max-width:none}
+  .hero-stats>div+div {padding-left:15px} .hero-stats span {font-size:.66rem} .hero-stats strong {font-size:1.55rem} .hero-stats .text-stat {font-size:1.05rem}
+  .hero .visual-label {font-size:.7rem; margin-top:5px} .hero .visual-foot {font-size:.64rem}
+  .domain-grid {grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
+  .domain-card:last-child {grid-column:span 2; display:grid; grid-template-columns:1fr 1fr; align-items:center; column-gap:22px}
+  .domain-card:last-child .domain-score {margin:0; text-align:right}
+  .domain-card:last-child .empty-meter,.domain-card:last-child progress {grid-column:span 2; margin-top:12px}
+  .section-heading {gap:15px; align-items:flex-start} .section-heading>p {font-size:.66rem; max-width:10rem} h2 {font-size:1.25rem}
+  .section-score strong {font-size:1.25rem} .section-score span {font-size:.59rem; max-width:7.5rem; white-space:normal}
+  .evidence-panel {padding:20px 17px; border-radius:16px} .chart-grid {grid-template-columns:minmax(0,1fr)} .chart-card {padding:20px 18px} .chart-subtitle {font-size:.67rem}
+  .item-grid {grid-template-columns:repeat(2,minmax(0,1fr))} .item-name {font-size:.64rem} .section-note {font-size:.68rem}
+  .next-panel {padding:22px; margin-block:28px} .next-panel li {font-size:.83rem}
+  .material-grid {grid-template-columns:repeat(2,minmax(0,1fr))} .material-card:last-child,.material-card[open] {grid-column:span 2}
+  .goal-metrics {gap:8px} .metric-card {padding:12px 9px} .metric-card span {font-size:.66rem} .metric-card strong {font-size:1.3rem} .goal-panel {padding:16px}
+  .site-footer {flex-direction:column; gap:10px; padding-bottom:30px; margin-top:28px}
+}
+@media (max-width:380px) {
+  main,.site-header,.site-footer {width:calc(100% - 24px)} .brand-name {display:none} .site-header {gap:6px} .brand {gap:7px} h1 {font-size:1rem}
+  .hero {padding:23px 18px} .hero-stats>div+div {padding-left:10px} .hero-stats span {font-size:.62rem}
+  .evidence-panel {padding:18px 13px} .section-score span {max-width:6.2rem} .chart-label {font-size:.76rem} .item-filters button {font-size:.65rem}
+}
+@media print {
+  :root {color-scheme:light; --bg:#fff; --text:#162033; --muted:#4b5a70; --line:#ccd4df; --cyan:#0b626c; --blue:#245c97; --violet:#6250a4; --green:#236749; --amber:#78510d; --rose:#9b3948; font-size:10pt}
+  *,*::before,*::after {animation:none!important; transition:none!important; box-shadow:none!important; text-shadow:none!important}
+  body,main {background:#fff; color:#162033}
+  body::before,.hero::before,.hero::after,.toolbar,.item-filters,.filter-empty,.no-script,.next-panel::after {display:none!important}
+  main,.site-header,.site-footer {width:100%; max-width:none} .site-header {padding:0 0 14px}
+  .hero,.evidence-panel,.chart-card,.next-panel,.domain-card,details,.goal-panel,.metric-card,.save-banner,.save-banner.verified,.plot {background:#fff!important; border-color:#bbc7d6!important; color:#162033; break-inside:avoid}
+  .hero {grid-template-columns:minmax(0,1fr) 190px; gap:20px; padding:22px} .hero-copy {display:block} .hero-visual {border:0; padding:0; grid-row:auto}
+  .hero .eyebrow,.hero h2,.hero-headline,.hero-note,.hero-stats {margin:6px 0; grid-row:auto} .hero h2 {font-size:24pt}
+  .score-ring {width:180px; height:180px} .ring-value {filter:none} .ring-track {stroke:#e0e6ed} .ring-label strong {font-size:32pt}
+  .hero-stats {margin-top:15px; padding-top:14px} .hero-stats strong {font-size:19pt} .hero-stats .text-stat {font-size:12pt}
+  .domain-grid {grid-template-columns:repeat(5,minmax(0,1fr))} .domain-card:last-child {display:block; grid-column:auto}
+  .domain-card:last-child .domain-score {margin:16px 0 14px; text-align:left} .domain-card {padding:12px 10px} .domain-score strong {font-size:20pt} .domain-score .untested {font-size:14pt} .domain-state {background:#edf2f7!important}
+  .chart-grid {grid-template-columns:1.17fr 1fr} .evidence-panel {break-inside:auto; padding:20px; margin-block:24px} .section-heading {break-after:avoid} .chart-card {padding:18px}
+  .item-grid {grid-template-columns:repeat(3,minmax(0,1fr))} .item-card[hidden] {display:block!important} .item-card {break-inside:avoid}
+  .item-card summary::after,.material-card summary::after {display:none}
+  details>:not(summary) {display:block!important} details::details-content {content-visibility:visible!important; height:auto!important}
+  .source-records,.material-card {break-inside:auto} .material-grid {display:block} .material-card {margin:8px 0} .material-card>summary {justify-content:flex-start}
+  .table-scroll {overflow:visible} th,td {color:#24344b; border-color:#d5dce5; padding:8px} th {background:#edf1f6}
+  .hero p,.hero strong,.ring-label strong,.ring-label span,.domain-card h3,.domain-score strong,.domain-card span,.chart-label,.chart-label em,.chart-observation b,.next-panel li,summary,.item-name,.item-result,.item-detail,.goal-panel p,.goal-panel li,.material-card strong {color:#24344b}
+  progress,progress::-webkit-progress-bar {background:#e0e6ed; print-color-adjust:exact; -webkit-print-color-adjust:exact}
+  progress::-webkit-progress-value {background:#2a8392; print-color-adjust:exact; -webkit-print-color-adjust:exact} .chart-card:nth-child(even) progress::-webkit-progress-value {background:#7762b2}
+  .site-footer {margin-top:20px; padding-bottom:0; flex-direction:row} @page {margin:15mm}
+}
+</style>
+</head>
+<body>
+<header class="site-header">
+<div class="brand"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><path d="M4 7.5 14 3l10 4.5v13L14 25l-10-4.5z" stroke="currentColor" stroke-width="1.4"/><path d="m4 7.5 10 5 10-5M14 12.5V25M9 10v8l5 2.5" stroke="currentColor" stroke-width="1.4"/></svg></span><div><div class="brand-name">ENGLISH LEARNING SYSTEM</div><h1>英语学习驾驶舱</h1></div></div>
+<div class="toolbar js-only" role="group" aria-label="报告显示选项"><button id="motion-toggle" type="button" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M6 4v12M14 4v12" stroke="currentColor" stroke-width="2"/></svg><span>暂停动效</span></button><button id="print-report" type="button"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 7V3h10v4M5 13H3V8h14v5h-2M5 11h10v6H5z" stroke="currentColor" stroke-width="1.4"/></svg>打印报告</button></div>
+</header>
+<main id="report">
+<div class="snapshot-meta"><p><strong>虚构演示 · 半课中扩展目标（无真实学员或成绩）</strong><span>学习档案快照</span></p><p>2026-12-06 09:12 CST<span>教学协议 1.0.1</span></p></div>
+<aside class="save-banner"><div><span class="status-light" aria-hidden="true"></span><strong>检查点生成时的保存状态 · 待同步</strong><span>存档 #3</span></div><p>记录中的上次核验：待记录。本报告未载入针对本版主档的独立发布回执。</p></aside>
+<section class="section-block"><div class="section-heading"><div><p class="eyebrow">GOAL &amp; EVIDENCE</p><h2>目标与学习进展</h2></div><p>按已冻结目标与有效证据计算。</p></div>
+<details class="goal-panel" name="goals"><summary>Understand workplace instructions · fictional-goal · 历史目标</summary><div class="goal-metrics"><div class="metric-card"><span>已验证目标达成率</span><strong>0%</strong></div><div class="metric-card"><span>有效证据覆盖</span><strong>0%</strong></div><div class="metric-card"><span>课程单元完成率</span><strong>0%</strong></div></div><div class="table-scroll"><table><thead><tr><th scope="col">进度指标</th><th scope="col">当前值</th></tr></thead><tbody><tr><td>已验证目标达成率</td><td><progress value="0" max="100"></progress> 0%</td></tr><tr><td>具有有效证据的目标比例</td><td><progress value="0" max="100"></progress> 0%</td></tr><tr><td>课程单元完成率</td><td><progress value="0" max="100"></progress> 0% (0/1)</td></tr><tr><td>基线缺口弥合率</td><td>—</td></tr></tbody></table></div><h3>测评表现</h3><div class="table-scroll"><table><thead><tr><th scope="col">技能</th><th scope="col">初测 / 100</th><th scope="col">最近完整有效分项 / 100</th><th scope="col">分项来源与时间</th></tr></thead><tbody><tr><td>听力</td><td>待测</td><td>待测</td><td>尚无完整有效记录</td></tr><tr><td>口语</td><td>待测</td><td>待测</td><td>尚无完整有效记录</td></tr><tr><td>阅读</td><td>待测</td><td>待测</td><td>尚无完整有效记录</td></tr><tr><td>写作</td><td>待测</td><td>待测</td><td>尚无完整有效记录</td></tr></tbody></table></div><p>各分项按所列日期保留最近完整有效表现；本轮综合只使用本轮同一份测评的分数。</p><p>本目标综合表现　初测 待测，最新一轮 待测。</p><p>本目标终测范围　语言支撑、阅读。</p><h3>阶段进度</h3><div class="table-scroll"><table><thead><tr><th scope="col">阶段</th><th scope="col">已验证目标</th><th scope="col">证据覆盖</th></tr></thead><tbody><tr><td>Understand instructions</td><td><progress value="0" max="100"></progress> 0%</td><td><progress value="0" max="100"></progress> 0%</td></tr></tbody></table></div><h3>接下来需要验证的能力</h3><ul><li>Identify and confirm an instruction</li></ul><h3>目标达成趋势</h3><p>尚无目标验收记录。</p><h3>能力与证据</h3><details><summary>Identify and confirm an instruction · 待测</summary><p>技能　阅读　　权重　1　　验收条件　至少 5 次机会，达到 80%</p><p>必要检查　key_facts_correct、within_allowed_conditions。两次不同新情境独立通过并间隔至少 7 天。</p><p>证据记录　尚无合格记录</p></details><div class="graduation-evidence"><h3>正式结业证据</h3><p><strong>尚无本目标可用的正式终测</strong></p></div></details>
+<details class="goal-panel" name="goals" open><summary>读懂工作指令，并独立写出简短确认 · goal-proposal-one · 当前目标</summary><div class="goal-metrics"><div class="metric-card"><span>已验证目标达成率</span><strong>0%</strong></div><div class="metric-card"><span>有效证据覆盖</span><strong>0%</strong></div><div class="metric-card"><span>课程单元完成率</span><strong>0%</strong></div></div><div class="table-scroll"><table><thead><tr><th scope="col">进度指标</th><th scope="col">当前值</th></tr></thead><tbody><tr><td>已验证目标达成率</td><td><progress value="0" max="100"></progress> 0%</td></tr><tr><td>具有有效证据的目标比例</td><td><progress value="0" max="100"></progress> 0%</td></tr><tr><td>课程单元完成率</td><td><progress value="0" max="100"></progress> 0% (0/1)</td></tr><tr><td>基线缺口弥合率</td><td>—</td></tr></tbody></table></div><h3>测评表现</h3><div class="table-scroll"><table><thead><tr><th scope="col">技能</th><th scope="col">初测 / 100</th><th scope="col">最近完整有效分项 / 100</th><th scope="col">分项来源与时间</th></tr></thead><tbody><tr><td>听力</td><td>待测</td><td>待测</td><td>尚无完整有效记录</td></tr><tr><td>口语</td><td>待测</td><td>待测</td><td>尚无完整有效记录</td></tr><tr><td>阅读</td><td>待测</td><td>待测</td><td>尚无完整有效记录</td></tr><tr><td>写作</td><td>待测</td><td>待测</td><td>尚无完整有效记录</td></tr></tbody></table></div><p>各分项按所列日期保留最近完整有效表现；本轮综合只使用本轮同一份测评的分数。</p><p>本目标综合表现　初测 待测，最新一轮 待测。</p><p>本目标终测范围　语言支撑、阅读、写作。</p><h3>阶段进度</h3><div class="table-scroll"><table><thead><tr><th scope="col">阶段</th><th scope="col">已验证目标</th><th scope="col">证据覆盖</th></tr></thead><tbody><tr><td>Understand instructions</td><td><progress value="0" max="100"></progress> 0%</td><td><progress value="0" max="100"></progress> 0%</td></tr></tbody></table></div><h3>接下来需要验证的能力</h3><ul><li>Identify and confirm an instruction</li><li>Write a concise work confirmation</li></ul><h3>目标达成趋势</h3><p>尚无目标验收记录。</p><h3>能力与证据</h3><details><summary>Identify and confirm an instruction · 待测</summary><p>技能　阅读　　权重　1　　验收条件　至少 5 次机会，达到 80%</p><p>必要检查　key_facts_correct、within_allowed_conditions。两次不同新情境独立通过并间隔至少 7 天。</p><p>证据记录　尚无合格记录</p></details><details><summary>Write a concise work confirmation · 待测</summary><p>技能　写作　　权重　1　　验收条件　任务完成、表达适切、组织、语言各达 3/4</p><p>必要检查　key_facts_correct、within_allowed_conditions。两次不同新情境独立通过并间隔至少 7 天。</p><p>证据记录　尚无合格记录</p></details><div class="graduation-evidence"><h3>正式结业证据</h3><p><strong>尚无本目标可用的正式终测</strong></p></div></details>
+</section>
+<section class="section-block curriculum-panel"><div class="section-heading"><div><p class="eyebrow">YOUR COURSE · STABLE BY DESIGN</p><h2>完整课程地图</h2></div><p>目标稳定 · 路径有据调整 · 每课留证</p></div><div class="course-header"><div><h3>工作指令与书面确认 · 协商后的三课目录</h3><p>plan-proposal-one · 接受于 2026-01-04 17:05 CST</p></div><span class="course-lock">已封存课程版本</span></div><div class="course-stats"><div class="metric-card"><span>已完成课次</span><strong>0 / 3</strong><small>剩余 3 课</small></div><div class="metric-card"><span>课程完成率</span><strong>0%</strong><small>按完整完成的课次计算</small></div><div class="metric-card"><span>活动工作量完成率</span><strong>13.3%</strong><small>按已完成且证据齐备的计划活动计算</small></div><div class="metric-card"><span>本目标累计时间</span><strong>0 分钟</strong><small>跨课程版本去重，不等于已掌握能力</small></div></div><div class="course-budget"><p><strong>全程预算</strong> 24–45 分钟 · 计划 30 分钟</p><p><strong>未完成课次预算</strong> 20.8–39 分钟 · 计划 26 分钟</p><p><strong>原始目标预算</strong> 30 分钟 · <strong>当前课程预算</strong> 30 分钟</p><p>本版本新增实际投入 0 分钟；全档案课程累计 4 分钟。</p><p>按每周 75 分钟估计，未完成课次约需 0.3–0.5 个工作量学习周；按未完成活动估计，延迟验收窗口与实际日历安排另须满足。</p></div><p class="section-note">课次完成记录实际活动与产出。目标达标另由独立、未见和延迟证据计算；视频播放或语音通话不会自动增加掌握率。</p><div class="course-resume"><span>下次接续</span><strong>Read an instruction and confirm the next action</strong><p>Identify who does what and when in a short new workplace instruction.</p><p>活动断点：Transfer to a new instruction</p></div><details class="course-stage" open><summary>Understand instructions</summary><p class="stage-evidence">本阶段已验证能力 <progress value="0" max="100"></progress> 0%</p><div class="course-unit"><h3>Instruction essentials<small> 0/3 课</small></h3><p><strong>单元目标</strong> Identify and confirm an instruction and a changed schedule.</p><details class="lesson-card paused"><summary><span class="lesson-order">1</span><span>Read an instruction and confirm the next action<small>lesson-one · 8–15 分钟 · 计划 10 分钟</small></span><span class="lesson-status">已暂停</span></summary><p><strong>本课产出</strong> Identify who does what and when in a short new workplace instruction.</p><p><strong>语言要点</strong> Imperatives for required actions；Times and deadline expressions</p><h4>具体学习内容</h4><ul><li>A short original construction-site instruction with a marked time and action.</li></ul><div class="table-scroll"><table><thead><tr><th scope="col">活动</th><th scope="col">分钟</th><th scope="col">任务说明</th><th scope="col">本课记录</th></tr></thead><tbody><tr><td>Observe and explain</td><td>4</td><td>Watch the short segment, pause, then explain the required action.</td><td>已记录</td></tr><tr><td>Transfer to a new instruction</td><td>6</td><td>Read a different instruction and confirm its actor, action and deadline.</td><td>待进行</td></tr></tbody></table></div><p><strong>完成条件</strong> Complete both activities with teacher-reviewed response evidence.</p><p><strong>验收安排</strong> Confirm a new instruction；Classroom practice; prompts are recorded and do not count as mastery evidence.</p><p><strong>媒体安排</strong></p><ul><li>Connect words with an observable action · 材料待制作或核对</li></ul><p class="section-note">本课实际学习 4 分钟；保留 1 项证据引用。</p></details><details class="lesson-card planned"><summary><span class="lesson-order">2</span><span>Confirm a changed schedule<small>lesson-two · 8–15 分钟 · 计划 10 分钟</small></span><span class="lesson-status">未开始</span></summary><p><strong>本课产出</strong> Identify who does what and when in a short new workplace instruction.</p><p><strong>语言要点</strong> Imperatives for required actions；Times and deadline expressions</p><h4>具体学习内容</h4><ul><li>A short original construction-site instruction with a marked time and action.</li></ul><div class="table-scroll"><table><thead><tr><th scope="col">活动</th><th scope="col">分钟</th><th scope="col">任务说明</th><th scope="col">本课记录</th></tr></thead><tbody><tr><td>Observe and explain</td><td>4</td><td>Watch the short segment, pause, then explain the required action.</td><td>待进行</td></tr><tr><td>Transfer to a new instruction</td><td>6</td><td>Read a different instruction and confirm its actor, action and deadline.</td><td>待进行</td></tr></tbody></table></div><p><strong>完成条件</strong> Complete both activities with teacher-reviewed response evidence.</p><p><strong>验收安排</strong> Confirm a new instruction；Classroom practice; prompts are recorded and do not count as mastery evidence.</p><p><strong>媒体安排</strong></p><ul><li>Connect words with an observable action · 材料待制作或核对</li></ul><p class="section-note">本课实际学习 0 分钟；保留 0 项证据引用。</p></details><details class="lesson-card planned"><summary><span class="lesson-order">3</span><span>写出简短、准确的工作确认<small>lesson-writing · 8–15 分钟 · 计划 10 分钟</small></span><span class="lesson-status">未开始</span></summary><p><strong>本课产出</strong> Write a clear confirmation preserving the action and deadline</p><p><strong>语言要点</strong> Imperatives for required actions；Times and deadline expressions</p><h4>具体学习内容</h4><ul><li>A short original construction-site instruction with a marked time and action.</li></ul><div class="table-scroll"><table><thead><tr><th scope="col">活动</th><th scope="col">分钟</th><th scope="col">任务说明</th><th scope="col">本课记录</th></tr></thead><tbody><tr><td>Observe and explain</td><td>4</td><td>Watch the short segment, pause, then explain the required action.</td><td>待进行</td></tr><tr><td>Transfer to a new instruction</td><td>6</td><td>Write a new confirmation without copying the example</td><td>待进行</td></tr></tbody></table></div><p><strong>完成条件</strong> Complete both activities with teacher-reviewed response evidence.</p><p><strong>验收安排</strong> Confirm a new instruction；Classroom practice; prompts are recorded and do not count as mastery evidence.</p><p><strong>媒体安排</strong></p><ul><li>Connect words with an observable action · 材料待制作或核对</li></ul><p class="section-note">本课实际学习 0 分钟；保留 0 项证据引用。</p></details></div></details><details><summary>课程版本记录</summary><div class="table-scroll"><table><thead><tr><th scope="col">版本</th><th scope="col">接受时间</th><th scope="col">计划分钟</th><th scope="col">变更原因</th></tr></thead><tbody><tr><td>fictional-plan-v1</td><td>2026-01-01 17:01 CST</td><td>20</td><td>首次课程</td></tr><tr><td>plan-proposal-one</td><td>2026-01-04 17:05 CST</td><td>30</td><td>虚构学习者在第一课中途明确增加书面确认目标，并要求每次最多十五分钟；保留已经完成的观察活动、原输出断点和四分钟投入。</td></tr></tbody></table></div></details><p class="section-note">本页是当前档案快照。换窗口后读取同一课程版本和课次事件；目录、课序、课量变动须依据已接受的调整政策或明确新要求另存版本，旧目录保留。</p></section>
+<section class="section-block goal-change-panel"><div class="section-heading"><div><p class="eyebrow">GOAL &amp; COURSE REVIEW</p><h2>目标与课程变更</h2></div><p>旧成果保留 · 新范围单独计算</p></div><p class="section-note">讨论中的方案不会改变当前学习目标。各版进度使用自己的能力与课程分母；退出范围不记为完成，原始作答、分数和实际投入不会被新计划覆盖。相容旧观察经复核后引用，历史总分不转作新目标成绩。</p><details open><summary>目标调整 · 2026-01-04 17:05 CST</summary><p><strong>Understand workplace instructions</strong> → <strong>读懂工作指令，并独立写出简短确认</strong></p><p>虚构学习者在第一课中途明确增加书面确认目标，并要求每次最多十五分钟；保留已经完成的观察活动、原输出断点和四分钟投入。</p><div class="table-scroll"><table><thead><tr><th scope="col">范围与工作量</th><th scope="col">修订前</th><th scope="col">修订后</th></tr></thead><tbody><tr><td>能力条目</td><td>1</td><td>2</td></tr><tr><td>逻辑课程</td><td>2</td><td>3</td></tr><tr><td>剩余预计分钟</td><td>16</td><td>26</td></tr></tbody></table></div><p>相容证据保留 0 项；部分适用 0 项；需要复查 1 项；新增要求 1 项；退出当前范围 0 项</p><p>修订时累计实际投入：4 分钟。可承接半课：1 项。当前进度按新范围计算；退出范围不等于完成。</p></details></section>
+<section class="section-block adaptive-panel"><div class="section-heading"><div><p class="eyebrow">ADAPTIVE TEACHING · CONTINUOUS MEMORY</p><h2>教学调整与学习排程</h2></div><p>记录原因 · 保留已学 · 检查效果</p></div><div class="course-stats"><div class="metric-card"><span>每次学习上限</span><strong>15 分钟</strong></div><div class="metric-card"><span>每周可用时间</span><strong>75 分钟</strong></div><div class="metric-card"><span>本次预测学习会话</span><strong>3 次</strong></div><div class="metric-card"><span>剩余活动工作量</span><strong>26 分钟</strong></div></div><p class="section-note">以下课次按当前目录的未完成活动分配，不改变逻辑课程编号。条件课次须先满足前置任务或日期；工作量周数不是毕业日期。实际学习时间与掌握程度分别记录。</p><details open><summary>可接续课次 · fictional-expanded-goal-15-minute-forecast</summary><div class="table-scroll"><table><thead><tr><th scope="col">次序</th><th scope="col">时间</th><th scope="col">学习任务</th><th scope="col">条件</th></tr></thead><tbody><tr><td>1</td><td>6 分钟</td><td>Read an instruction and confirm the next action / Transfer to a new instruction · 6 分钟</td><td>按当前断点接续</td></tr><tr><td>2</td><td>10 分钟</td><td>Confirm a changed schedule / Observe and explain · 4 分钟；Confirm a changed schedule / Transfer to a new instruction · 6 分钟</td><td>满足前置条件后</td></tr><tr><td>3</td><td>10 分钟</td><td>写出简短、准确的工作确认 / Observe and explain · 4 分钟；写出简短、准确的工作确认 / Transfer to a new instruction · 6 分钟</td><td>满足前置条件后</td></tr></tbody></table></div></details><details><summary>教学调整记录 · 1 条</summary><div class="table-scroll"><table><thead><tr><th scope="col">时间</th><th scope="col">动作</th><th scope="col">原因</th><th scope="col">后续核查</th></tr></thead><tbody><tr><td>2026-01-04 17:10 CST</td><td>调整课时安排</td><td>Repack unfinished activities; preserve curriculum IDs, goals, completed evidence and actual time</td><td>Review the forecast after the next saved lesson or new time preference</td></tr></tbody></table></div></details></section>
+<section class="section-block evidence-panel quality-panel" aria-labelledby="quality-title"><div class="section-heading"><div><p class="eyebrow">ASSESSMENT QUALITY</p><h2 id="quality-title">测评质量记录</h2></div><p>审查结论与原成绩分别保存。</p></div><p class="empty-note">未提供与本版档案绑定的审查记录。</p><p class="section-note">原有作答、成绩和续学断点继续保留；此处没有把未审查记录标为已通过。</p></section>
+<section class="next-panel"><p class="eyebrow">NEXT SESSION</p><h2>下一步</h2>
+<ul><li>继续课程「Read an instruction and confirm the next action」（lesson-one），从活动「Transfer to a new instruction」（act-output）接续。</li><li>针对「Identify and confirm an instruction」补证：接续原输出活动，用一条未见工作指令独立确认人物、动作和期限；保留首答与帮助条件。</li><li>针对「Write a concise work confirmation」补证：先用新的工作情境写出简短确认，核对动作与期限；根据首答决定后续写作支持。</li></ul>
+</section>
+<section class="section-block materials-panel"><div class="section-heading"><div><p class="eyebrow">PERSONAL KNOWLEDGE</p><h2>个人学习资料</h2></div><p>只统计已经归档的学习条目。</p></div><div class="material-grid">
+<details class="material-card"><summary><span>生词</span><strong>0 <small>条</small></strong></summary>
+<p class="empty-note">尚无记录，等待整理入库。</p>
+</details>
+<details class="material-card"><summary><span>短语</span><strong>0 <small>条</small></strong></summary>
+<p class="empty-note">尚无记录，等待整理入库。</p>
+</details>
+<details class="material-card"><summary><span>重点句</span><strong>0 <small>条</small></strong></summary>
+<p class="empty-note">尚无记录，等待整理入库。</p>
+</details>
+<details class="material-card"><summary><span>文章</span><strong>0 <small>条</small></strong></summary>
+<p class="empty-note">尚无记录，等待整理入库。</p>
+</details>
+<details class="material-card"><summary><span>易错点</span><strong>0 <small>条</small></strong></summary>
+<p class="empty-note">尚无记录，等待整理入库。</p>
+</details>
+</div><p class="section-note">条目为 0 表示尚未整理入库，不表示没有生词或已经掌握。</p></section>
+<noscript><p class="no-script">本报告可离线查看。图表、数值与逐题展开均可用；开启 JavaScript 后可使用题目筛选、动效开关与打印按钮。</p></noscript>
+</main>
+<footer class="site-footer"><p>依据已保存证据生成的静态快照。分数、完成状态与核验时间按各自来源展示；新增学习记录后需重新生成报告。</p><span class="footer-mark">EVIDENCE → PRACTICE → PROGRESS</span></footer>
+<script>
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  root.classList.add('enhanced');
+  var motion = document.getElementById('motion-toggle');
+  var preference = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var manualMotion = false;
+  function setMotion(paused) {
+    root.classList.toggle('motion-off', paused);
+    root.classList.toggle('motion-on', !paused);
+    motion.setAttribute('aria-pressed', String(paused));
+    motion.querySelector('span').textContent = paused ? '开启动效' : '暂停动效';
+  }
+  setMotion(Boolean(preference && preference.matches));
+  motion.addEventListener('click', function () { manualMotion = true; setMotion(motion.getAttribute('aria-pressed') !== 'true'); });
+  if (preference && preference.addEventListener) {
+    preference.addEventListener('change', function (event) { if (!manualMotion) setMotion(event.matches); });
+  }
+  document.querySelectorAll('.item-evidence').forEach(function (section) {
+    var cards = Array.from(section.querySelectorAll('.item-card'));
+    var count = section.querySelector('.evidence-count');
+    var originalCount = count.textContent;
+    section.querySelectorAll('[data-filter]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var filter = button.dataset.filter;
+        var shown = 0;
+        cards.forEach(function (card) {
+          var visible = filter === 'all' || (filter === 'guessed' ? card.dataset.guessed === 'true' : card.dataset.outcome === filter);
+          card.hidden = !visible;
+          if (visible) shown += 1;
+        });
+        section.querySelectorAll('[data-filter]').forEach(function (item) { item.setAttribute('aria-pressed', String(item === button)); });
+        count.textContent = filter === 'all' ? originalCount : button.textContent + '：' + shown + ' / ' + cards.length + ' 题';
+        section.querySelector('.filter-empty').hidden = shown !== 0;
+      });
+    });
+  });
+  var priorOpen = [];
+  function preparePrint() {
+    priorOpen = Array.from(document.querySelectorAll('details')).map(function (element) { return [element, element.open]; });
+    priorOpen.forEach(function (entry) { entry[0].open = true; });
+  }
+  function restorePrint() {
+    priorOpen.forEach(function (entry) { entry[0].open = entry[1]; });
+    priorOpen = [];
+  }
+  window.addEventListener('beforeprint', preparePrint);
+  window.addEventListener('afterprint', restorePrint);
+  document.getElementById('print-report').addEventListener('click', function () { window.print(); });
+}());
+</script>
+</body>
+</html>

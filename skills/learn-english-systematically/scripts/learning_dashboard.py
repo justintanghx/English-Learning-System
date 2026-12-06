@@ -640,7 +640,7 @@ def adaptive_view(state, tz):
         parts.append('<div class="course-stats">')
         stats = [("每次学习上限", number(constraints["session_minutes"]) + ' 分钟'),
                  ("每周可用时间", number(constraints["weekly_minutes"]) + ' 分钟'),
-                 ("本次预测课次", str(len(forecast["sessions"])) + ' 次'),
+                 ("本次预测学习会话", str(len(forecast["sessions"])) + ' 次'),
                  ("剩余活动工作量", number(forecast["remaining_minutes"]["likely_minutes"]) + ' 分钟')]
         for label, value in stats:
             parts.append('<div class="metric-card"><span>' + label + '</span><strong>' + safe(value) + '</strong></div>')
@@ -682,6 +682,52 @@ def adaptive_view(state, tz):
     return ''.join(parts)
 
 
+def goal_change_view(state, tz):
+    """Show accepted intent and scope separately from unchanged learning facts."""
+    from goal_management import metrics as goal_change_metrics
+    view = goal_change_metrics(state)
+    if view["status"] == "unchanged":
+        return ""
+    parts = ['<section class="section-block goal-change-panel"><div class="section-heading"><div>'
+             '<p class="eyebrow">GOAL &amp; COURSE REVIEW</p><h2>目标与课程变更</h2></div>'
+             '<p>旧成果保留 · 新范围单独计算</p></div>',
+             '<p class="section-note">讨论中的方案不会改变当前学习目标。各版进度使用自己的能力与课程分母；'
+             '退出范围不记为完成，原始作答、分数和实际投入不会被新计划覆盖。'
+             '相容旧观察经复核后引用，历史总分不转作新目标成绩。</p>']
+    labels = {"retained": "相容证据保留", "partial": "部分适用", "needs_check": "需要复查",
+              "new": "新增要求", "out_of_scope": "退出当前范围"}
+    kinds = {"goal_revision": "目标调整", "curriculum_restructure": "课程结构调整",
+             "rollback": "恢复先前目标意向"}
+    for revision in view["revisions"]:
+        impact = revision["impact"]
+        parts.append('<details open><summary>' + safe(kinds.get(revision["change_kind"], revision["change_kind"])) +
+                     ' · ' + date(revision["accepted_at"], tz) + '</summary>')
+        parts.append('<p><strong>' + safe(impact["old_goal_title"]) + '</strong> → <strong>' +
+                     safe(impact["new_goal_title"]) + '</strong></p><p>' + safe(revision["reason"]) + '</p>')
+        rows = [
+            ("能力条目", str(impact["old_ability_count"]), str(impact["new_ability_count"])),
+            ("逻辑课程", str(impact["old_lesson_count"]), str(impact["new_lesson_count"])),
+            ("剩余预计分钟", number(impact["old_remaining_minutes"]["likely_minutes"]),
+             number(impact["new_remaining_minutes"]["likely_minutes"])),
+        ]
+        parts.append(table(("范围与工作量", "修订前", "修订后"), rows))
+        counts = impact.get("mapping_counts", {})
+        parts.append('<p>' + '；'.join(label + ' ' + str(counts.get(key, 0)) + ' 项'
+                                     for key, label in labels.items()) + '</p>')
+        parts.append('<p>修订时累计实际投入：' + number(impact["original_actual_minutes"]) +
+                     ' 分钟。可承接半课：' + str(len(impact["preserved_partial_lesson_ids"])) +
+                     ' 项。当前进度按新范围计算；退出范围不等于完成。</p></details>')
+    outstanding = [p for p in view["proposals"] if p["status"] != "accepted"]
+    if outstanding:
+        parts.append('<details><summary>讨论与待定方案 · ' + str(len(outstanding)) + ' 项</summary>' +
+                     table(("方案", "拟定目标", "状态"), [
+                         (safe(p["id"]), safe(p["impact"]["new_goal_title"]),
+                          "已有新事实，需刷新影响" if p["status"] == "stale" else "尚未生效")
+                         for p in outstanding]) + '</details>')
+    parts.append('</section>')
+    return ''.join(parts)
+
+
 def render_page(state, goals, verification_receipt=None, quality_review=None):
     tz = state["profile"].get("timezone", "UTC")
     parts = ['<div class="snapshot-meta"><p><strong>' + safe(state["profile"].get("display_name") or "学习者") +
@@ -700,6 +746,7 @@ def render_page(state, goals, verification_receipt=None, quality_review=None):
             parts.append(goal_view(g, g["goal_id"] == state["active_goal_id"], tz))
         parts.append('</section>')
     parts.append(curriculum_view(state, goals, tz))
+    parts.append(goal_change_view(state, tz))
     parts.append(adaptive_view(state, tz))
     parts.append(quality_view(state, tz, quality_review))
     if state["next_actions"]:

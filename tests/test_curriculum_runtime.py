@@ -650,6 +650,78 @@ class CurriculumTests(unittest.TestCase):
         state["active_curriculum_id"] = None
         self.assertTrue(any("active_curriculum_id is required" in e for e in engine.validate(state)))
 
+    def test_multigeneration_history_cannot_credit_one_source_to_two_lessons(self):
+        """A restored task can continue once; a separately planned repetition needs new work."""
+        from test_goal_management import proposal_spec, acceptance, apply, goals, BASE
+
+        def accept_spec(state, spec, revision_id, at):
+            pending = apply(state, goals.propose(state, spec, BASE))
+            approved = acceptance(pending, revision_id, at, proposal_id=spec["id"])
+            return apply(pending, goals.accept(pending, approved, BASE))
+
+        for status, minutes, activities in (("completed", 10, ["act-video", "act-output"]),
+                                             ("paused", 4, ["act-video"])):
+            with self.subTest(status=status):
+                initial = fictional_state()
+                initial["lesson_events"] = [event(status=status, activities=activities, minutes=minutes)]
+                original_events = copy.deepcopy(initial["lesson_events"])
+                original_plan = copy.deepcopy(initial["curriculum_plans"][0])
+
+                # Retire the task from an intermediate course without deleting its work.
+                retire = proposal_spec(initial, "retire-source", at="2026-01-04T09:00:00Z")
+                retire["proposed_curriculum"]["lessons"][0]["id"] = "lesson-intermediate"
+                retire["proposed_curriculum"]["lessons"][1]["prerequisite_lesson_ids"] = ["lesson-intermediate"]
+                retire["lesson_mapping"]["lesson-one"] = None
+                middle = accept_spec(initial, retire, "retire-source-revision", "2026-01-04T09:05:00Z")
+
+                # A later accepted rollback explicitly resumes the original historical task.
+                restore = proposal_spec(middle, "restore-source", at="2026-01-06T09:00:00Z")
+                restore.update(change_kind="rollback", rollback_of_goal_id=initial["active_goal_id"])
+                restore["proposed_goal"] = {**copy.deepcopy(initial["goal_versions"][0]), "id": "goal-source-restored"}
+                restore["proposed_curriculum"] = {**copy.deepcopy(original_plan), "id": "plan-source-restored"}
+                restore["lesson_mapping"] = {"lesson-intermediate": None, "lesson-two": "lesson-two"}
+                historical = {"from_plan_id": original_plan["id"],
+                              "from_plan_sha256": original_plan["definition_sha256"],
+                              "from_lesson_id": "lesson-one", "to_lesson_id": "lesson-one"}
+                restore["historical_lesson_mappings"] = [historical]
+                restored = accept_spec(middle, restore, "restore-source-revision", "2026-01-06T09:05:00Z")
+
+                # Carry the restored task through another generation; add a fresh repetition.
+                repeat = proposal_spec(restored, "new-repetition", at="2026-01-08T09:00:00Z")
+                repeat["proposed_goal"]["units"][0]["planned_minutes"] = 30
+                extra = copy.deepcopy(repeat["proposed_curriculum"]["lessons"][0])
+                extra.update(id="lesson-separate-repetition", order=3,
+                             title="A separately planned repetition requiring its own work")
+                repeat["proposed_curriculum"]["lessons"].append(extra)
+                current = accept_spec(restored, repeat, "new-repetition-revision", "2026-01-08T09:05:00Z")
+                self.assertEqual([], curriculum.validate_state(current))
+                course = curriculum.curriculum_metrics(current)
+                continued = next(lesson for lesson in course["lessons"] if lesson["id"] == "lesson-one")
+                separate = next(lesson for lesson in course["lessons"] if lesson["id"] == extra["id"])
+                self.assertEqual(status, continued["status"])
+                self.assertEqual(set(activities), set(continued["completed_activity_ids"]))
+                self.assertEqual("act-output" if status == "paused" else None, continued["resume_activity_id"])
+                self.assertEqual("planned", separate["status"])
+                self.assertEqual([], separate["completed_activity_ids"])
+                self.assertEqual(0, separate["actual_minutes"])
+                self.assertEqual(minutes, course["actual_minutes"])
+                self.assertEqual(minutes, sum(lesson["actual_minutes"] for lesson in course["lessons"]))
+                self.assertEqual(1 if status == "completed" else 0, course["completed_lessons"])
+                self.assertEqual(original_events, current["lesson_events"])
+                self.assertEqual([], current["observations"])
+
+                # A resealed hand-written target must not reuse that older ancestor a second time.
+                forged = copy.deepcopy(current)
+                target = forged["curriculum_plans"][-1]
+                target["change"]["historical_lesson_mappings"] = [{**historical, "to_lesson_id": extra["id"]}]
+                target["definition_sha256"] = curriculum.plan_digest(target)
+                forged["goal_revisions"][-1]["to_plan_sha256"] = target["definition_sha256"]
+                errors = curriculum.validate_state(forged)
+                self.assertTrue(any("lineage" in error.lower() for error in errors), errors)
+                with self.assertRaisesRegex(ValueError, "lineage"):
+                    curriculum.curriculum_metrics(forged)
+                self.assertEqual(original_events, forged["lesson_events"])
+
     def test_cli_seals_new_file_without_rewriting_original(self):
         state = fictional_state()
         del state["curriculum_plans"][0]["definition_sha256"]

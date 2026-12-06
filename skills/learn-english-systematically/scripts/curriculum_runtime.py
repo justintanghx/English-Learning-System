@@ -54,6 +54,47 @@ def _rows(value, label, errors, *, empty=False):
     return dict(zip(ids, value))
 
 
+def lesson_source_lineage(plan_id, lesson_id, plans, *, _visiting=None, _memo=None):
+    """Return every identified source behind a lesson's continuity mappings.
+
+    Use mapping identities rather than titles or evidence text. Including the
+    complete ancestry is deliberately conservative: changing a later contract
+    cannot make the same earlier work available for credit a second time.
+    """
+    identity = (plan_id, lesson_id)
+    visiting = set() if _visiting is None else set(_visiting)
+    memo = {} if _memo is None else _memo
+    if identity in visiting:
+        raise ValueError("curriculum lesson source lineage contains a cycle")
+    if identity in memo:
+        return set(memo[identity])
+    plan = plans.get(plan_id)
+    if not plan or lesson_id not in {lesson.get("id") for lesson in plan.get("lessons", [])}:
+        raise ValueError("curriculum lesson source lineage references an unknown plan or lesson")
+    visiting.add(identity)
+    result = {identity}
+    change = plan.get("change", {})
+    if not isinstance(change, dict):
+        raise ValueError("curriculum lesson source lineage requires a structured change record")
+    prior = plan.get("supersedes_plan_id")
+    mapping = change.get("lesson_mapping", {})
+    if not isinstance(mapping, dict):
+        raise ValueError("curriculum lesson source lineage requires a structured direct mapping")
+    if prior is not None:
+        for source_id, target_id in mapping.items():
+            if target_id == lesson_id:
+                result.update(lesson_source_lineage(prior, source_id, plans, _visiting=visiting, _memo=memo))
+    history = change.get("historical_lesson_mappings", [])
+    if not isinstance(history, list) or any(not isinstance(row, dict) for row in history):
+        raise ValueError("curriculum lesson source lineage requires structured historical mappings")
+    for row in history:
+        if row.get("to_lesson_id") == lesson_id:
+            result.update(lesson_source_lineage(row.get("from_plan_id"), row.get("from_lesson_id"), plans,
+                                                _visiting=visiting, _memo=memo))
+    memo[identity] = set(result)
+    return result
+
+
 def _learning_spec(lesson):
     # Labels and scheduling are not evidence standards. In particular, spending
     # a different estimated duration does not erase work already demonstrated.
@@ -126,7 +167,7 @@ def _budget_override(plan, goal, plans, frozen, errors):
     return amounts
 
 
-def _plan_errors(plan, goals, plans, learner_id, allow_unsealed):
+def _plan_errors(plan, goals, plans, learner_id, allow_unsealed, goal_revisions=()):
     errors = []
     label = "curriculum " + str(plan.get("id"))
     if plan.get("schema_version") != SCHEMA_VERSION or plan.get("learner_id") != learner_id:
@@ -288,7 +329,22 @@ def _plan_errors(plan, goals, plans, learner_id, allow_unsealed):
                 errors.append(label + ": previous plan digest differs")
             if (prior.get("goal_id") != plan.get("goal_id")
                     or prior.get("goal_definition_sha256") != plan.get("goal_definition_sha256")):
-                errors.append(label + ": curriculum revision must preserve its frozen goal binding")
+                accepted = [r for r in goal_revisions if isinstance(r, dict)
+                            and r.get("id") == change.get("goal_revision_id")
+                            and r.get("status") == "accepted"
+                            and r.get("learner_id") == learner_id
+                            and r.get("from_goal_id") == prior.get("goal_id")
+                            and r.get("to_goal_id") == plan.get("goal_id")
+                            and r.get("from_goal_sha256") == prior.get("goal_definition_sha256")
+                            and r.get("to_goal_sha256") == plan.get("goal_definition_sha256")
+                            and r.get("from_plan_id") == prior_id
+                            and r.get("to_plan_id") == plan.get("id")
+                            and r.get("from_plan_sha256") == prior.get("definition_sha256")
+                            and r.get("to_plan_sha256") == plan.get("definition_sha256")
+                            and r.get("acceptance_ref") == change.get("approval_ref")
+                            and _time(r.get("accepted_at")) == _time(change.get("approved_at"))]
+                if len(accepted) != 1:
+                    errors.append(label + ": curriculum revision must preserve its frozen goal binding or bind an accepted goal revision")
             if any(not _text(change.get(k)) for k in ("reason", "approval_ref")) or not _time(change.get("approved_at")):
                 errors.append(label + ": revision needs reason and explicit learner approval")
             elif frozen and _time(change["approved_at"]) > frozen:
@@ -302,6 +358,50 @@ def _plan_errors(plan, goals, plans, learner_id, allow_unsealed):
                 errors.append(label + ": lesson_mapping must account for every previous lesson")
             elif len([v for v in mapping.values() if v is not None]) != len({v for v in mapping.values() if v is not None}):
                 errors.append(label + ": many-to-one completion migration is forbidden")
+            history = change.get("historical_lesson_mappings", [])
+            if not isinstance(history, list) or any(not isinstance(row, dict) for row in history):
+                errors.append(label + ": historical lesson mappings must be an object array")
+            elif history:
+                authorized = any(isinstance(row, dict) and row.get("status") == "accepted"
+                                 and row.get("id") == change.get("goal_revision_id")
+                                 and row.get("to_plan_id") == plan.get("id")
+                                 and row.get("to_plan_sha256") == plan.get("definition_sha256")
+                                 for row in goal_revisions)
+                if not authorized:
+                    errors.append(label + ": historical lesson continuity requires an accepted goal revision")
+                used_targets = {value for value in mapping.values() if value is not None} if isinstance(mapping, dict) else set()
+                used_sources = {(prior_id, source_id) for source_id, target_id in mapping.items()
+                                if target_id is not None} if isinstance(mapping, dict) else set()
+                used_lineage = set()
+                for source_plan_id, source_lesson_id in used_sources:
+                    try:
+                        lineage = lesson_source_lineage(source_plan_id, source_lesson_id, plans)
+                        if used_lineage & lineage:
+                            errors.append(label + ": direct lesson mappings reuse the same source lineage")
+                        used_lineage.update(lineage)
+                    except ValueError as error:
+                        errors.append(label + ": " + str(error))
+                for row in history:
+                    source = plans.get(row.get("from_plan_id"))
+                    source_lesson_ids = {lesson.get("id") for lesson in source.get("lessons", [])} if source else set()
+                    identity = (row.get("from_plan_id"), row.get("from_lesson_id"))
+                    if (not source or source.get("learner_id") != learner_id
+                            or row.get("from_plan_sha256") != source.get("definition_sha256")
+                            or row.get("from_lesson_id") not in source_lesson_ids
+                            or row.get("to_lesson_id") not in lessons
+                            or not _time(source.get("frozen_at")) or not frozen
+                            or _time(source["frozen_at"]) >= frozen):
+                        errors.append(label + ": historical lesson source, seal or chronology differs")
+                    try:
+                        lineage = lesson_source_lineage(*identity, plans)
+                    except ValueError as error:
+                        errors.append(label + ": " + str(error))
+                        lineage = set()
+                    if row.get("to_lesson_id") in used_targets or identity in used_sources or used_lineage & lineage:
+                        errors.append(label + ": historical lesson continuity requires one source per target without duplication; source lineage overlaps")
+                    used_targets.add(row.get("to_lesson_id"))
+                    used_sources.add(identity)
+                    used_lineage.update(lineage)
     elif "change" in plan:
         errors.append(label + ": change record requires previous plan")
     return errors
@@ -324,7 +424,24 @@ def _unique_events(state, errors):
     return list(result.values())
 
 
-def _progress(plan, plans, events, cache, readiness_events=()):
+def _goal_bound_lesson(lesson, goal):
+    """Compare actual ability contracts, including renamed atoms, across goals.
+
+    Weight and prerequisite routing do not change the evidence standard. All
+    other atom fields, including its title and criteria, remain semantic.
+    """
+    result = copy.deepcopy(lesson)
+    if goal is not None:
+        from goal_management import _goal_context
+        result["goal_evidence_context"] = _goal_context(goal)
+        atoms = {a["id"]: a for a in goal.get("atoms", [])}
+        result["atom_ids"] = sorted(
+            [{k: v for k, v in atoms[aid].items() if k not in ("id", "weight", "prerequisites")}
+             for aid in lesson.get("atom_ids", [])], key=canonical)
+    return result
+
+
+def _progress(plan, plans, events, cache, readiness_events=(), goals=None):
     if plan["id"] in cache:
         return cache[plan["id"]]
     result = {l["id"]: {"status": "planned", "completed_activity_ids": [], "evidence_refs": [],
@@ -335,26 +452,35 @@ def _progress(plan, plans, events, cache, readiness_events=()):
                          "readiness_evidence_refs": [], "readiness_reason": None,
                          "readiness_at": None} for l in plan["lessons"]}
     prior_id = plan.get("supersedes_plan_id")
-    if prior_id in plans and plans[prior_id].get("goal_definition_sha256") == plan.get("goal_definition_sha256"):
-        prior = plans[prior_id]
-        prior_progress = _progress(prior, plans, events, cache, readiness_events)
+    sources = []
+    if prior_id in plans and (
+            plans[prior_id].get("goal_definition_sha256") == plan.get("goal_definition_sha256")
+            or (goals is not None and plan.get("change", {}).get("goal_revision_id"))):
+        sources.append((plans[prior_id], plan["change"]["lesson_mapping"]))
+    if goals is not None and plan.get("change", {}).get("goal_revision_id"):
+        for mapping in plan["change"].get("historical_lesson_mappings", []):
+            sources.append((plans[mapping["from_plan_id"]], {mapping["from_lesson_id"]: mapping["to_lesson_id"]}))
+    for prior, lesson_mapping in sources:
+        prior_progress = _progress(prior, plans, events, cache, readiness_events, goals)
         old_lessons = {l["id"]: l for l in prior["lessons"]}
         new_lessons = {l["id"]: l for l in plan["lessons"]}
-        for old_id, new_id in plan["change"]["lesson_mapping"].items():
+        for old_id, new_id in lesson_mapping.items():
             if not new_id:
                 continue
             old, new, previous = old_lessons[old_id], new_lessons[new_id], prior_progress[old_id]
-            if _lesson_signature(old) == _lesson_signature(new):
+            old_spec = _goal_bound_lesson(old, goals.get(prior["goal_id"]) if goals else None)
+            new_spec = _goal_bound_lesson(new, goals.get(plan["goal_id"]) if goals else None)
+            if _lesson_signature(old_spec) == _lesson_signature(new_spec):
                 # Partial progress, exact cursor, readiness and verified material
                 # bindings have the same continuity guarantees as completed work.
                 result[new_id] = copy.deepcopy(previous)
                 if previous["status"] == "completed":
-                    result[new_id]["completion_source"] = "mapped:" + prior_id + "/" + old_id
+                    result[new_id]["completion_source"] = "mapped:" + prior["id"] + "/" + old_id
             else:
                 row = result[new_id]
                 old_activities = {a["id"]: a for a in old["activities"]}
                 kept = {a["id"] for a in new["activities"] if a["id"] in old_activities
-                        and _activity_signature(old_activities[a["id"]], old) == _activity_signature(a, new)}
+                        and _activity_signature(old_activities[a["id"]], old_spec) == _activity_signature(a, new_spec)}
                 row["completed_activity_ids"] = sorted(set(previous["completed_activity_ids"]) & kept)
                 row["activity_evidence"] = {aid: copy.deepcopy(refs)
                                             for aid, refs in previous["activity_evidence"].items() if aid in kept}
@@ -435,7 +561,8 @@ def _validate_state(state, allow_unsealed=False):
     plans = _rows(state.get("curriculum_plans", []), "curriculum_plans", errors, empty=True)
     goals = {g["id"]: g for g in state.get("goal_versions", []) if isinstance(g, dict) and _text(g.get("id"))}
     for plan in plans.values():
-        errors.extend(_plan_errors(plan, goals, plans, state.get("learner_id"), allow_unsealed))
+        errors.extend(_plan_errors(plan, goals, plans, state.get("learner_id"), allow_unsealed,
+                                   state.get("goal_revisions", [])))
     active = state.get("active_curriculum_id")
     if active is None and any(p.get("goal_id") == state.get("active_goal_id") for p in plans.values()):
         errors.append("active_curriculum_id is required for the accepted active-goal catalogue")
@@ -559,7 +686,7 @@ def _validate_state(state, allow_unsealed=False):
         plan = plans[event["plan_id"]]
         lesson = next(l for l in plan["lessons"] if l["id"] == event["lesson_id"])
         known_readiness = [r for r in readiness if _time(r["occurred_at"]) <= _time(event["occurred_at"])]
-        before = _progress(plan, plans, ordered[:index], {}, known_readiness)
+        before = _progress(plan, plans, ordered[:index], {}, known_readiness, goals)
         # Preparing materials is allowed in advance; actual participation is not.
         # Gate partial evidence too, so an early practice attempt cannot later be
         # relabelled as a delayed-retention lesson by an empty completion event.
@@ -574,7 +701,7 @@ def _validate_state(state, allow_unsealed=False):
             errors.append("lesson participation precedes its release window: " + event["id"])
         if event["status"] != "completed":
             continue
-        progress = _progress(plan, plans, ordered[:index + 1], {}, known_readiness)
+        progress = _progress(plan, plans, ordered[:index + 1], {}, known_readiness, goals)
         row = progress[lesson["id"]]
         required = set(lesson["completion"]["required_activity_ids"])
         if not required <= set(row["completed_activity_ids"]) or not row["evidence_refs"]:
@@ -630,7 +757,8 @@ def curriculum_metrics(state, plan_id=None, at=None):
         raise ValueError("Curriculum metrics time must include a timezone")
     events = [e for e in _unique_events(state, []) if _time(e["occurred_at"]) <= current]
     readiness = [e for e in state.get("readiness_events", []) if _time(e["occurred_at"]) <= current]
-    progress = _progress(plan, plans, events, {}, readiness)
+    goals = {g["id"]: g for g in state.get("goal_versions", [])}
+    progress = _progress(plan, plans, events, {}, readiness, goals)
     lessons = [{**copy.deepcopy(l), **progress[l["id"]]} for l in sorted(plan["lessons"], key=lambda l: l["order"])]
     for lesson in lessons:
         availability, available_at = _availability(lesson, progress, current)
@@ -685,7 +813,8 @@ def main():
             sub.add_argument("--out", required=True)
     args = parser.parse_args()
     try:
-        state = json.loads(Path(args.state).read_text(encoding="utf-8"))
+        from learning_archive import read_object
+        state, _ = read_object(args.state)
         errors = validate_state(state, allow_unsealed=args.command == "seal")
         if errors:
             raise ValueError("; ".join(errors))

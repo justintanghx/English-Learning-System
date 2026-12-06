@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-06",
+  "timezone": "Asia/Shanghai",
+  "source_bytes": 90187,
+  "source_sha256": "59535c9e3e5f476938d3b43116d1e56961936267120e8db65a77f323d831dce5",
+  "previous_source_sha256": "b6045c35e8276a5c7e44edb052bc4ab87311d3d4f6fbb63fd18037af6fb0ba8f",
+  "saved_reloaded_and_exact_readback": true,
+  "checks": [
+    {
+      "function": "testEnglishFinalApplicabilityCompatibility",
+      "status": "fictional_final_applicability_compatibility_verified",
+      "checks": 9,
+      "drive_writes": 0,
+      "production_configuration_changed": false,
+      "trigger_changes": 0,
+      "scope": "publication_binding_and_history_only"
+    },
+    {
+      "function": "testEnglishCurriculumCompatibility",
+      "status": "fictional_curriculum_compatibility_verified",
+      "checks": 6,
+      "drive_writes": 0,
+      "production_configuration_changed": false,
+      "trigger_changes": 0,
+      "scope": "publication_binding_and_history_only"
+    },
+    {
+      "function": "testEnglishAdaptiveCompatibility",
+      "status": "fictional_adaptive_compatibility_verified",
+      "checks": 12,
+      "drive_writes": 0,
+      "production_configuration_changed": false,
+      "trigger_changes": 0,
+      "scope": "publication_binding_and_history_only",
+      "mastery_changes": 0
+    },
+    {
+      "function": "testEnglishGoalChangeCompatibility",
+      "status": "fictional_goal_change_compatibility_verified",
+      "checks": 7,
+      "drive_writes": 0,
+      "production_configuration_changed": false,
+      "trigger_changes": 0,
+      "scope": "publication_binding_and_history_only"
+    }
+  ],
+  "total_checks": 34,
+  "executed_on_existing_cloud_project": true,
+  "script_properties_count": 3,
+  "script_property_strings_unchanged": true,
+  "trigger_count": 1,
+  "trigger_handler": "runEnglishSyncOnce",
+  "trigger_deployment": "Head",
+  "trigger_interval_minutes": 15,
+  "trigger_changes": 0,
+  "production_sync_manually_executed": false,
+  "real_learner_records_read_or_modified": false,
+  "scope": "Source update, readback, pure in-memory compatibility checks, and current settings verification. Not a new Drive transport roundtrip."
+}

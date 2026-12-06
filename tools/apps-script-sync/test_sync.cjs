@@ -126,6 +126,7 @@ function finalReferenceFixture() {
   const g = goalChangeFixture();
   const source = {id: 'fictional-original-final', goal_id: g.first.goal_id, kind: 'final', occurred_at: '2026-01-01T10:00:00Z', original_answers: ['UNCHANGED']};
   g.proposal.change_kind = 'curriculum_restructure';
+  g.revision.change_kind = g.proposal.change_kind;
   g.proposal.final_applicability = {source_goal_id: source.goal_id, assessment_id: source.id, assessment_sha256: hash(json(source)), comparison_key_sha256: hash('fictional equivalent comparison conditions'), review: {reviewer: 'Fictional reviewer', reviewed_at: '2026-01-02T08:50:00Z', evidence_ref: 'fictional-review', scope_matches: true, conditions_match: true}};
   g.revision.final_applicability = copy(g.proposal.final_applicability);
   g.f = adaptiveFixture({assessments: [source], goal_proposals: [g.proposal], goal_revisions: [], assessment_applicability_events: []});
@@ -405,6 +406,16 @@ test('accepted final applicability must match the immutable proposal exactly', (
     reason(run(g.f), 'goal_revision_final_applicability_changed'); assert.equal(g.f.s.writes, 0);
   }
 });
+test('an accepted revision cannot change or omit the reviewed proposal kind', () => {
+  for (const kind of ['goal_revision', 'rollback', undefined]) {
+    const g = finalReferenceFixture(); acceptGoalFixture(g);
+    updateCheckpoint(g.f, n => {
+      if (kind === undefined) delete n.goal_revisions[0].change_kind;
+      else n.goal_revisions[0].change_kind = kind;
+    });
+    reason(run(g.f), 'goal_revision_kind_changed'); assert.equal(g.f.s.writes, 0);
+  }
+});
 test('reference revocation and source withdrawal append without altering original answers or scores', () => {
   for (const kind of ['revoke_reference', 'withdraw_source']) {
     const g = finalReferenceFixture(); acceptGoalFixture(g);
@@ -445,7 +456,7 @@ test('callable final applicability cloud smoke requires no Google services or re
   }
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'Code.gs'), 'utf8'), isolated);
   const result = isolated.testEnglishFinalApplicabilityCompatibility();
-  assert.equal(result.status, 'fictional_final_applicability_compatibility_verified'); assert.equal(result.checks, 8);
+  assert.equal(result.status, 'fictional_final_applicability_compatibility_verified'); assert.equal(result.checks, 9);
   assert.equal(result.drive_writes, 0); assert.equal(result.production_configuration_changed, false); assert.equal(result.trigger_changes, 0);
 });
 test('callable curriculum cloud smoke test uses no Google services or persistent state', () => {

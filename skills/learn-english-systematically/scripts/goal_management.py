@@ -15,8 +15,9 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import curriculum_runtime as curriculum
+import learning_engine as engine
 
-HISTORIES = ("goal_proposals", "goal_revisions")
+HISTORIES = ("goal_proposals", "goal_revisions", "assessment_applicability_events")
 MAPPING_STATUSES = {"retained", "partial", "needs_check", "new", "out_of_scope"}
 CHANGE_KINDS = {"goal_revision", "curriculum_restructure", "rollback"}
 _VOLATILE = {"goal_proposals", "revision", "updated_at", "event_ids", "sync",
@@ -339,6 +340,11 @@ def _proposal_check(state, proposal, *, live=False):
     _require(all(_text(proposal.get(k)) for k in ("request_ref", "reason")), "Proposal needs the learner's actual request and reason")
     _require(proposal.get("change_kind") in CHANGE_KINDS and _sha(proposal.get("basis_sha256")), "Unknown change kind or missing learning basis")
     _require(proposal.get("definition_sha256") == proposal_digest(proposal), "Proposal digest mismatch")
+    if live:
+        # Check the entire baseline before re-evaluating individual evidence
+        # rows, so newly appended failures cannot masquerade as a broken archive.
+        _require(basis_digest(state) == proposal["basis_sha256"],
+                 "Proposal is stale; learning facts or current commitments changed, so refresh the impact preview")
     goals = {g["id"]: g for g in state.get("goal_versions", [])}
     plans = {p["id"]: p for p in state.get("curriculum_plans", [])}
     source, prior = goals.get(proposal.get("from_goal_id")), plans.get(proposal.get("from_plan_id"))
@@ -385,6 +391,7 @@ def _proposal_check(state, proposal, *, live=False):
         _require(state.get("active_goal_id") == source["id"] and state.get("active_curriculum_id") == prior["id"]
                  and basis_digest(state) == proposal["basis_sha256"] and proposal.get("timezone") == state["profile"]["timezone"],
                  "Proposal is stale; learning facts or current commitments changed, so refresh the impact preview")
+    _check_final_reference(state, proposal, source, target, live=live)
 
 
 def _revision(proposal, goal, plan, spec):
@@ -397,7 +404,9 @@ def _revision(proposal, goal, plan, spec):
         "to_goal_id": goal["id"], "to_goal_sha256": goal["definition_sha256"],
         "from_plan_id": proposal["from_plan_id"], "from_plan_sha256": proposal["from_plan_sha256"],
         "to_plan_id": plan["id"], "to_plan_sha256": plan["definition_sha256"],
-        "mappings": copy.deepcopy(proposal["mappings"]), "impact": copy.deepcopy(proposal["impact"])}
+        "mappings": copy.deepcopy(proposal["mappings"]), "impact": copy.deepcopy(proposal["impact"]),
+        **({"final_applicability": copy.deepcopy(proposal["final_applicability"])}
+           if "final_applicability" in proposal else {})}
 
 
 def _preview(state, proposal, at):
@@ -518,6 +527,8 @@ def propose(state, spec, base_sha256):
         "constraints": copy.deepcopy(spec.get("constraints")), "impact": {}}
     if "rollback_of_goal_id" in spec:
         row["rollback_of_goal_id"] = spec["rollback_of_goal_id"]
+    if "final_applicability" in spec:
+        row["final_applicability"] = copy.deepcopy(spec["final_applicability"])
     _require(row["proposed_goal"].get("id") not in {g["id"] for g in state["goal_versions"]}, "Proposed goal id already exists")
     _require(row["proposed_curriculum"].get("id") not in {p["id"] for p in state.get("curriculum_plans", [])}, "Proposed curriculum id already exists")
     _check_mappings(state, row, generated=True)
@@ -603,6 +614,7 @@ def validate_state(state):
         revisions = _index(state.get("goal_revisions", []), "goal_revisions")
         goals = {g["id"]: g for g in state.get("goal_versions", [])}
         plans = {p["id"]: p for p in state.get("curriculum_plans", [])}
+        _check_applicability_history(state)
         for proposal in proposals.values():
             _proposal_check(state, proposal)
         consumed, successors = set(), set()
@@ -643,8 +655,23 @@ def validate_transition(before, after):
         old_revisions = {r["id"]: r for r in before.get("goal_revisions", [])}
         new_proposals = [p for p in after.get("goal_proposals", []) if p["id"] not in old_proposals]
         new_revisions = [r for r in after.get("goal_revisions", []) if r["id"] not in old_revisions]
+        old_applicability = {r["id"] for r in before.get("assessment_applicability_events", [])}
+        new_applicability = [r for r in after.get("assessment_applicability_events", []) if r["id"] not in old_applicability]
         _require(len(new_proposals) <= 1 and len(new_revisions) <= 1,
                  "Persist and review one goal decision at a time")
+        _require(len(new_applicability) <= 1 and not (new_applicability and (new_proposals or new_revisions)),
+                 "Persist a Final applicability revocation separately from goal decisions")
+        for row in new_applicability:
+            _check_applicability_event(before, row)
+            changes = _revocation_changes(before, row)
+            for field in ("status", "next_actions", "active_goal_id", "active_curriculum_id", "active_forecast_id", "profile", "baseline_at"):
+                expected = changes[field]["after"] if field in changes else before.get(field)
+                _require(after.get(field) == expected,
+                         "Final revocation must preserve unrelated state and reopen the current affected graduation with an explicit next action")
+            for field in ("goal_versions", "curriculum_plans", "observations", "assessments", "lesson_events", "sessions",
+                          "learning_items", "adaptation_policies", "adaptation_events", "planning_forecasts", "readiness_events", "voice_sessions"):
+                _require(before.get(field, []) == after.get(field, []),
+                         "Persist Final revocation separately from other learning facts")
         _require(not (new_proposals and new_revisions), "Archive the concrete proposal before accepting its exact fingerprint")
         for proposal in new_proposals:
             _proposal_check(before, proposal, live=True)
@@ -691,6 +718,270 @@ def metrics(state):
                       for r in state.get("goal_revisions", [])]}
 
 
+FINAL_APPLICABILITY_STATUSES = {
+    "missing", "current_goal_final", "current_final_not_eligible", "reused",
+    "revoked", "withdrawn", "superseded", "later_failure", "needs_review",
+    "incompatible",
+}
+
+
+def _final_goal_contract(goal):
+    """Compare capability, weighting and assessment meaning, never course IDs."""
+    atoms = [{"contract": atom_contract(atom), "weight": atom["weight"]}
+             for atom in goal.get("atoms", [])]
+    return engine.canonical({"atoms": sorted(atoms, key=engine.canonical),
+                             "score_weights": goal.get("score_weights"),
+                             "required_assessment_domains": sorted(engine.required_assessment_domains(goal)),
+                             "context": _goal_context(goal)})
+
+
+def _assessment_exposure_ids(state):
+    seen, exposed = set(), set()
+    for record in sorted(state.get("assessments", []),
+                         key=lambda a: engine.instant(a["occurred_at"])):
+        form_hash = record.get("form_sha256")
+        if not engine.hash_valid(form_hash):
+            continue
+        form_hash = form_hash.lower()
+        if form_hash in seen:
+            exposed.add(record["id"])
+        if record.get("responses") or record.get("performances"):
+            seen.add(form_hash)
+    return exposed
+
+
+def _final_record_eligible(state, record, goal, *, check_exposure=True):
+    """Use the engine's existing Final standard; do not invent a pass percent."""
+    if not record or record.get("kind") != "final":
+        return False
+    scores = engine.assessment_scores(
+        record, previously_exposed=check_exposure and record["id"] in _assessment_exposure_ids(state))
+    refs = record.get("capstone_evidence_refs", [])
+    return bool(record.get("review_status") in ("reviewed", "single_rater_disclosed")
+                and record.get("capstone_pass") is True
+                and isinstance(refs, list) and refs
+                and all(engine.nonempty_string(ref) for ref in refs)
+                and all(scores.get(domain) is not None
+                        for domain in engine.required_assessment_domains(goal)))
+
+
+def _final_source(state, assessment_id):
+    return next((a for a in state.get("assessments", []) if a.get("id") == assessment_id), None)
+
+
+def _source_withdrawn(state, assessment_id):
+    return any(row.get("kind") == "withdraw_source" and row.get("assessment_id") == assessment_id
+               for row in state.get("assessment_applicability_events", []))
+
+
+def _final_reference_status(state, reference, target_goal, revision_id=None):
+    """Live eligibility can change while immutable history remains valid."""
+    record = _final_source(state, reference.get("assessment_id"))
+    source_goal = next((g for g in state.get("goal_versions", [])
+                        if g.get("id") == reference.get("source_goal_id")), None)
+    if (not record or not source_goal or record.get("goal_id") != source_goal["id"]
+            or reference.get("assessment_sha256") != engine.digest(record)
+            or reference.get("comparison_key_sha256") != engine.digest(record.get("comparison_key"))
+            or _final_goal_contract(source_goal) != _final_goal_contract(target_goal)):
+        return "incompatible"
+    if revision_id and any(row.get("kind") == "revoke_reference" and row.get("revision_id") == revision_id
+                           for row in state.get("assessment_applicability_events", [])):
+        return "revoked"
+    if _source_withdrawn(state, record["id"]):
+        return "withdrawn"
+    if record.get("review_status") == "disputed":
+        return "needs_review"
+    if not _final_record_eligible(state, record, target_goal):
+        return "incompatible"
+    original_at = engine.instant(record["occurred_at"])
+    equal_goals = {g["id"] for g in state.get("goal_versions", [])
+                   if _final_goal_contract(g) == _final_goal_contract(target_goal)}
+    ordered = sorted(state.get("assessments", []), key=lambda a: engine.instant(a["occurred_at"]))
+    source_index = next(i for i, assessment in enumerate(ordered) if assessment["id"] == record["id"])
+    later_finals = [a for a in ordered[source_index + 1:]
+                    if a.get("kind") == "final" and a.get("goal_id") in equal_goals]
+    if later_finals:
+        return "needs_review" if any(a.get("review_status") == "disputed" for a in later_finals) else "superseded"
+    # A relevant failed observation in an intermediate expanded goal also counts.
+    # Exact atom meaning and the complete task context must both agree.
+    compatible_atoms = {}
+    contracts = {engine.canonical(atom_contract(a)) for a in target_goal.get("atoms", [])}
+    for goal in state.get("goal_versions", []):
+        if engine.canonical(_goal_context(goal)) != engine.canonical(_goal_context(target_goal)):
+            continue
+        for atom in goal.get("atoms", []):
+            if engine.canonical(atom_contract(atom)) in contracts:
+                compatible_atoms[(goal["id"], atom["id"])] = atom
+    relevant = [(o, compatible_atoms.get((o.get("goal_id"), o.get("atom_id"))))
+                for o in state.get("observations", [])
+                if engine.instant(o["occurred_at"]) >= original_at]
+    if any(atom is not None and obs.get("review_status") == "disputed" for obs, atom in relevant):
+        return "needs_review"
+    if any(atom is not None and engine.evidence_result(atom, obs) is False for obs, atom in relevant):
+        return "later_failure"
+    return "reused"
+
+
+def _check_final_reference(state, proposal, source_goal, target_goal, *, live=False):
+    reference = proposal.get("final_applicability")
+    if reference is None:
+        return
+    if proposal.get("change_kind") != "curriculum_restructure":
+        raise ValueError("Final applicability is allowed only for curriculum_restructure")
+    keys = {"source_goal_id", "assessment_id", "assessment_sha256", "comparison_key_sha256", "review"}
+    if not isinstance(reference, dict) or set(reference) != keys:
+        raise ValueError("Final applicability needs the exact source, assessment hashes and explicit review")
+    original_goal = next((g for g in state.get("goal_versions", [])
+                          if g.get("id") == reference["source_goal_id"]), None)
+    if (not original_goal or _final_goal_contract(source_goal) != _final_goal_contract(target_goal)
+            or _final_goal_contract(original_goal) != _final_goal_contract(target_goal)):
+        raise ValueError("Final applicability requires identical capability, weights, scope and assessment conditions")
+    record = _final_source(state, reference["assessment_id"])
+    if (not record or record.get("goal_id") != reference["source_goal_id"]
+            or reference["assessment_sha256"] != engine.digest(record)
+            or not engine.comparison_key_valid(record.get("comparison_key"))
+            or reference["comparison_key_sha256"] != engine.digest(record["comparison_key"])
+            or not _final_record_eligible(state, record, original_goal, check_exposure=False)):
+        raise ValueError("Final applicability requires an unchanged complete passing original Final and comparison key")
+    review = reference["review"]
+    if (not isinstance(review, dict)
+            or set(review) != {"reviewer", "reviewed_at", "evidence_ref", "scope_matches", "conditions_match"}
+            or not all(engine.nonempty_string(review.get(k)) for k in ("reviewer", "evidence_ref"))
+            or review.get("scope_matches") is not True or review.get("conditions_match") is not True):
+        raise ValueError("Final applicability requires an explicit matching-scope and conditions review")
+    if not engine.instant(record["occurred_at"]) <= engine.instant(review.get("reviewed_at")) <= engine.instant(proposal["occurred_at"]):
+        raise ValueError("Final applicability review must follow the original assessment and precede the proposal")
+    if live:
+        status = _final_reference_status(state, reference, target_goal)
+        if status != "reused":
+            raise ValueError("Final applicability is not currently eligible: " + status)
+
+
+def _graduation_source(record, target_goal_id, revision_id=None):
+    return {"assessment_id": record["id"], "source_goal_id": record["goal_id"],
+            "target_goal_id": target_goal_id, "revision_id": revision_id,
+            "occurred_at": record["occurred_at"], "kind": record["kind"],
+            "review_status": record.get("review_status")}
+
+
+def graduation_assessment(state, goal_id):
+    """Select a raw Final or an accepted applicability reference, without cloning."""
+    result = {"record": None, "source": None, "reused": False, "status": "missing", "eligible": False}
+    goal = next((g for g in state.get("goal_versions", []) if g.get("id") == goal_id), None)
+    if not goal:
+        return result
+    own = sorted([a for a in state.get("assessments", [])
+                  if a.get("goal_id") == goal_id and a.get("kind") == "final"],
+                 key=lambda a: engine.instant(a["occurred_at"]))
+    if own:
+        record = own[-1]
+        if _source_withdrawn(state, record["id"]):
+            status = "withdrawn"
+        elif record.get("review_status") == "disputed":
+            status = "needs_review"
+        else:
+            status = "current_goal_final" if _final_record_eligible(state, record, goal) else "current_final_not_eligible"
+        return {**result, "record": record, "source": _graduation_source(record, goal_id),
+                "status": status, "eligible": status == "current_goal_final"}
+    revisions = [r for r in state.get("goal_revisions", [])
+                 if r.get("status") == "accepted" and r.get("to_goal_id") == goal_id
+                 and r.get("change_kind") == "curriculum_restructure" and r.get("final_applicability")]
+    if len(revisions) != 1:
+        return result
+    revision = revisions[0]
+    reference = revision["final_applicability"]
+    record = _final_source(state, reference.get("assessment_id"))
+    status = _final_reference_status(state, reference, goal, revision["id"])
+    return {**result, "record": record,
+            "source": _graduation_source(record, goal_id, revision["id"]) if record else None,
+            "status": status, "reused": status == "reused", "eligible": status == "reused"}
+
+
+def _check_applicability_event(state, row):
+    base_keys = {"schema_version", "id", "learner_id", "occurred_at", "kind", "assessment_id",
+                 "assessment_sha256", "reason", "reviewer", "evidence_ref"}
+    if not isinstance(row, dict) or row.get("kind") not in {"revoke_reference", "withdraw_source"}:
+        raise ValueError("Assessment applicability events support revoke_reference or withdraw_source")
+    expected = base_keys | ({"revision_id", "revision_sha256"} if row["kind"] == "revoke_reference" else set())
+    if (set(row) != expected or row.get("schema_version") != "1.0" or row.get("learner_id") != state.get("learner_id")
+            or not _id(row.get("id"))
+            or not all(engine.nonempty_string(row.get(k)) for k in ("reason", "reviewer", "evidence_ref"))):
+        raise ValueError("Assessment applicability event identity, review or exact fields are invalid")
+    record = _final_source(state, row.get("assessment_id"))
+    if not record or record.get("kind") != "final" or row.get("assessment_sha256") != engine.digest(record):
+        raise ValueError("Assessment applicability event must bind an unchanged original Final")
+    earliest = engine.instant(record["occurred_at"])
+    if row["kind"] == "revoke_reference":
+        revision = next((r for r in state.get("goal_revisions", []) if r.get("id") == row.get("revision_id")), None)
+        reference = revision.get("final_applicability") if revision else None
+        if (not revision or revision.get("status") != "accepted" or not reference
+                or row.get("revision_sha256") != engine.digest(revision)
+                or reference.get("assessment_id") != record["id"]
+                or reference.get("assessment_sha256") != row["assessment_sha256"]):
+            raise ValueError("Reference revocation must bind the exact accepted revision and its source Final")
+        earliest = max(earliest, engine.instant(revision["accepted_at"]))
+    if engine.instant(row.get("occurred_at")) < earliest:
+        raise ValueError("Assessment applicability event predates its assessment or accepted reference")
+
+
+def _check_applicability_history(state):
+    rows = state.get("assessment_applicability_events", [])
+    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+        raise ValueError("assessment_applicability_events must be an object array")
+    ids = [row.get("id") for row in rows]
+    if any(not _id(identity) for identity in ids) or len(ids) != len(set(ids)):
+        raise ValueError("assessment_applicability_events require unique nonempty IDs")
+    for row in rows:
+        _check_applicability_event(state, row)
+
+
+def _applicability_event(state, spec):
+    row = {"schema_version": "1.0", "learner_id": state["learner_id"],
+           **{k: copy.deepcopy(spec.get(k)) for k in
+              ("id", "occurred_at", "kind", "reason", "reviewer", "evidence_ref")}}
+    if row["kind"] == "revoke_reference":
+        revision = next((r for r in state.get("goal_revisions", []) if r.get("id") == spec.get("revision_id")), None)
+        if not revision or not revision.get("final_applicability"):
+            raise ValueError("Reference revocation requires a known accepted Final applicability revision")
+        row.update(revision_id=revision["id"], revision_sha256=engine.digest(revision),
+                   assessment_id=revision["final_applicability"]["assessment_id"])
+    else:
+        row["assessment_id"] = spec.get("assessment_id")
+    record = _final_source(state, row.get("assessment_id"))
+    if not record:
+        raise ValueError("Assessment applicability event source Final is unknown")
+    row["assessment_sha256"] = engine.digest(record)
+    _check_applicability_event(state, row)
+    return row
+
+
+def _revocation_changes(state, row):
+    """Reopen teaching only when this event removes the current live basis."""
+    if state.get("status") != "graduated":
+        return {}
+    goal_id = state.get("active_goal_id")
+    before = graduation_assessment(state, goal_id)
+    candidate = copy.deepcopy(state)
+    candidate.setdefault("assessment_applicability_events", []).append(copy.deepcopy(row))
+    after = graduation_assessment(candidate, goal_id)
+    if not before["eligible"] or after["eligible"]:
+        return {}
+    next_actions = ["复核当前目标的正式终测依据（" + after["status"] + "）；安排必要的针对性检查与正式验收。"]
+    return {"status": {"before": state["status"], "after": "learning"},
+            "next_actions": {"before": copy.deepcopy(state.get("next_actions", [])), "after": next_actions}}
+
+def revoke_final(state, spec, base_sha256):
+    """Append a reviewed withdrawal, reopening only an affected live graduation."""
+    errors = engine.validate(state)
+    _require(not errors, "; ".join(errors))
+    _require(isinstance(spec, dict) and _id(spec.get("id")), "Final revocation needs a stable event id")
+    _require(spec["id"] not in {row["id"] for row in state.get("assessment_applicability_events", [])},
+             "Final revocation event id already exists")
+    row = _applicability_event(state, spec)
+    return _delta(state, base_sha256, row["id"], row["occurred_at"],
+                  {"assessment_applicability_events": [row]}, _revocation_changes(state, row))
+
+
 def selftest():
     from learning_engine import new_state
     state = new_state("Fictional goal self-check", "UTC")
@@ -708,7 +999,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--selftest", action="store_true")
     commands = parser.add_subparsers(dest="command")
-    for command in ("propose", "accept", "metrics"):
+    for command in ("propose", "accept", "revoke-final", "metrics"):
         child = commands.add_parser(command)
         child.add_argument("--state", required=True)
         child.add_argument("--out", required=command != "metrics")
@@ -723,7 +1014,7 @@ def main():
             print(json.dumps(selftest()))
             return 0
         if args.command is None:
-            parser.error("choose propose, accept, metrics or --selftest")
+            parser.error("choose propose, accept, revoke-final, metrics or --selftest")
         state, raw = read_object(args.state)
         errors = validate(state)
         _require(not errors, "; ".join(errors))
@@ -733,7 +1024,7 @@ def main():
             _require(hashlib.sha256(raw).hexdigest() == args.base_sha256,
                      "Checkpoint bytes changed; restore the current archive before retrying")
             spec, _ = read_object(args.spec)
-            result = {"propose": propose, "accept": accept}[args.command](state, spec, args.base_sha256)
+            result = {"propose": propose, "accept": accept, "revoke-final": revoke_final}[args.command](state, spec, args.base_sha256)
         rendered = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
         if args.out:
             write_new_output(args.out, rendered, source=args.state)

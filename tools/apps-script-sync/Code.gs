@@ -233,6 +233,7 @@ var EnglishSync = (function () {
       requireThat(row.from_goal_id === proposal.from_goal_id && row.from_plan_id === proposal.from_plan_id && row.from_goal_sha256 === proposal.from_goal_sha256 && row.from_plan_sha256 === proposal.from_plan_sha256, 'goal_revision_source_invalid');
       requireThat(!!target && row.to_goal_id !== row.from_goal_id && row.to_goal_sha256 === target.definition_sha256 && !!plan && row.to_plan_sha256 === plan.definition_sha256 && plan.goal_id === row.to_goal_id && plan.supersedes_plan_id === row.from_plan_id && object(plan.change) && plan.change.goal_revision_id === row.id && plan.change.approval_ref === row.acceptance_ref && Date.parse(plan.accepted_at) === Date.parse(row.accepted_at), 'goal_revision_target_invalid');
       requireThat(same(row.mappings, proposal.mappings) && same(row.impact, proposal.impact), 'goal_revision_preview_changed');
+      requireThat(row.change_kind === proposal.change_kind, 'goal_revision_kind_changed');
       requireThat(same(row.final_applicability, proposal.final_applicability), 'goal_revision_final_applicability_changed');
       var history = proposal.historical_lesson_mappings || [];
       requireThat(Array.isArray(history) && history.every(object) && same(plan.change.historical_lesson_mappings || [], history), 'goal_revision_historical_lessons_changed');
@@ -784,6 +785,7 @@ function testEnglishFinalApplicabilityCompatibility() {
   var accepted = clone(pending);
   accepted.goal_versions.push(target); accepted.curriculum_plans.push(second);
   accepted.goal_revisions.push({id: second.change.goal_revision_id, learner_id: learner, schema_version: '1.0', status: 'accepted', occurred_at: at, accepted_at: at, acceptance_ref: second.change.approval_ref, authorization_kind: 'learner_request', proposal_id: proposal.id, proposal_sha256: proposal.definition_sha256, basis_sha256: proposal.basis_sha256, from_goal_id: first.goal_id, from_goal_sha256: first.goal_definition_sha256, to_goal_id: target.id, to_goal_sha256: target.definition_sha256, from_plan_id: first.id, from_plan_sha256: first.definition_sha256, to_plan_id: second.id, to_plan_sha256: second.definition_sha256, mappings: [], impact: {}, final_applicability: clone(ref)});
+  accepted.goal_revisions[0].change_kind = proposal.change_kind;
   accepted.active_goal_id = target.id; accepted.active_curriculum_id = second.id; accepted.active_forecast_id = null;
   EnglishSync.preserveState(pending, accepted);
   var row = {schema_version: '1.0', id: 'fictional-reference-revoked', learner_id: learner, occurred_at: '2026-01-04T09:00:00Z', kind: 'revoke_reference', assessment_id: source.id, assessment_sha256: ref.assessment_sha256, revision_id: second.change.goal_revision_id, revision_sha256: '3'.repeat(64), reason: 'Fictional later evidence', reviewer: 'Fictional reviewer', evidence_ref: 'fictional-revocation-review'};
@@ -800,6 +802,8 @@ function testEnglishFinalApplicabilityCompatibility() {
   }
   var changed = clone(accepted); changed.goal_revisions[0].final_applicability.review.reviewer = 'unreviewed';
   rejects(pending, changed, 'goal_revision_final_applicability_changed');
+  var changedKind = clone(accepted); changedKind.goal_revisions[0].change_kind = 'goal_revision';
+  rejects(pending, changedKind, 'goal_revision_kind_changed');
   var wrongSource = clone(revoked); wrongSource.assessment_applicability_events[0].assessment_id = 'missing-final';
   rejects(accepted, wrongSource, 'assessment_applicability_source_invalid');
   var historyEdit = clone(revoked); historyEdit.assessment_applicability_events[0].extra = 'silent-history-edit';

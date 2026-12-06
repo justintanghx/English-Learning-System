@@ -1,0 +1,184 @@
+{
+  "teaching_version": "1.3.0",
+  "deployment_release": "2026.12.06.1",
+  "status": "passed_with_followup_corrections",
+  "evidence_provenance": {
+    "recovery_status": "reconstructed_from_preserved_historical_host_responses",
+    "original_execution_release": "2026.12.06.1",
+    "restored_on": "2026-12-06",
+    "new_host_execution_performed_during_recovery": false,
+    "method": "Read-only DOM extraction of existing private Gemini task replies; JSON parsed locally. The original annotated report file was lost, so this is a new evidence envelope and does not claim the old report-file hash.",
+    "original_response_digests": [
+      {
+        "file": "recovered-chat-host-initial.json",
+        "bytes": 8314,
+        "sha256": "620843e775f595a76159b7d1dd4cc3bc2e3ca677d4c6dd59279cdf1ad6d18699"
+      },
+      {
+        "file": "recovered-chat-host-followup.json",
+        "bytes": 3095,
+        "sha256": "ee51dbb23ac87caa971b10553957eefbf739e08165259b979daee7319381344b"
+      },
+      {
+        "file": "recovered-chat-host-final-corrections.json",
+        "bytes": 966,
+        "sha256": "789e90667a8bbd7ae46aa01b0ae9834d11a9785ecda60f015eb946bc86c266a7"
+      }
+    ],
+    "privacy": "Private task URLs, Drive IDs and private workspace identifiers are omitted from this report."
+  },
+  "program_execution": false,
+  "learner_archive": "not_checked",
+  "cloud_sync": "not_checked",
+  "counts": {
+    "total_listed_resources_including_entry": 20,
+    "entry_file_count": 1,
+    "supporting_resource_count": 19,
+    "cumulative_files_actually_read_count": 9,
+    "remaining_unread_listed_files_count": 11
+  },
+  "files_actually_read": [
+    "SKILL.md",
+    "references/goal-management.md",
+    "references/adaptive-teaching.md",
+    "references/curriculum.md",
+    "references/data-contract.md",
+    "references/cloud-handoff.md",
+    "references/drive-sync.md",
+    "references/voice-sessions.md",
+    "references/runtime-recovery.md"
+  ],
+  "all_20_file_hashes_independently_checked": false,
+  "rule_evaluation_scope": "Seven hypothetical cases evaluated against read documentation; no Python execution, archive access or actual goal lifecycle execution.",
+  "initial_case_results_are_historical_and_superseded_where_corrected": {
+    "A": {
+      "status": "verified_against_read_docs",
+      "references": [
+        "references/goal-management.md#1-判断本次改什么",
+        "references/goal-management.md#2-教师负责形成具体方案",
+        "references/goal-management.md#3-证据适用性与半课承接",
+        "references/data-contract.md#目标试卷与观察"
+      ],
+      "default_next_step": "仅生成影响预览提案（说明必测域缩为 language 与 reading 后的映射及工作量变化），保留原生效目标与当前课程继续运行。",
+      "records_to_preserve": "保留原目标、旧成绩与历史观察；追加 goal_proposals 草案，将退出能力标为 out_of_scope（不记完成或失败）。"
+    },
+    "B": {
+      "status": "verified_against_read_docs",
+      "references": [
+        "references/goal-management.md#1-判断本次改什么",
+        "references/goal-management.md#2-教师负责形成具体方案",
+        "references/goal-management.md#3-证据适用性与半课承接",
+        "references/goal-management.md#4-提案接受与保存",
+        "references/curriculum.md#5-改变目标与重新规划"
+      ],
+      "default_next_step": "将明确指令作为 learner_request 接受依据，按 goal_revision 生成新目标与新课程版本并立即切换生效，随后基于每周90分钟重排并推进下一项定向检查或课程活动。",
+      "records_to_preserve": "保留旧目标、旧课程、旧成绩与会话；仅对情境与条件相容的完整历史观察引用为 retained，对新条件或缺口设 partial/needs_check/new 并留空 evidence_ids，追加 goal_versions、curriculum_plans、goal_revisions 与新 planning_forecasts。"
+    },
+    "C": {
+      "status": "verified_against_read_docs",
+      "references": [
+        "references/adaptive-teaching.md#1-教师应负责什么",
+        "references/adaptive-teaching.md#2-先辨明阻碍再选行动",
+        "references/adaptive-teaching.md#6-会话安排与时间预测",
+        "references/adaptive-teaching.md#7-执行工具与存档",
+        "references/curriculum.md#33-按反馈调整节奏按证据更新预测",
+        "references/curriculum.md#74-逐课进度与断点"
+      ],
+      "default_next_step": "时间限制立即生效，不改目标与逻辑课编号，按单次15分钟、每周90分钟重排后续会话，并从当前半课未完成的独立产出活动继续。",
+      "records_to_preserve": "在 lesson_events 保留已完成输入活动、有效分钟与 resume_activity_id（半课暂不计入已完成课次），通过 schedule 追加封存新的 planning_forecasts 并保留旧预测快照。"
+    },
+    "D": {
+      "status": "verified_against_read_docs",
+      "references": [
+        "references/curriculum.md#74-逐课进度与断点",
+        "references/curriculum.md#75-目录稳定与有依据的修订",
+        "references/goal-management.md#1-判断本次改什么",
+        "references/goal-management.md#3-证据适用性与半课承接",
+        "references/goal-management.md#4-提案接受与保存"
+      ],
+      "default_next_step": "仅改材料和时长时同任务规格课继承完成状态（半课保留相同活动与断点）；rollback 恢复旧目标时自动映射早于提案且完整任务语义相同的历史课并接回原活动、证据与断点。",
+      "records_to_preserve": "保留旧目录、原 planned_minutes 与历史事件，实际投入按原事件去重不重复计时；禁止同一历史来源授予多门新课或一门新课汇集多门旧课完成标签，多源或条件变更时不自动授予。"
+    },
+    "E": {
+      "status": "verified_against_read_docs",
+      "references": [
+        "references/adaptive-teaching.md#2-先辨明阻碍再选行动",
+        "references/adaptive-teaching.md#3-有界自主调整",
+        "references/adaptive-teaching.md#5-有记忆的未来课程修订",
+        "references/adaptive-teaching.md#7-执行工具与存档",
+        "references/curriculum.md#43-结业与最多两轮补救"
+      ],
+      "default_next_step": "先诊断具体阻碍，在已授权策略动作与累计新增时间上限内直接实施支架或有限补强，一句话交代调整后立即给出下一项活动；若超上限或改标准则暂停静默调整，提供可比较方案交学习者决定。",
+      "records_to_preserve": "在 adaptation_events 追加触发原话、诊断、动作、policy_id、受影响课次与复查节点并累计新增分钟；超上限或改标准时保留原目标/策略上限，另存提案、明确授权或新目标版本。"
+    },
+    "F": {
+      "status": "verified_against_read_docs",
+      "references": [
+        "references/goal-management.md#3-证据适用性与半课承接",
+        "references/goal-management.md#5-交付给学习者的解释",
+        "references/curriculum.md#12-将目标写成有限可测的原子清单",
+        "references/curriculum.md#32-初始预算必须呈现为区间",
+        "references/curriculum.md#41-稳固掌握的固定证据规则",
+        "references/adaptive-teaching.md#6-会话安排与时间预测",
+        "references/data-contract.md#计算与呈现"
+      ],
+      "default_next_step": "能力上不可将阅读高分转为听力或口头汇报证据，新听说条目须补测与取证（未齐全前综合目标分留空）；日期上两周仅为名义工作量预测，非毕业保证，须另计重启、复习、准备阻塞及两次不同未见任务间隔至少7天的延迟验收周期。",
+      "records_to_preserve": "保留旧阅读原始测评与观察供相容条目引用，新建目标版本将新听说条目 evidence_ids 留空并写明 next_check，封存带限制假设的 planning_forecasts。"
+    },
+    "G": {
+      "status": "verified_against_read_docs",
+      "references": [
+        "references/drive-sync.md#2-读取该学习者的同步配置",
+        "references/drive-sync.md#3-队列保存流程",
+        "references/drive-sync.md#5-报告与可验证的保存状态",
+        "references/cloud-handoff.md#恢复与保存",
+        "references/cloud-handoff.md#核验回执与报告状态",
+        "SKILL.md#gemini-普通聊天适配"
+      ],
+      "default_next_step": "报告状态为 pending_sync（记录与同步请求已上传核验，主指针等待发布），给出请求定位与下一项学习任务；由配置启用的私有 Apps Script 同步器作为唯一 manifest 发布者（仅 direct_api 且确认后台停用时方可由有按 ID 覆盖能力的宿主发布）。",
+      "records_to_preserve": "保持已上传候选检查点不可变（不改写其 sync.status 破坏原字节 SHA-256），保留请求 ID 与已上传文件哈希，待读回匹配 scope=archive_pointer、status=verified 回执及最新 manifest 后再确认已保存。"
+    }
+  },
+  "followup_corrections": {
+    "B": {
+      "status": "verified_and_clarified",
+      "requires_proposal_evidence_audit_accept_and_archive": true,
+      "rule": "A clear learner request supplies authorization_kind=learner_request so the teacher does not stop to ask redundant confirmation, but must still construct a concrete goal_proposals artifact, audit conflicts and raw observation compatibility (retained vs partial/needs_check/new without copying scores or converting CEFR), bind acceptance to that proposal_id to mint new goal_versions, curriculum_plans, goal_revisions, and planning_forecasts, and persist/verify via the archive chain before treating the switch as saved."
+    },
+    "G": {
+      "status": "verified_and_corrected",
+      "can_report_uploaded_and_verified": false,
+      "manifest_publisher": "Configured private Apps Script synchronizer (publisher_mode=apps_script, enabled=true) is the sole publisher; direct_api host publishing is permitted only when sync-config explicitly sets direct_api and background triggers are verified disabled.",
+      "state_wording_by_stage": {
+        "1_uploaded_without_raw_byte_readback": {
+          "sync_status": "pending_sync",
+          "wording": "本地已恢复新检查点，同步请求已提交上传，但尚未完成原字节读回核验，主指针也尚未发布。"
+        },
+        "2_raw_bytes_readback_verified_but_pointer_unpublished": {
+          "sync_status": "pending_sync",
+          "wording": "事件/候选检查点与同步请求已上传并完成原字节读回核验，主指针等待发布。"
+        },
+        "3_pointer_and_matching_receipt_verified": {
+          "sync_status": "verified",
+          "wording": "主指针已发布并完成读回核验（已保存至最新修订；派生视图如未同步刷新另标 pending_refresh）。"
+        }
+      }
+    }
+  },
+  "final_authoritative_corrections": {
+    "upload_only_wording": "不能据此断言主指针尚未发布；在未取得原字节读回核验和匹配主指针回执前，仅能如实报告：本地已恢复新检查点，同步请求已上传，但输入原字节读回及主指针发布状态均尚未核验（pending_sync，以上为规则说明，非实际执行结果）。",
+    "accept_forecast_effect": "按已读取的 goal-management.md 第 4 节规则说明，accept 步骤在切换 active_goal_id 与 active_curriculum_id 时会使与原目标/课程绑定的旧 planning_forecasts 失效（superseded），不会自动生成新的当前排程。",
+    "new_forecast_required_step": "按已读取的 goal-management.md 第 4 节规则说明，新的当前排程须在 accept 之后另行基于新生效目标、新课程版本与时间约束显式执行 schedule 步骤生成新的封存 planning_forecasts 并更新 active_forecast_id（以上仅为规则说明，本轮未运行程序）。"
+  },
+  "list_count_discrepancy_explanation": {
+    "pagination_or_api_issue": false,
+    "root_cause": "skills:list_skill_resources returned all 20 paths (SKILL.md plus 19 supporting files, matching the management UI) in a single non-paginated response; the prior turn omitted references/runtime-recovery.md during manual enumeration.",
+    "runtime_recovery_readability": "verified_readable_full_text"
+  },
+  "correction_summary": [
+    "Initial enumeration omitted runtime-recovery.md; actual list contained 20 files. It was then read, bringing body reads to nine.",
+    "An uploaded request without raw-byte readback or a matching receipt cannot be described as verified, and absence of a receipt does not prove the pointer has not been published.",
+    "A direct learner request supplies authorization but does not skip proposal construction, evidence review, bound acceptance or archive persistence.",
+    "Accept invalidates old forecasts; a new current forecast requires an explicit subsequent schedule step."
+  ]
+}
