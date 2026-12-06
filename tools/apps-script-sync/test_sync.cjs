@@ -107,6 +107,21 @@ function adaptiveFixture(extra = {}) {
   const p = coursePlan();
   return fixture('FICTIONAL-LEARNER', {active_goal_id: p.goal_id, goal_versions: [{id: p.goal_id, definition_sha256: p.goal_definition_sha256}], curriculum_plans: [p], active_curriculum_id: p.id, lesson_events: [], voice_sessions: [], adaptation_policies: [], adaptation_events: [], planning_forecasts: [], readiness_events: [], active_forecast_id: null, ...extra});
 }
+function goalChangeFixture() {
+  const first = coursePlan(), target = {id: 'goal-fictional-new', definition_sha256: hash('fictional sealed goal goal-fictional-new')};
+  const second = coursePlan('course-fictional-new', first, target.id);
+  second.change.goal_revision_id = 'fictional-goal-revision';
+  const proposal = {id: 'fictional-goal-proposal', schema_version: '1.0', learner_id: first.learner_id, status: 'proposed', occurred_at: '2026-01-02T09:00:00Z', request_ref: 'fictional-learner-question', reason: 'Fictional change of course', basis_sha256: hash('fictional current evidence'), from_goal_id: first.goal_id, from_goal_sha256: first.goal_definition_sha256, from_plan_id: first.id, from_plan_sha256: first.definition_sha256, proposed_goal: target, proposed_curriculum: second, impact: {scope: 'publication binding fixture'}, mappings: [], definition_sha256: hash('fictional proposal')};
+  const revision = {id: second.change.goal_revision_id, schema_version: '1.0', learner_id: first.learner_id, status: 'accepted', occurred_at: second.accepted_at, accepted_at: second.accepted_at, acceptance_ref: second.change.approval_ref, authorization_kind: 'learner_request', proposal_id: proposal.id, proposal_sha256: proposal.definition_sha256, basis_sha256: proposal.basis_sha256, from_goal_id: first.goal_id, from_goal_sha256: first.goal_definition_sha256, from_plan_id: first.id, from_plan_sha256: first.definition_sha256, to_goal_id: target.id, to_goal_sha256: target.definition_sha256, to_plan_id: second.id, to_plan_sha256: second.definition_sha256, mappings: [], impact: copy(proposal.impact)};
+  const f = adaptiveFixture({goal_proposals: [proposal], goal_revisions: []});
+  return {f, first, target, second, proposal, revision};
+}
+function acceptGoalFixture(g) {
+  updateCheckpoint(g.f, n => {
+    n.goal_versions.push(copy(g.target)); n.curriculum_plans.push(copy(g.second)); n.goal_revisions.push(copy(g.revision));
+    n.active_goal_id = g.target.id; n.active_curriculum_id = g.second.id; n.active_forecast_id = null;
+  });
+}
 function advanceAgain(f) {
   const state = copy(f.next); state.revision = 3; state.event_ids.push('event-fictional-later');
   const r = f.s.put('checkpoint-later', f.c.checkpoints_folder_id, 'state-r0003-fictional.json', state);
@@ -234,7 +249,7 @@ test('teaching budgets require a revision and matching goal seal, approval and a
 test('a revision cannot borrow a different goal course as its parent', () => {
   const first = coursePlan(), other = coursePlan('course-other-goal', first, 'goal-other'), f = courseFixture([first], first.id);
   updateCheckpoint(f, n => { n.goal_versions.push({id: other.goal_id, definition_sha256: other.goal_definition_sha256}); n.active_goal_id = other.goal_id; n.curriculum_plans.push(other); n.active_curriculum_id = other.id; });
-  reason(run(f), 'curriculum_revision_required'); assert.equal(f.s.writes, 0);
+  reason(run(f), 'accepted_goal_revision_required'); assert.equal(f.s.writes, 0);
 });
 test('current catalogue pointer cannot be cleared, deleted, malformed or directed outside the active goal', () => {
   const first = coursePlan();
@@ -284,10 +299,69 @@ test('lesson and voice histories append normally while retaining every existing 
   const cases = [[n => { n.lesson_events = []; }, 'existing_checkpoint_history_lost'], [n => { n.voice_sessions[0].transcript = 'ALTERED'; }, 'existing_checkpoint_content_changed'], [n => { n.lesson_events[0].responses.push('EXTRA'); }, 'frozen_curriculum_history_changed']];
   for (const [change, expected] of cases) { const f = fixture('FICTIONAL-LEARNER', initial); updateCheckpoint(f, change); reason(run(f), expected); assert.equal(f.s.writes, 0); }
 });
-test('a deliberate active-goal change may select that goal sealed catalogue without rewriting its predecessor', () => {
+test('an active-goal switch without a bound accepted revision is rejected', () => {
   const first = coursePlan(), other = coursePlan('course-other-goal', null, 'goal-other'), f = courseFixture([first], first.id);
   updateCheckpoint(f, n => { n.goal_versions.push({id: other.goal_id, definition_sha256: other.goal_definition_sha256}); n.active_goal_id = other.goal_id; n.curriculum_plans.push(other); n.active_curriculum_id = other.id; });
-  assert.equal(run(f).status, 'verified'); assert.equal(f.s.writes, 1);
+  reason(run(f), 'accepted_goal_revision_required'); assert.equal(f.s.writes, 0);
+});
+test('a goal proposal can be archived without activating its goal, course, scores or forecast', () => {
+  const g = goalChangeFixture(), f = adaptiveFixture();
+  updateCheckpoint(f, n => { n.goal_proposals = [copy(g.proposal)]; n.goal_revisions = []; });
+  assert.equal(run(f).status, 'verified');
+  const state = JSON.parse(f.s.read('checkpoint-next').text);
+  for (const field of ['active_goal_id', 'active_curriculum_id', 'active_forecast_id', 'goal_versions', 'observations', 'assessments', 'sessions', 'baseline_at']) assert.deepEqual(state[field], f.base[field]);
+});
+test('an accepted goal revision binds proposal, goal and course while preserving original evidence', () => {
+  const g = goalChangeFixture(); acceptGoalFixture(g);
+  assert.equal(run(g.f).status, 'verified'); assert.equal(g.f.s.writes, 1);
+  const state = JSON.parse(g.f.s.read('checkpoint-next').text);
+  assert.equal(state.active_goal_id, g.target.id);
+  for (const field of ['observations', 'assessments', 'sessions', 'baseline_at', 'lesson_events', 'voice_sessions']) assert.deepEqual(state[field], g.f.base[field]);
+  assert.deepEqual(state.goal_versions[0], g.f.base.goal_versions[0]);
+});
+test('forged acceptance, proposal binding, target binding and impact never publish', () => {
+  const cases = [
+    [n => { n.goal_revisions[0].authorization_kind = 'proposal'; }, 'goal_revision_acceptance_invalid'],
+    [n => { n.goal_revisions[0].proposal_sha256 = '0'.repeat(64); }, 'goal_revision_proposal_invalid'],
+    [n => { n.goal_revisions[0].to_plan_sha256 = '0'.repeat(64); }, 'goal_revision_target_invalid'],
+    [n => { n.goal_revisions[0].mappings.push({unreviewed: true}); }, 'goal_revision_preview_changed'],
+    [n => { n.goal_revisions[0].impact.scope = 'silently expanded'; }, 'goal_revision_preview_changed']
+  ];
+  for (const [change, expected] of cases) { const g = goalChangeFixture(); acceptGoalFixture(g); updateCheckpoint(g.f, change); reason(run(g.f), expected); assert.equal(g.f.s.writes, 0); }
+});
+test('goal proposals are immutable and accepted histories cannot branch', () => {
+  const changed = goalChangeFixture(); acceptGoalFixture(changed);
+  updateCheckpoint(changed.f, n => { n.goal_proposals[0].extra = 'silent edit'; });
+  reason(run(changed.f), 'frozen_goal_change_history_changed'); assert.equal(changed.f.s.writes, 0);
+  const branch = goalChangeFixture(); acceptGoalFixture(branch);
+  updateCheckpoint(branch.f, n => { const duplicate = copy(n.goal_revisions[0]); duplicate.id += '-duplicate'; n.goal_revisions.push(duplicate); });
+  reason(run(branch.f), 'goal_revision_branch'); assert.equal(branch.f.s.writes, 0);
+});
+test('goal changes invalidate the old active forecast before publication', () => {
+  const g = goalChangeFixture(); acceptGoalFixture(g);
+  updateCheckpoint(g.f, n => { n.active_forecast_id = 'fictional-old-forecast'; });
+  reason(run(g.f), 'goal_change_forecast_must_refresh'); assert.equal(g.f.s.writes, 0);
+});
+test('historical lesson mappings in an accepted course must match the reviewed proposal', () => {
+  const g = goalChangeFixture(); acceptGoalFixture(g);
+  updateCheckpoint(g.f, n => { n.curriculum_plans[1].change.historical_lesson_mappings = [{from_plan_id: 'unreviewed-plan', from_plan_sha256: '0'.repeat(64), from_lesson_id: 'old', to_lesson_id: 'new'}]; });
+  reason(run(g.f), 'goal_revision_historical_lessons_changed'); assert.equal(g.f.s.writes, 0);
+});
+test('a goal rollback cannot be performed by moving pointers back to historical records', () => {
+  const g = goalChangeFixture(); acceptGoalFixture(g);
+  const accepted = JSON.parse(g.f.s.read('checkpoint-next').text), rolledBack = copy(accepted);
+  rolledBack.active_goal_id = g.first.goal_id; rolledBack.active_curriculum_id = g.first.id;
+  assert.throws(() => core.preserveState(accepted, rolledBack), e => e.code === 'accepted_goal_revision_required');
+});
+test('callable goal cloud smoke leaves all Google services and learner state unused', () => {
+  const isolated = vm.createContext({console});
+  for (const service of ['DriveApp', 'PropertiesService', 'LockService', 'ScriptApp', 'Utilities', 'CacheService']) {
+    Object.defineProperty(isolated, service, {get() { throw Error('Goal smoke attempted Google service access: ' + service); }});
+  }
+  vm.runInContext(fs.readFileSync(path.join(__dirname, 'Code.gs'), 'utf8'), isolated);
+  const result = isolated.testEnglishGoalChangeCompatibility();
+  assert.equal(result.status, 'fictional_goal_change_compatibility_verified'); assert.equal(result.checks, 7);
+  assert.equal(result.drive_writes, 0); assert.equal(result.production_configuration_changed, false); assert.equal(result.trigger_changes, 0);
 });
 test('callable curriculum cloud smoke test uses no Google services or persistent state', () => {
   const isolated = vm.createContext({console});

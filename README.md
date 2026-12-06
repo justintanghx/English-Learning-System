@@ -96,6 +96,16 @@
 
 [教师执行手册](skills/learn-english-systematically/references/adaptive-teaching.md) · [虚构课次演示](docs/demos/adaptive-teaching.html) · [本版验收记录](docs/releases/2026.12.06.1.md)
 
+### 学习中改变总目标或课程结构
+
+学员可以随时提出新的现实用途、优先级或课程想法。教师先把讨论整理成可比较的方案，说明目标、验收条件、保留内容、新增缺口、剩余工作与时间冲突；讨论中的方案不会自动替换当前课程。已有明确的新要求可作为接受依据，无需为相同决定反复征求同意。
+
+接受后，目标与课程成对建立新版本。原始目标、答案、分数、实际投入和课程历史继续保留；新报告说明哪些证据适用于新目标、哪些只支持部分要求、哪些需要补查。缩小目标范围不会删除旧成果，恢复旧方向也通过新版本引用历史，不回退档案指针。正在学习的半课按任务和活动的实际兼容性接续，不能把同一次完成重复计数。
+
+只调整阶段或单元结构、能力与验收条件完全等价时，可经教师复核引用原正式终测判断结业；原卷和成绩仍归属于原目标，不复制成一次新考试。改变标准、技能模态或验收范围时不能借用旧结业资格，撤销或后续不合格证据也会使引用停止生效。既有初测不因改版自动重做，只补新目标真正缺少的证据。
+
+[目标与课程协商研究](docs/GOAL_AND_CURRICULUM_CHANGES.md) · [教师操作规则](skills/learn-english-systematically/references/goal-management.md) · [虚构变更演示](docs/demos/goal-changes.html)
+
 ### 学习如何形成闭环
 
 <p align="center">
@@ -196,6 +206,14 @@ The dashboard shows original and current budgets, remaining activities, session 
 
 Assessment-quality tools check record structure, blueprint coverage, arithmetic, original-file hashes, checkpoint binding and required evidence fields. Reviewers must still examine the actual items, responses and, where relevant, audio. Software checks cannot establish semantic correctness, genuine independence or psychometric validity. Reviews are stored separately from original answers and historical scores.
 
+### Renegotiate goals and curriculum structure
+
+Learners can propose new purposes, priorities or course structures during study. A proposal explains the changed outcome, assessment conditions, reusable work, new gaps, remaining effort and any time conflict. Discussion alone does not activate it; an already explicit learner instruction can authorize the concrete change.
+
+Acceptance creates a new goal and course version together. Original responses, scores, elapsed learning time and historical plans remain intact. Evidence is referenced according to its applicability, and partially completed lessons resume where their actual tasks remain compatible. Returning to an earlier direction creates a new revision rather than moving the archive backward.
+
+For a structure-only revision with equivalent capabilities and assessment conditions, a reviewed reference can support graduation from the original final assessment. It does not create a new score or examination. Changed standards or modalities require new applicability decisions; later failure or withdrawal can invalidate an existing reference. Earlier baseline work is retained, with targeted checks for genuinely missing evidence. See the [research and design](docs/GOAL_AND_CURRICULUM_CHANGES.md) and [operating guide](skills/learn-english-systematically/references/goal-management.md).
+
 ### Continuity across sessions
 
 Teaching resources and learner records have separate lifecycles. A new session reads the learner's archive entry point, current checkpoint, unmerged events and applicable quality reviews before resuming. Changing AI hosts requires access to those resources and a check of the new host's capabilities.
@@ -252,14 +270,14 @@ Depending on host capabilities, use the private Apps Script queue or the Drive A
 
 ## 跨 AI 使用 / Portability and capability boundaries
 
-正式教学源包含 **30 个文件**。Gemini 的两种部署包来自同一份教学源，功能取决于包内容和宿主实际能力。
+正式教学源包含 **32 个文件**。Gemini 的两种部署包来自同一份教学源，功能取决于包内容和宿主实际能力。
 
-The canonical teaching source contains **30 files**. Gemini's two deployment packages derive from that source, with capabilities determined by their contents and the host environment.
+The canonical teaching source contains **32 files**. Gemini's two deployment packages derive from that source, with capabilities determined by their contents and the host environment.
 
 | 部署方式 / Deployment | 包含内容与条件 / Contents and requirements |
 | --- | --- |
-| **Gemini Full · 36 files** | 完整教学资源、课程／视频／语音工具与运行适配。程序功能须在支持执行的 Task 中运行，并另行核验音频与档案权限。 / Full teaching resources, curriculum, video and voice tools, and runtime support; requires an execution-capable Task and separate checks for audio and archive access. |
-| **Gemini Chat · 19 files** | 教学、课程、视频、语音与审查资料，不含 Python 执行脚本。适用于对话引导与资料阅读，不能据此声称已完成程序校验或自动同步。 / Teaching, curriculum, multimedia and review materials without Python scripts; supports conversational guidance and reading, without implying executable validation or automatic synchronization. |
+| **Gemini Full · 38 files** | 完整教学资源、课程／视频／语音工具与运行适配。程序功能须在支持执行的 Task 中运行，并另行核验音频与档案权限。 / Full teaching resources, curriculum, video and voice tools, and runtime support; requires an execution-capable Task and separate checks for audio and archive access. |
+| **Gemini Chat · 20 files** | 教学、课程、视频、语音与审查资料，不含 Python 执行脚本。适用于对话引导与资料阅读，不能据此声称已完成程序校验或自动同步。 / Teaching, curriculum, multimedia and review materials without Python scripts; supports conversational guidance and reading, without implying executable validation or automatic synchronization. |
 | **CLI / Agent installation** | 安装器提供 Codex、Antigravity、Gemini CLI、Claude Code 的部署路径，安装后运行 `verify` 与 `selftest`；适配路径不等于每个平台、账号均已实测。 / Installer targets are available for these agents; verify the actual installation and environment. |
 | **ChatGPT、豆包及其他 AI / Other hosts** | 按宿主实际开放的技能或附件入口使用；逐项核验读取、执行、音频和存档能力。 / Use the skill or attachment mechanisms actually available, then verify reading, execution, audio and persistence capabilities. |
 
@@ -340,15 +358,15 @@ Share only the teaching pack with a new learner. To continue your own learning e
 
 | 版本对象 / Layer | 当前版本 / Version | 范围 / Scope |
 | --- | --- | --- |
-| 仓库与 Gemini 部署 / Deployment | **2026.12.06.1** | Full 36 files · Chat 19 files |
-| 英语教学技能 / Teaching skill | **1.3.0** | 30 canonical source files |
+| 仓库与 Gemini 部署 / Deployment | **2026.12.06.1** | Full 38 files · Chat 20 files |
+| 英语教学技能 / Teaching skill | **1.3.0** | 32 canonical source files |
 | 教学协议 / Teaching protocol | **1.0.1** | 教学与证据规则 / Instruction and evidence rules |
 | 测评蓝图 / Assessment blueprint | **1.0.0** | 测评结构 / Assessment structure |
 | 档案结构 / Learner schema | **1.0** | 独立的私人学习记录 / Separate private learner records |
 
-本版加入有依据的动态调课、同目标独立教学预算、半课连续性、课次预测与调整效果跟踪，继续使用原有视频、语音、测评和档案链路。当前代码、安装包、宿主与 CI 的实际验收范围集中登记在[2026.12.06.1 发布记录](docs/releases/2026.12.06.1.md)。未登记的宿主实测不视为完成；代码测试不代表真人语音、所有设备或整套教学效果已经验证。
+本版加入有依据的动态调课、目标与目录协商、结业证据适用性引用、同目标独立教学预算、半课连续性、课次预测与调整效果跟踪，继续使用原有视频、语音、测评和档案链路。当前代码、安装包、宿主与 CI 的实际验收范围集中登记在[2026.12.06.1 发布记录](docs/releases/2026.12.06.1.md)。未登记的宿主实测不视为完成；代码测试不代表真人语音、所有设备或整套教学效果已经验证。
 
-This release adds evidence-led adaptation, separate teaching budgets, continuity through partial lessons, session forecasts and intervention follow-up, using the existing multimedia, assessment and archive pathways. The release record states the actual scope for code, packages, hosts and CI. Unrecorded host checks remain unverified; software tests do not establish real microphone performance, universal device support or educational effectiveness.
+This release adds evidence-led adaptation, goal and curriculum negotiation, reviewed final-assessment applicability, separate teaching budgets, continuity through partial lessons, session forecasts and intervention follow-up, using the existing multimedia, assessment and archive pathways. The release record states the actual scope for code, packages, hosts and CI. Unrecorded host checks remain unverified; software tests do not establish real microphone performance, universal device support or educational effectiveness.
 
 [2026.12.05.5 的教师接续验收](docs/releases/2026.12.05.5.md)及 [2026.12.05.4](docs/releases/2026.12.05.4.md) 的 216 项本地测试与 Gemini 账号验收保留为历史证据；其他账号仍须独立配置与核验。软件验证与教育效果验证分别看待。
 

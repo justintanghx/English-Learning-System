@@ -58,6 +58,10 @@
           "metrics",
           "--state",
           "{tmp}/learner-state.json"
+        ],
+        [
+          "scripts/goal_management.py",
+          "--selftest"
         ]
       ],
       "scope": "personal"
