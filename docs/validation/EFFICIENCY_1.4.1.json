@@ -1,0 +1,556 @@
+{
+  "schema": "english-efficiency-benchmark/1",
+  "candidate_version": "1.4.1",
+  "baseline_commit": "2305e831111a2a8f94c9d4b52c507ff1ac4d672e",
+  "preregistration_sha256": "70282198fc8b931addc368ec7b261dd6defdda411588ba28a4f5d237fc18d111",
+  "source_fingerprints": {
+    "baseline_module_sha256": "c1abfe1198262f43af9e89ac4f660abfcbf263b1f830dd60fb9ae115d2e79eb5",
+    "candidate_module_sha256": "687fed3744ca8d8177823cb2b135901662ae22186981cd3ab0bb9765b120fdb9",
+    "bank_file_sha256": "6958547f8693f2018ac690747ec91b5f2be53ca2d68f04460340a42a242c6bd2"
+  },
+  "execution": {
+    "offline": true,
+    "real_learner_data_accessed": false,
+    "synthetic_clock": true,
+    "provider_calls": 0,
+    "benchmark_kind": "engineering transport and deterministic equivalence"
+  },
+  "cases": [
+    {
+      "fixture": {
+        "learner": "fictional",
+        "items": 30,
+        "seed": 42,
+        "chat_block_size": 5,
+        "semantic_review_page_size": 20,
+        "explicit_unknown": 5,
+        "semantic_ratings": 25,
+        "synthetic_clock": "2026-12-06T00:00:00+00:00"
+      },
+      "equivalence": {
+        "all_passed": true,
+        "checks": {
+          "frozen_sample_and_order_equal": true,
+          "frozen_plan_equal": true,
+          "first_answers_and_conditions_equal": true,
+          "semantic_judgments_and_rationales_equal": true,
+          "complete_session_fieldwise_equal": true,
+          "complete_report_fieldwise_equal": true,
+          "score_and_sampling_interval_equal": true,
+          "learner_packets_expose_no_keys": true
+        },
+        "session_difference_paths": [],
+        "report_difference_paths": []
+      },
+      "fingerprints": {
+        "final_session_sha256": "8631f80e2e1c1799ebd2eb4b762af44395d291087f4a4fe7692b38144612209b",
+        "final_report_sha256": "72298a8f62e12d696fc85483aa8337b9a7b09c455d710b9fb42b181c8957d737"
+      },
+      "context_index": {
+        "unit": "UTF-8 index bytes",
+        "phases": [
+          {
+            "phase": "frozen_start",
+            "utf8_bytes_including_cli_newline": 1051,
+            "action": "continue_frozen_measurement",
+            "bound_session_sha256": "8b15615515a6b82c9ab9ede4cc061944de3b23417816b867f86a08a8fa878689"
+          },
+          {
+            "phase": "all_answered_pending_review",
+            "utf8_bytes_including_cli_newline": 1038,
+            "action": "review_actual_answers",
+            "bound_session_sha256": "1f5665aff25a9634db6dd37364884046c6c1b9bf77dbbb82f4f29ec37b4d7147"
+          },
+          {
+            "phase": "reviewed_complete",
+            "utf8_bytes_including_cli_newline": 1039,
+            "action": "deliver_measured_result",
+            "bound_session_sha256": "8631f80e2e1c1799ebd2eb4b762af44395d291087f4a4fe7692b38144612209b"
+          }
+        ],
+        "implementation_sha256": "312195cbacc3042fdc41d7e2013d926275b09d57fdeec7f891d0b4e14b8324dd",
+        "scope": "Routing index only; original answers and current teaching content still require their bound packets.",
+        "old_full_state_read_assumed": false,
+        "whole_session_usage_inferred": false
+      },
+      "measurement": {
+        "unit": "UTF-8 bytes and executed in-process CLI invocations",
+        "path_normalization": "Temporary work directory prefixes in stdout become <WORKDIR>; content and evidence are unchanged.",
+        "baseline_by_command": {
+          "next": {
+            "executed_cli_invocations": 6,
+            "stdout_utf8_bytes": 9173
+          },
+          "respond": {
+            "executed_cli_invocations": 30,
+            "stdout_utf8_bytes": 1080
+          },
+          "teacher-review": {
+            "executed_cli_invocations": 1,
+            "stdout_utf8_bytes": 8417
+          },
+          "rate": {
+            "executed_cli_invocations": 25,
+            "stdout_utf8_bytes": 900
+          },
+          "score": {
+            "executed_cli_invocations": 1,
+            "stdout_utf8_bytes": 18317
+          }
+        },
+        "candidate_by_command": {
+          "next": {
+            "executed_cli_invocations": 6,
+            "stdout_utf8_bytes": 10241
+          },
+          "respond-batch": {
+            "executed_cli_invocations": 6,
+            "stdout_utf8_bytes": 2375
+          },
+          "teacher-review": {
+            "executed_cli_invocations": 2,
+            "stdout_utf8_bytes": 6651
+          },
+          "rate-batch": {
+            "executed_cli_invocations": 2,
+            "stdout_utf8_bytes": 798
+          },
+          "score": {
+            "executed_cli_invocations": 1,
+            "stdout_utf8_bytes": 41
+          }
+        },
+        "baseline_totals": {
+          "executed_cli_invocations": 63,
+          "stdout_utf8_bytes": 37887
+        },
+        "candidate_totals": {
+          "executed_cli_invocations": 17,
+          "stdout_utf8_bytes": 20106
+        },
+        "stdout_utf8_bytes_reduction_percent": 46.9317,
+        "final_report_file_utf8_bytes": 18317,
+        "actual_gemini_model_calls": "not_available",
+        "actual_gemini_provider_usage": "not_available"
+      },
+      "interpretation": [
+        "CLI invocations are actual local entry-point executions, not model turns or Gemini tool calls.",
+        "The documented old single-answer CLI recipe is the baseline for this API benchmark. The observed Gemini session already grouped five answers in a shell call; no fivefold Gemini-call reduction is claimed.",
+        "Compact review retains all supplied semantic evidence; one packet is capped at 20. This does not validate the correctness of future AI grading.",
+        "The final complete report is unchanged and stored in a file. Its shorter stdout receipt alone does not prove lower whole-session usage or that feedback was delivered."
+      ]
+    },
+    {
+      "fixture": {
+        "learner": "fictional",
+        "items": 30,
+        "seed": 20261206,
+        "chat_block_size": 5,
+        "semantic_review_page_size": 20,
+        "explicit_unknown": 5,
+        "semantic_ratings": 25,
+        "synthetic_clock": "2026-12-06T00:00:00+00:00"
+      },
+      "equivalence": {
+        "all_passed": true,
+        "checks": {
+          "frozen_sample_and_order_equal": true,
+          "frozen_plan_equal": true,
+          "first_answers_and_conditions_equal": true,
+          "semantic_judgments_and_rationales_equal": true,
+          "complete_session_fieldwise_equal": true,
+          "complete_report_fieldwise_equal": true,
+          "score_and_sampling_interval_equal": true,
+          "learner_packets_expose_no_keys": true
+        },
+        "session_difference_paths": [],
+        "report_difference_paths": []
+      },
+      "fingerprints": {
+        "final_session_sha256": "838b3984dae4b39b5de65d90811de145dec93b8cb3d6dc5ab1406a3137651c37",
+        "final_report_sha256": "55503645aae10f8f2263f5c721d3346a75d4720e42c81bc1a2816b77b1d7c6f3"
+      },
+      "context_index": {
+        "unit": "UTF-8 index bytes",
+        "phases": [
+          {
+            "phase": "frozen_start",
+            "utf8_bytes_including_cli_newline": 1057,
+            "action": "continue_frozen_measurement",
+            "bound_session_sha256": "aea12f277d0e961406b0221d532dba6a71bcaa33d674c62af0210b012e5b5e11"
+          },
+          {
+            "phase": "all_answered_pending_review",
+            "utf8_bytes_including_cli_newline": 1044,
+            "action": "review_actual_answers",
+            "bound_session_sha256": "a1ff9c2fdd5d84ef7e1248c44395c16acc5e0e20d1b1e89b96ba0c2d26eba1b5"
+          },
+          {
+            "phase": "reviewed_complete",
+            "utf8_bytes_including_cli_newline": 1045,
+            "action": "deliver_measured_result",
+            "bound_session_sha256": "838b3984dae4b39b5de65d90811de145dec93b8cb3d6dc5ab1406a3137651c37"
+          }
+        ],
+        "implementation_sha256": "312195cbacc3042fdc41d7e2013d926275b09d57fdeec7f891d0b4e14b8324dd",
+        "scope": "Routing index only; original answers and current teaching content still require their bound packets.",
+        "old_full_state_read_assumed": false,
+        "whole_session_usage_inferred": false
+      },
+      "measurement": {
+        "unit": "UTF-8 bytes and executed in-process CLI invocations",
+        "path_normalization": "Temporary work directory prefixes in stdout become <WORKDIR>; content and evidence are unchanged.",
+        "baseline_by_command": {
+          "next": {
+            "executed_cli_invocations": 6,
+            "stdout_utf8_bytes": 9232
+          },
+          "respond": {
+            "executed_cli_invocations": 30,
+            "stdout_utf8_bytes": 1080
+          },
+          "teacher-review": {
+            "executed_cli_invocations": 1,
+            "stdout_utf8_bytes": 8344
+          },
+          "rate": {
+            "executed_cli_invocations": 25,
+            "stdout_utf8_bytes": 900
+          },
+          "score": {
+            "executed_cli_invocations": 1,
+            "stdout_utf8_bytes": 18346
+          }
+        },
+        "candidate_by_command": {
+          "next": {
+            "executed_cli_invocations": 6,
+            "stdout_utf8_bytes": 10300
+          },
+          "respond-batch": {
+            "executed_cli_invocations": 6,
+            "stdout_utf8_bytes": 2411
+          },
+          "teacher-review": {
+            "executed_cli_invocations": 2,
+            "stdout_utf8_bytes": 6590
+          },
+          "rate-batch": {
+            "executed_cli_invocations": 2,
+            "stdout_utf8_bytes": 810
+          },
+          "score": {
+            "executed_cli_invocations": 1,
+            "stdout_utf8_bytes": 41
+          }
+        },
+        "baseline_totals": {
+          "executed_cli_invocations": 63,
+          "stdout_utf8_bytes": 37902
+        },
+        "candidate_totals": {
+          "executed_cli_invocations": 17,
+          "stdout_utf8_bytes": 20152
+        },
+        "stdout_utf8_bytes_reduction_percent": 46.8313,
+        "final_report_file_utf8_bytes": 18346,
+        "actual_gemini_model_calls": "not_available",
+        "actual_gemini_provider_usage": "not_available"
+      },
+      "interpretation": [
+        "CLI invocations are actual local entry-point executions, not model turns or Gemini tool calls.",
+        "The documented old single-answer CLI recipe is the baseline for this API benchmark. The observed Gemini session already grouped five answers in a shell call; no fivefold Gemini-call reduction is claimed.",
+        "Compact review retains all supplied semantic evidence; one packet is capped at 20. This does not validate the correctness of future AI grading.",
+        "The final complete report is unchanged and stored in a file. Its shorter stdout receipt alone does not prove lower whole-session usage or that feedback was delivered."
+      ]
+    },
+    {
+      "fixture": {
+        "learner": "fictional",
+        "items": 60,
+        "seed": 42,
+        "chat_block_size": 5,
+        "semantic_review_page_size": 20,
+        "explicit_unknown": 9,
+        "semantic_ratings": 51,
+        "synthetic_clock": "2026-12-06T00:00:00+00:00"
+      },
+      "equivalence": {
+        "all_passed": true,
+        "checks": {
+          "frozen_sample_and_order_equal": true,
+          "frozen_plan_equal": true,
+          "first_answers_and_conditions_equal": true,
+          "semantic_judgments_and_rationales_equal": true,
+          "complete_session_fieldwise_equal": true,
+          "complete_report_fieldwise_equal": true,
+          "score_and_sampling_interval_equal": true,
+          "learner_packets_expose_no_keys": true
+        },
+        "session_difference_paths": [],
+        "report_difference_paths": []
+      },
+      "fingerprints": {
+        "final_session_sha256": "7832f28c2c5b390e2e2511e8bb5cfaf81f72fd7ddacdadcfcec6e880592ee3a2",
+        "final_report_sha256": "b27f110711fb6dfebcbde2a9ae427b9d34d3d93db619440a59ef19db68aab628"
+      },
+      "context_index": {
+        "unit": "UTF-8 index bytes",
+        "phases": [
+          {
+            "phase": "frozen_start",
+            "utf8_bytes_including_cli_newline": 1051,
+            "action": "continue_frozen_measurement",
+            "bound_session_sha256": "c6e964946b7a75a9f01a48f2e7707eeee688218e52959cd715ff9ba7b5ae6962"
+          },
+          {
+            "phase": "all_answered_pending_review",
+            "utf8_bytes_including_cli_newline": 1038,
+            "action": "review_actual_answers",
+            "bound_session_sha256": "e6f7131479005701ea8ff9ebbfd7cc4e8fec8d637a7bf596a33d41c51801cd8f"
+          },
+          {
+            "phase": "reviewed_complete",
+            "utf8_bytes_including_cli_newline": 1039,
+            "action": "deliver_measured_result",
+            "bound_session_sha256": "7832f28c2c5b390e2e2511e8bb5cfaf81f72fd7ddacdadcfcec6e880592ee3a2"
+          }
+        ],
+        "implementation_sha256": "312195cbacc3042fdc41d7e2013d926275b09d57fdeec7f891d0b4e14b8324dd",
+        "scope": "Routing index only; original answers and current teaching content still require their bound packets.",
+        "old_full_state_read_assumed": false,
+        "whole_session_usage_inferred": false
+      },
+      "measurement": {
+        "unit": "UTF-8 bytes and executed in-process CLI invocations",
+        "path_normalization": "Temporary work directory prefixes in stdout become <WORKDIR>; content and evidence are unchanged.",
+        "baseline_by_command": {
+          "next": {
+            "executed_cli_invocations": 12,
+            "stdout_utf8_bytes": 18349
+          },
+          "respond": {
+            "executed_cli_invocations": 60,
+            "stdout_utf8_bytes": 2160
+          },
+          "teacher-review": {
+            "executed_cli_invocations": 1,
+            "stdout_utf8_bytes": 16250
+          },
+          "rate": {
+            "executed_cli_invocations": 51,
+            "stdout_utf8_bytes": 1836
+          },
+          "score": {
+            "executed_cli_invocations": 1,
+            "stdout_utf8_bytes": 31498
+          }
+        },
+        "candidate_by_command": {
+          "next": {
+            "executed_cli_invocations": 12,
+            "stdout_utf8_bytes": 20485
+          },
+          "respond-batch": {
+            "executed_cli_invocations": 12,
+            "stdout_utf8_bytes": 4751
+          },
+          "teacher-review": {
+            "executed_cli_invocations": 3,
+            "stdout_utf8_bytes": 12078
+          },
+          "rate-batch": {
+            "executed_cli_invocations": 3,
+            "stdout_utf8_bytes": 1197
+          },
+          "score": {
+            "executed_cli_invocations": 1,
+            "stdout_utf8_bytes": 41
+          }
+        },
+        "baseline_totals": {
+          "executed_cli_invocations": 125,
+          "stdout_utf8_bytes": 70093
+        },
+        "candidate_totals": {
+          "executed_cli_invocations": 31,
+          "stdout_utf8_bytes": 38552
+        },
+        "stdout_utf8_bytes_reduction_percent": 44.9988,
+        "final_report_file_utf8_bytes": 31498,
+        "actual_gemini_model_calls": "not_available",
+        "actual_gemini_provider_usage": "not_available"
+      },
+      "interpretation": [
+        "CLI invocations are actual local entry-point executions, not model turns or Gemini tool calls.",
+        "The documented old single-answer CLI recipe is the baseline for this API benchmark. The observed Gemini session already grouped five answers in a shell call; no fivefold Gemini-call reduction is claimed.",
+        "Compact review retains all supplied semantic evidence; one packet is capped at 20. This does not validate the correctness of future AI grading.",
+        "The final complete report is unchanged and stored in a file. Its shorter stdout receipt alone does not prove lower whole-session usage or that feedback was delivered."
+      ]
+    },
+    {
+      "fixture": {
+        "learner": "fictional",
+        "items": 60,
+        "seed": 20261206,
+        "chat_block_size": 5,
+        "semantic_review_page_size": 20,
+        "explicit_unknown": 9,
+        "semantic_ratings": 51,
+        "synthetic_clock": "2026-12-06T00:00:00+00:00"
+      },
+      "equivalence": {
+        "all_passed": true,
+        "checks": {
+          "frozen_sample_and_order_equal": true,
+          "frozen_plan_equal": true,
+          "first_answers_and_conditions_equal": true,
+          "semantic_judgments_and_rationales_equal": true,
+          "complete_session_fieldwise_equal": true,
+          "complete_report_fieldwise_equal": true,
+          "score_and_sampling_interval_equal": true,
+          "learner_packets_expose_no_keys": true
+        },
+        "session_difference_paths": [],
+        "report_difference_paths": []
+      },
+      "fingerprints": {
+        "final_session_sha256": "722af9af9fbc33231447527d13fe21bb3e716a6268bb90da6f9d739cd5a1770e",
+        "final_report_sha256": "2f65489c452b154fefc2db15366d397f4f804e51085c563afec6b9830ff64d32"
+      },
+      "context_index": {
+        "unit": "UTF-8 index bytes",
+        "phases": [
+          {
+            "phase": "frozen_start",
+            "utf8_bytes_including_cli_newline": 1057,
+            "action": "continue_frozen_measurement",
+            "bound_session_sha256": "429fb10daff030d2ceba601733baa6741f6fbdd5df82eb36626d14c464474f10"
+          },
+          {
+            "phase": "all_answered_pending_review",
+            "utf8_bytes_including_cli_newline": 1044,
+            "action": "review_actual_answers",
+            "bound_session_sha256": "885a4fe5db7d589ea1b417c81c36385ddd8ca8bfafaa15d645fc776b9156990a"
+          },
+          {
+            "phase": "reviewed_complete",
+            "utf8_bytes_including_cli_newline": 1045,
+            "action": "deliver_measured_result",
+            "bound_session_sha256": "722af9af9fbc33231447527d13fe21bb3e716a6268bb90da6f9d739cd5a1770e"
+          }
+        ],
+        "implementation_sha256": "312195cbacc3042fdc41d7e2013d926275b09d57fdeec7f891d0b4e14b8324dd",
+        "scope": "Routing index only; original answers and current teaching content still require their bound packets.",
+        "old_full_state_read_assumed": false,
+        "whole_session_usage_inferred": false
+      },
+      "measurement": {
+        "unit": "UTF-8 bytes and executed in-process CLI invocations",
+        "path_normalization": "Temporary work directory prefixes in stdout become <WORKDIR>; content and evidence are unchanged.",
+        "baseline_by_command": {
+          "next": {
+            "executed_cli_invocations": 12,
+            "stdout_utf8_bytes": 18430
+          },
+          "respond": {
+            "executed_cli_invocations": 60,
+            "stdout_utf8_bytes": 2160
+          },
+          "teacher-review": {
+            "executed_cli_invocations": 1,
+            "stdout_utf8_bytes": 16002
+          },
+          "rate": {
+            "executed_cli_invocations": 51,
+            "stdout_utf8_bytes": 1836
+          },
+          "score": {
+            "executed_cli_invocations": 1,
+            "stdout_utf8_bytes": 31513
+          }
+        },
+        "candidate_by_command": {
+          "next": {
+            "executed_cli_invocations": 12,
+            "stdout_utf8_bytes": 20566
+          },
+          "respond-batch": {
+            "executed_cli_invocations": 12,
+            "stdout_utf8_bytes": 4823
+          },
+          "teacher-review": {
+            "executed_cli_invocations": 3,
+            "stdout_utf8_bytes": 11848
+          },
+          "rate-batch": {
+            "executed_cli_invocations": 3,
+            "stdout_utf8_bytes": 1215
+          },
+          "score": {
+            "executed_cli_invocations": 1,
+            "stdout_utf8_bytes": 41
+          }
+        },
+        "baseline_totals": {
+          "executed_cli_invocations": 125,
+          "stdout_utf8_bytes": 69941
+        },
+        "candidate_totals": {
+          "executed_cli_invocations": 31,
+          "stdout_utf8_bytes": 38493
+        },
+        "stdout_utf8_bytes_reduction_percent": 44.9636,
+        "final_report_file_utf8_bytes": 31513,
+        "actual_gemini_model_calls": "not_available",
+        "actual_gemini_provider_usage": "not_available"
+      },
+      "interpretation": [
+        "CLI invocations are actual local entry-point executions, not model turns or Gemini tool calls.",
+        "The documented old single-answer CLI recipe is the baseline for this API benchmark. The observed Gemini session already grouped five answers in a shell call; no fivefold Gemini-call reduction is claimed.",
+        "Compact review retains all supplied semantic evidence; one packet is capped at 20. This does not validate the correctness of future AI grading.",
+        "The final complete report is unchanged and stored in a file. Its shorter stdout receipt alone does not prove lower whole-session usage or that feedback was delivered."
+      ]
+    }
+  ],
+  "instructions": {
+    "unit": "UTF-8 file bytes",
+    "files": [
+      {
+        "path": "skills/learn-english-systematically/SKILL.md",
+        "baseline_utf8_bytes": 25680,
+        "candidate_utf8_bytes": 4750
+      },
+      {
+        "path": "skills/learn-english-systematically/references/cloud-handoff.md",
+        "baseline_utf8_bytes": 18593,
+        "candidate_utf8_bytes": 18809
+      },
+      {
+        "path": "skills/learn-english-systematically/references/vocabulary-assessment.md",
+        "baseline_utf8_bytes": 13788,
+        "candidate_utf8_bytes": 14041
+      }
+    ],
+    "scope": "Static sizes of three prior vocabulary-related instructions. Not observed model input, repeated loading, or native quota.",
+    "candidate_route_status": "Current vocabulary routing index sizes are recorded per case; necessary evidence is separate.",
+    "all_document_bytes_are_not_actual_usage": true
+  },
+  "quality_scope": {
+    "deterministic_vocabulary_equivalence": "passed",
+    "fixtures": 4,
+    "semantic_grading_quality": "not_measured; supplied fictional judgments are held identical",
+    "actual_learning_outcomes": "not_measured",
+    "archive_replay": "measured_by_separate_archive_tests",
+    "runtime_cache": "measured_by_separate_runtime_tests"
+  },
+  "native_usage": {
+    "status": "not_available",
+    "target_relative_to_baseline": 0.01,
+    "candidate_percent": null,
+    "comparable_metered_sessions": 0,
+    "whole_session_99_percent_verified": false,
+    "reason": "No comparable provider-native input/output/cache/reasoning/quota records are available. Bytes and CLI counts are not a conversion to the five-hour quota."
+  },
+  "conclusion": "The listed local transport reductions and unchanged measurement outputs are reproducible. A 99 percent reduction of the complete Gemini session is not verified."
+}

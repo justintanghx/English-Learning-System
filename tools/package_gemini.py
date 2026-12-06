@@ -19,11 +19,13 @@ import zlib
 
 
 NAME = "learn-english-systematically"
-DEPLOYMENT_RELEASE = "2026.12.06.3"
-TEACHING_VERSION = "1.4.0"
-CANONICAL_SHA256 = "e311ac063603f98b6a4c9202f216a11bdfe7f6bed6474c032fa46bce3a063b6e"
+DEPLOYMENT_RELEASE = "2026.12.06.4"
+TEACHING_VERSION = "1.4.1"
+CANONICAL_SHA256 = "eb4a7e42c14194f26d074203ec543175875717e618502ed21ebcaf56dd990600"
 TOOLS_ROOT = Path(__file__).resolve().parent
 TEACHING_FILES = (
+    "references/efficient-execution.md",
+    "references/teaching-contract.md",
     "assets/assessment-blueprint.json",
     "assets/item-specimens.json",
     "assets/assessment-quality.example.json",
@@ -63,6 +65,7 @@ SOURCE_FILES = (
     "scripts/goal_management.py",
     "scripts/goal_assessment.py", "scripts/teaching_design.py",
     "scripts/teaching_media.py", "scripts/vocabulary_assessment.py",
+    "scripts/vocabulary_archive.py", "scripts/learning_context.py",
     "scripts/education_platform.py", "scripts/course_enrollment.py",
     "scripts/teaching_orchestrator.py", "scripts/course_media.py",
     "scripts/runtime_checks.py", "scripts/learning_archive.py",
@@ -76,46 +79,29 @@ CACHE_PATTERN = re.compile(
 CHAT_ADAPTER = """
 ## Gemini 普通聊天适配
 
-教学版本 {version}；Gemini 部署版本 {deployment_release}。开始或继续学习时，先按[启动与续学恢复](references/runtime-recovery.md)确认当前档案来源和实际保存能力。普通 Chat 不运行启动器，也不能把 Task 的历史自测回执当成本轮已检查；需要程序工具时交给完整版，由它执行当前环境检查。
+教学 {version}，部署 {deployment_release}。仅加载下面的当前任务入口及相应手册；完整资源仍在包内，不全文读取词库、媒体编码或SYSTEM_PROTOCOL。原规则入口保存在[release-entry.md](references/release-entry.md)。
 
-档案配置了私有同步器时，按[Drive 同步](references/drive-sync.md)提交不可变请求并核对回执；同步器是唯一主指针发布者。安装本包不等于已连接 MCP、授权脚本或启用后台同步。
-
-本包用于 Gemini Chat，提供 {version} 教学指令、完整教学手册、目标测评与教案示例、测评蓝图和题型锚样，以及 NGSL 原词表、冻结聊天抽样卷、测量工具目录和原创有声微课数据。仅包含 Markdown 与 JSON 教学资料，不附带可执行脚本。遵循下方教学规则和配套资料开展目标确认、分块测评、成绩与差距解释、讲解示范、练习反馈、复习及文字进度报告。词汇测量使用已冻结的聊天试卷，保留原答与待复核项目；不能把词频或未完成抽样当作个人词汇量。微课 JSON 含完整媒体字节；需要提取为可播放文件或进行程序评分时交给完整版，实际播放仍须确认。通过所选技能的资源入口按文件名读取资料；引用资源无法读取时明确报告缺失文件，不猜测内容。
-
-需要 Python 校验、自动恢复检查点、精确计算、复习排程、生成 HTML 仪表板或导出教学包时，改用 Gemini Task 中的 `learn-english-systematically-full`。手册中的 `scripts/` 路径和命令描述完整版工具，本聊天包没有这些执行文件，不声称已运行。完整版的工具功能可根据[存档与交接](references/cloud-handoff.md)等原版资料解释；只有实际执行后才能报告执行结果。
-
-已有学习者继续原目标、原试卷和原档案，不因切换或更新技能重置学习。只在当前已授权且实际具备读写能力的连接器范围内操作学习档案，并按存档手册读回核对；不能读取档案时，从学习者提供的检查点继续并说明来源。不能保存时，输出可复制的本次增量、未同步状态和下一项任务，不把对话记忆当作持久保存，不声称已写入 Google Drive。音频无法实际播放或核验时，按原规则保留听力或语音待测。
-
-发布版原始入口逐字节保存在 [release-entry.md](references/release-entry.md)，供版本对照；其中完整工具命令仅适用于含脚本的完整版，不改变本聊天适配范围。
+Chat没有Python执行器。按冻结聊天卷施测并真实审阅；需要精确计算、媒体提取或归档时接续已安装的Full Task，不重测已答内容。先按[启动与续学](references/runtime-recovery.md)核对实际能力；私有存档使用[Drive同步](references/drive-sync.md)的原链路。未读回前保留待同步，不把历史Task回执当本轮运行。
 """
 CHAT_TOOLS = """
 ## 需要工具时的交接
 
-普通聊天使用上述原版教学规则和配套手册；将需要执行的校验、计算、恢复、排程或仪表板请求交给已安装的 `learn-english-systematically-full`，在 Gemini Task 中运行。交接前保留当前学习者、目标版本、检查点来源、未同步增量及下一项任务。工具请求不等于重新建档；现有学习者从同一份已授权档案继续。完整命令与工具说明见发布版 [release-entry.md](references/release-entry.md)。
+把同一学习者、当前检查点、已答原文和下一项活动交给 `learn-english-systematically-full`。长资料保留文件与索引，按需读取当前证据；不可用摘要代替语义评分所需原答。
 """
 FULL_ADAPTER = """## 在 Gemini Task 中运行完整版
 
-教学版本 {version}；Gemini 部署版本 {deployment_release}。在开始或继续课程、换窗口、恢复环境、更新技能或调用程序工具前，先读[启动与续学恢复](references/runtime-recovery.md)，再实际执行随包的[启动器](scripts/gemini_runtime.py)。不得只凭记忆或历史回执宣称本轮工具可用。
-
-档案保存按[Drive 同步](references/drive-sync.md)核对当前宿主工具和该学习者的同步配置。配置为 Apps Script 发布时只提交队列，不直写 manifest；没有实际激活与成功回执时不得声称自动同步已部署。
-
-使用当前 Task 可执行的 Python 3.10+，自动选择与技能源、个人档案分离的私有工作目录；用户不必手工决定技术目录。通过已选技能的资源入口取得完整原字节文件，保留相对路径，优先直接复制/下载资源；不能用摘要、截断内容或模型补写代替文件。执行：
+教学 {version}，部署 {deployment_release}。直接使用已挂载的Full目录或原字节ZIP，程序复制、解压并核验；不要通过模型逐文件读写源码、词表或媒体base64。首次按[启动与续学](references/runtime-recovery.md)定位已有私有运行目录，统一调用：
 
 ```text
 python3 scripts/gemini_runtime.py prepare --source FULL_SOURCE --workspace PRIVATE_RUNTIME --timezone LEARNER_TIMEZONE
-python3 scripts/gemini_runtime.py run --source FULL_SOURCE --workspace PRIVATE_RUNTIME --timezone LEARNER_TIMEZONE --tool learning_engine -- validate STATE_COPY.json
+python3 scripts/gemini_runtime.py run --source FULL_SOURCE --workspace PRIVATE_RUNTIME --timezone LEARNER_TIMEZONE --tool learning_context -- context --state STATE.json --purpose vocabulary
 ```
 
-`FULL_SOURCE` 为本完整包目录或对应 ZIP；`LEARNER_TIMEZONE` 来自原档案。时区尚未确认时可用 UTC 仅做技术检查并明确未确认，复习日期必须采用已确认的学员时区。启动器验证资源指纹、重建自有隔离副本，使用随包 IANA 数据运行工具；不会联网安装包或改动全局 Python。后续所有原工具命令统一经 `run --tool TOOL -- 原参数` 调用，每次重新检查源和执行副本，防止直接脚本绕过恢复过程。原工具表仍说明工具语义，调用时必须经过此入口。
+实际任务决定purpose；普通续学省略整个`--purpose vocabulary`参数。每次仍核验源包与运行字节；17项自测仅在首次或绑定变化时运行，复用时明确标cached，完整回执留文件。排错才用`--details`或`--refresh-selftests`。
 
-运行环境成功只表示程序可执行，学习档案状态另行核验。已有学习者须从原授权位置读取最新 manifest、其指向的检查点和未合并事件，通过 `run --tool learning_archive -- inspect ...` 核对身份、原字节哈希和事件，再按原交接协议恢复。只有首次学习者才可建新档；不得为修复环境重建学员或重做已完成测试。课末写回和读回核验必须分别实际执行；只在工作目录生成文件时仍为未同步。
-
-技能资源或 Python 不可取得、档案权限不足、文件校验不通过时，准确报告缺项；能按已验检查点进行的独立教学可继续并交付未同步增量，不能报告完整恢复或云端已保存。语音和云盘能力分别按当前宿主核验。
-
-发布版原始入口全文及字节存于 [release-entry.md](references/release-entry.md)。启动器恢复的 canonical 目录保留清单列出的全部原版文件及原指纹，导出和程序运行使用这个受控副本。教学、测评、评分和个人档案格式均保持原版兼容。
+既有档案和云保存沿[Drive同步](references/drive-sync.md)核对；新建事件、候选检查点、唯一发布者与读回不变。词汇收答和归档走精简执行的批次命令，不手写快照schema。成功运行不等于云端已存。支持文件仍保持完整原字节；[release-entry.md](references/release-entry.md)供版本核对，不在每日授课时重复加载。
 
 """
-
 
 def tree_digest(files: dict[str, bytes]) -> str:
     fingerprint = hashlib.sha256()

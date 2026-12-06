@@ -1,0 +1,13 @@
+{
+  "schema": "english-efficiency-preregistered/1",
+  "baseline_commit": "2305e831111a2a8f94c9d4b52c507ff1ac4d672e",
+  "created_date": "2026-12-06",
+  "target": "99 percent reduction of avoidable model-facing overhead, with whole-session native Gemini quota measured separately",
+  "quality_gates": ["same frozen sample and order", "same first answers and assistance", "same reviewed semantic ratings and rationales", "identical score and uncertainty calculation", "no answer-key exposure", "append-only learner history", "pause and replay remain safe", "no invented teaching evidence"],
+  "measurements": ["UTF-8 bytes of explicit context routes", "serialized tool output bytes", "deterministic batch vs sequential equivalence", "cached vs fresh runtime selftests", "archive replay equivalence", "native provider usage only when actually available"],
+  "not_permitted": ["bytes labeled as tokens", "API token estimates labeled Gemini Apps quota", "reduced item count", "exact string grading replacing semantic review", "assumed hidden cache or reasoning usage", "calling 99 percent achieved from a smaller individual field"],
+  "native_usage": {"available_at_registration": false, "target_relative_to_baseline": 0.01, "source": "No independently metered provider-native baseline is available for publication."},
+  "publication_redaction": "Personal reported quota numbers removed before publication; fixture, quality gates, measurements and acceptance criteria are unchanged.",
+  "fixture": {"learner": "fictional", "seeds": [42, 20261206], "ngsl_items": [30, 60], "bank_unchanged": true},
+  "acceptance": "Ship verified reductions without claiming the whole-session 99 percent target unless actual comparable provider usage proves it. Report remaining uncertainty."
+}

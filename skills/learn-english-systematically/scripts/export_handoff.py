@@ -9,6 +9,8 @@ import re
 
 ROOT = Path(__file__).resolve().parent.parent
 MODULES = (
+    "references/efficient-execution.md",
+    "references/teaching-contract.md",
     "references/pedagogy.md",
     "references/curriculum.md",
     "references/adaptive-teaching.md",
@@ -57,6 +59,8 @@ PACK_FILES = (
     "scripts/teaching_design.py",
     "scripts/teaching_media.py",
     "scripts/vocabulary_assessment.py",
+    "scripts/vocabulary_archive.py",
+    "scripts/learning_context.py",
     "scripts/education_platform.py",
     "scripts/course_enrollment.py",
     "scripts/teaching_orchestrator.py",
@@ -69,7 +73,7 @@ ENTRY = """# 系统英语学习 · 跨 AI 续学入口
 
 教学技能版本为 {teaching_version}，兼容教学协议 {version}。本目录收录全部原版教学文件，包括目标测评与课程教案、词汇测量题库与冻结聊天卷、可离线提取的原创有声微课，以及评分、复习和课程接续工具。个人学习进度请从学习者另行指定的档案读取。
 
-1. 打开 `SYSTEM_PROTOCOL.md` 阅读完整教学规则。支持技能目录的应用也可从 `SKILL.md` 进入，各章节在 `references/` 中可单独查阅。
+1. 只读 `SKILL.md` 的当前任务入口与 `references/efficient-execution.md`。`SYSTEM_PROTOCOL.md` 是完整离线参考，不在每次续学时全文加载；按当前阶段只查对应章节。
 2. 学习者已指定档案时，按交接章节核对该档案的索引、当前检查点和未合并事件，再接着学习。离线时可以读取学习者提供的最新状态，并清楚标记本次保存状态。
 3. 新学习者先说明想用英语完成的任务和每周可用时间。首次测评一次只呈现当前小批题目，教师应将样题答案与学习者看到的试卷分开。
 4. 需要核对本教学包文件时，使用 `protocol-files.json` 中的 SHA-256。学习档案继续使用原有索引和检查点。`scripts/` 中的 Python 工具可供具备本地执行能力的宿主按需使用。

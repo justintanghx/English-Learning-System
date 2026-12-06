@@ -36,12 +36,12 @@ class GeminiPackageTests(unittest.TestCase):
         originals = PACKAGER.read_canonical_source(SOURCE)
         self.assertEqual(set(originals), set(runtime.CANONICAL_FILES))
         self.assertEqual(set(originals), set(handoff.PACK_FILES))
-        self.assertEqual((len(originals), len(PACKAGER.TEACHING_FILES), len(runtime.PACKAGE_FILES), len(handoff.build_pack())), (52, 28, 58, 55))
-        self.assertEqual(len(runtime.TOOLS), 19)
+        self.assertEqual((len(originals), len(PACKAGER.TEACHING_FILES), len(runtime.PACKAGE_FILES), len(handoff.build_pack())), (56, 30, 62, 59))
+        self.assertEqual(len(runtime.TOOLS), 21)
         self.assertTrue(all("scripts/" + tool + ".py" in originals for tool in runtime.TOOLS))
         self.assertEqual(len(runtime.TEACHING_CHECKS), 8)
         catalog = json.loads((ROOT / "catalog.json").read_text())
-        self.assertEqual(len(catalog["skills"][PACKAGER.NAME]["checks"]), 22)
+        self.assertEqual(len(catalog["skills"][PACKAGER.NAME]["checks"]), 24)
         self.assertTrue({"scripts/teaching_orchestrator.py", "scripts/course_media.py"} <=
                         {row[0] for row in catalog["skills"][PACKAGER.NAME]["checks"]})
 
@@ -58,9 +58,9 @@ class GeminiPackageTests(unittest.TestCase):
                 chat = {name: archive.read(name) for name in archive.namelist()}
             with zipfile.ZipFile(first[1]["path"]) as archive:
                 full = {name: archive.read(name) for name in archive.namelist()}
-            self.assertEqual(len(original), 52)
-            self.assertEqual(len(chat), 32)
-            self.assertEqual(len(full), 58)
+            self.assertEqual(len(original), 56)
+            self.assertEqual(len(chat), 34)
+            self.assertEqual(len(full), 62)
             self.assertIn("references/goal-management.md", chat)
             self.assertIn("scripts/goal_management.py", full)
             for stem in ("goal_assessment", "teaching_design", "teaching_media", "vocabulary_assessment",
@@ -95,9 +95,9 @@ class GeminiPackageTests(unittest.TestCase):
             manifest = json.loads(full["assets/runtime-integrity.json"])
             self.assertEqual(manifest["canonical_sha256"], PACKAGER.tree_digest(restored))
             self.assertEqual(manifest["deployment_release"], PACKAGER.DEPLOYMENT_RELEASE)
-            self.assertEqual(manifest["teaching_version"], "1.4.0")
-            self.assertEqual(manifest["canonical_file_count"], 52)
-            self.assertEqual(manifest["package_file_count"], 58)
+            self.assertEqual(manifest["teaching_version"], "1.4.1")
+            self.assertEqual(manifest["canonical_file_count"], 56)
+            self.assertEqual(manifest["package_file_count"], 62)
             self.assertEqual(set(manifest["files"]), set(full) - {"assets/runtime-integrity.json"})
             for name, digest in manifest["files"].items():
                 self.assertEqual(hashlib.sha256(full[name]).hexdigest(), digest, name)
@@ -126,10 +126,10 @@ class GeminiPackageTests(unittest.TestCase):
         pin_before = PACKAGER.CANONICAL_SHA256
         source_digest = PACKAGER.tree_digest({name: before[name] for name in PACKAGER.SOURCE_FILES})
         metadata = PACKAGER.source_metadata(SOURCE)
-        self.assertEqual(metadata, {"teaching_version": "1.4.0", "deployment_release": "2026.12.06.3",
+        self.assertEqual(metadata, {"teaching_version": "1.4.1", "deployment_release": "2026.12.06.4",
                                    "canonical_sha256": source_digest,
-                                   "canonical_files": 52, "teaching_files": 28,
-                                   "chat_files": 32, "full_files": 58})
+                                   "canonical_files": 56, "teaching_files": 30,
+                                   "chat_files": 34, "full_files": 62})
         self.assertEqual(PACKAGER.CANONICAL_SHA256, pin_before)
         self.assertEqual(files_at(SOURCE), before)
 
@@ -143,13 +143,13 @@ class GeminiPackageTests(unittest.TestCase):
             destination = Path(tmp) / "handoff"
             exporter.export(destination)
             exported = files_at(destination)
-            self.assertEqual(len(exported), 55)
+            self.assertEqual(len(exported), 59)
             for name in PACKAGER.SOURCE_FILES:
                 self.assertEqual(exported[name], before[name], name)
             index = json.loads(exported["protocol-files.json"])
-            self.assertEqual(index["teaching_version"], "1.4.0")
+            self.assertEqual(index["teaching_version"], "1.4.1")
             self.assertEqual(index["protocol_version"], "1.0.1")
-            self.assertEqual(index["canonical_file_count"], 52)
+            self.assertEqual(index["canonical_file_count"], 56)
             self.assertEqual(index["canonical_sha256"], PACKAGER.tree_digest({name: before[name] for name in PACKAGER.SOURCE_FILES}))
             self.assertEqual(set(index["files"]), set(exported) - {"protocol-files.json"})
             for name, item in index["files"].items():

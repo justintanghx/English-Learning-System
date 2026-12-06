@@ -2,8 +2,10 @@
 """Verify and reconstruct an isolated English runtime from a released Full package.
 
 This deployment adapter does not change teaching files, install packages, access
-the network, or read a learner archive during preparation.  ``run`` always
-prepares and tests the runtime before dispatching a named original tool.
+the network, or read a learner archive during preparation.  ``run`` rechecks
+package, runtime, interpreter and timezone integrity before dispatching a named
+original tool. Successful smoke checks are reused only for the same verified
+environment; their original execution time remains visible in the receipt.
 """
 from __future__ import annotations
 
@@ -24,9 +26,9 @@ import zipfile
 import zlib
 
 
-DEPLOYMENT_RELEASE = "2026.12.06.3"
-TEACHING_VERSION = "1.4.0"
-CANONICAL_SHA256 = "e311ac063603f98b6a4c9202f216a11bdfe7f6bed6474c032fa46bce3a063b6e"
+DEPLOYMENT_RELEASE = "2026.12.06.4"
+TEACHING_VERSION = "1.4.1"
+CANONICAL_SHA256 = "eb4a7e42c14194f26d074203ec543175875717e618502ed21ebcaf56dd990600"
 REPOSITORY_ID = "1478894447"
 MANIFEST = "assets/runtime-integrity.json"
 TIMEZONES = "assets/timezone-data.json"
@@ -34,6 +36,8 @@ ROOT_MARKER = ".english-runtime.json"
 OWNER = "English-Learning-System/runtime"
 MAX_BYTES = 8 * 1024 * 1024
 CANONICAL_FILES = (
+    "references/efficient-execution.md", "references/teaching-contract.md",
+    "scripts/vocabulary_archive.py", "scripts/learning_context.py",
     "SKILL.md", "agents/openai.yaml", "assets/icon.svg",
     "assets/dashboard-template.html", "assets/assessment-blueprint.json",
     "assets/item-specimens.json", "assets/assessment-quality.example.json",
@@ -68,13 +72,17 @@ PACKAGE_FILES = set(CANONICAL_FILES) | {
     "references/release-entry.md", "scripts/gemini_runtime.py", MANIFEST,
     TIMEZONES, "references/runtime-recovery.md", "references/drive-sync.md",
 }
-TOOLS = ("learning_engine", "learning_archive", "runtime_checks",
+TOOLS = ("vocabulary_archive", "learning_context", "learning_engine", "learning_archive", "runtime_checks",
          "review_scheduler", "export_handoff", "assessment_quality",
          "curriculum_runtime", "lesson_media", "voice_bridge", "adaptive_learning", "goal_management",
          "goal_assessment", "teaching_design", "teaching_media", "vocabulary_assessment",
          "education_platform", "course_enrollment", "teaching_orchestrator", "course_media")
 HASH_RE = re.compile(r"[0-9a-f]{64}\Z")
 GENERATION_RE = re.compile(r"runtime-[0-9a-f]{32}\Z")
+SELFTEST_RECEIPT_RE = re.compile(r"selftest-[0-9a-f]{32}\.json\Z")
+CORE_CHECKS = ("review_selftest", "archive_entry", "fictional_init",
+               "fictional_validate", "fictional_metrics", "adaptive_metrics",
+               "goal_change_metrics", "fictional_dashboard", "teaching_export")
 CACHE_RE = re.compile(
     r"scripts/__pycache__/(?:"
     + "|".join(re.escape(Path(name).stem) for name in (*CANONICAL_FILES, "scripts/gemini_runtime.py")
@@ -267,7 +275,7 @@ def child_environment(zone_path=None):
 
 
 PROBE = r'''
-import hashlib, importlib.resources, json, os, pathlib, sys, zoneinfo
+import hashlib, importlib.resources, json, os, pathlib, sys, sysconfig, zoneinfo
 sys.path.insert(0, sys.argv[1])
 from runtime_checks import check_timezone
 checks, fingerprints = {}, {}
@@ -290,8 +298,35 @@ for name in sorted(set(["UTC", sys.argv[2]])):
                 pass
         fingerprints[name] = {"sha256": hashlib.sha256(data).hexdigest() if data else None,
                               "origin": origin}
+def file_fingerprint(path):
+    try:
+        path = pathlib.Path(path).resolve(strict=True)
+        return {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+    except (OSError, RuntimeError):
+        return None
+
+executable = file_fingerprint(sys.executable)
+libraries = {}
+library_name = sysconfig.get_config_var("LDLIBRARY")
+if library_name:
+    for root in (sysconfig.get_config_var("LIBDIR"), sys.base_prefix, pathlib.Path(sys.executable).parent):
+        if root:
+            candidate = pathlib.Path(root) / library_name
+            if candidate.is_file():
+                libraries[str(candidate)] = file_fingerprint(candidate)
+# Hash the actual interpreter/probe dependencies, including extension modules.
+# Package teaching files are separately verified against the canonical inventory.
+dependencies = {}
+for module in list(sys.modules.values()):
+    name = getattr(module, "__file__", None)
+    if name and pathlib.Path(name).is_file():
+        dependencies[str(pathlib.Path(name).resolve())] = file_fingerprint(name)
+identity = {"executable": executable, "version": sys.version,
+            "implementation": sys.implementation.name, "cache_tag": sys.implementation.cache_tag,
+            "prefix": sys.prefix, "base_prefix": sys.base_prefix, "flags": str(sys.flags),
+            "libraries": libraries, "dependencies": dependencies}
 print(json.dumps({"checks": checks, "data": fingerprints, "python": sys.version,
-                  "executable": sys.executable}, ensure_ascii=False))
+                  "executable": sys.executable, "interpreter_identity": identity}, ensure_ascii=False))
 '''
 
 
@@ -579,7 +614,96 @@ def smoke_tests(skill, workspace, tz_name, env):
     return checks
 
 
-def prepare(source, workspace, tz_name="UTC", timezone_source="auto"):
+def _successful_checks(checks):
+    expected = set(CORE_CHECKS + TEACHING_CHECKS)
+    return (isinstance(checks, list) and len(checks) == len(expected)
+            and all(isinstance(item, dict) and type(item.get("exit_code")) is int
+                    and item["exit_code"] == 0 and isinstance(item.get("stdout_sha256"), str)
+                    and HASH_RE.fullmatch(item["stdout_sha256"])
+                    for item in checks)
+            and {item.get("name") for item in checks} == expected)
+
+
+def _selftest_binding(source, generation, package, tz_name, selected, probe, env):
+    """Bind reuse to bytes checked now, never just a remembered version label."""
+    identity = probe.get("interpreter_identity")
+    if (not isinstance(identity, dict) or not isinstance(identity.get("executable"), dict)
+            or not isinstance(identity.get("libraries"), dict)
+            or not isinstance(identity.get("dependencies"), dict) or not identity["dependencies"]
+            or not isinstance(probe.get("data"), dict)
+            or set(probe["data"]) != set(probe["checks"])):
+        return None
+    fingerprints = [identity["executable"], *identity.get("libraries", {}).values(),
+                    *identity.get("dependencies", {}).values(), *probe["data"].values()]
+    if any(not isinstance(item, dict) or not isinstance(item.get("sha256"), str)
+           or not HASH_RE.fullmatch(item["sha256"]) for item in fingerprints):
+        return None
+    return {"schema": 1, "generation": str(generation.resolve()), "source": str(source),
+            "source_manifest_sha256": package["manifest_sha256"],
+            "canonical_sha256": CANONICAL_SHA256,
+            "adapter_sha256": sha256(Path(__file__).read_bytes()),
+            "interpreter": identity,
+            "environment_sha256": _receipt_digest({
+                key: value for key, value in sorted(env.items())
+                if key.startswith(("PYTHON", "LD_", "DYLD_"))}),
+            "timezone": {"name": tz_name, "source": selected, "checks": probe["checks"],
+                         "data_fingerprints": probe["data"]}}
+
+
+def _receipt_digest(value):
+    return sha256(json.dumps(value, ensure_ascii=False, sort_keys=True,
+                             separators=(",", ":"), allow_nan=False).encode("utf-8"))
+
+
+def _read_selftest_receipt(workspace, marker, binding):
+    """Return only a complete successful receipt pinned by the owned marker."""
+    if binding is None:
+        return None
+    entries = marker.get("selftest_receipts", {})
+    entry = entries.get(_receipt_digest(binding)) if isinstance(entries, dict) else None
+    if (not isinstance(entry, dict) or not isinstance(entry.get("name"), str)
+            or not SELFTEST_RECEIPT_RE.fullmatch(entry["name"])
+            or not isinstance(entry.get("sha256"), str) or not HASH_RE.fullmatch(entry["sha256"])):
+        return None
+    path = workspace / entry["name"]
+    try:
+        if linklike(path) or not path.is_file() or path.stat().st_size > 256 * 1024:
+            return None
+        raw = path.read_bytes()
+        if sha256(raw) != entry["sha256"]:
+            return None
+        receipt = load_json(raw, "selftest receipt")
+        checked_at = datetime.fromisoformat(receipt["checked_at"])
+        if (receipt.get("schema") != "english-runtime-selftest/1"
+                or receipt.get("status") != "passed" or receipt.get("binding") != binding
+                or receipt.get("data") != "fictional" or receipt.get("network_used") is not False
+                or checked_at.tzinfo is None or checked_at > datetime.now(timezone.utc)
+                or not _successful_checks(receipt.get("checks"))):
+            return None
+        return receipt, str(path)
+    except (OSError, RecoveryError, KeyError, ValueError, TypeError, AttributeError):
+        return None
+
+
+def _save_selftest_receipt(workspace, marker, binding, checks, checked_at):
+    receipt = {"schema": "english-runtime-selftest/1", "status": "passed",
+               "binding": binding, "checked_at": checked_at, "checks": checks,
+               "data": "fictional", "network_used": False}
+    raw = (json.dumps(receipt, ensure_ascii=False, sort_keys=True, indent=2,
+                      allow_nan=False) + "\n").encode("utf-8")
+    path = workspace / ("selftest-" + uuid4().hex + ".json")
+    with path.open("xb") as output:
+        output.write(raw)
+    entries = marker.get("selftest_receipts")
+    if not isinstance(entries, dict):
+        entries = {}
+    marker["selftest_receipts"] = entries
+    if binding is not None:
+        entries[_receipt_digest(binding)] = {"name": path.name, "sha256": sha256(raw)}
+    return str(path)
+
+
+def prepare(source, workspace, tz_name="UTC", timezone_source="auto", *, force_selftests=False):
     if sys.version_info < (3, 10):
         raise RecoveryError("python_unavailable", "Use Python 3.10 or newer; this adapter does not install or replace Python.")
     if not safe_relative(tz_name) or not all(re.fullmatch(r"[A-Za-z0-9._+-]+", part) for part in tz_name.split("/")):
@@ -612,10 +736,28 @@ def prepare(source, workspace, tz_name="UTC", timezone_source="auto"):
     if not timezone_ok(probe):
         raise RecoveryError("timezone_unavailable", "Time-zone checks did not pass; retain the learner's record. "
                             + json.dumps(probe["checks"], ensure_ascii=False))
-    checks = smoke_tests(skill, workspace, tz_name, env)
+    binding = _selftest_binding(source_resolved, generation, package, tz_name, selected, probe, env)
+    prior = None if force_selftests else _read_selftest_receipt(workspace, marker, binding)
+    cached = prior is not None
+    if cached:
+        receipt, receipt_path = prior
+        checks, checked_at = receipt["checks"], receipt["checked_at"]
+    else:
+        # If an explicit recheck fails, an older pass must not become reusable.
+        entries = marker.get("selftest_receipts", {})
+        key = _receipt_digest(binding) if binding is not None else None
+        if isinstance(entries, dict) and key in entries:
+            del entries[key]
+            atomic_marker(workspace, marker)
+        checks = smoke_tests(skill, workspace, tz_name, env)
+        if not _successful_checks(checks):
+            raise RecoveryError("selftest_failed", "The smoke test suite did not return all successful checks.")
+        checked_at = datetime.now(timezone.utc).isoformat()
     # Recheck after real tool execution before marking this generation active.
     if not generation_matches(generation, package):
         raise RecoveryError("runtime_changed", "The runtime files changed during verification.")
+    if not cached:
+        receipt_path = _save_selftest_receipt(workspace, marker, binding, checks, checked_at)
     marker.update(active_generation=generation.name, deployment_release=DEPLOYMENT_RELEASE)
     atomic_marker(workspace, marker)
     report = {
@@ -633,12 +775,38 @@ def prepare(source, workspace, tz_name="UTC", timezone_source="auto"):
                      "data_fingerprints": probe["data"],
                      "bundle_version": package["bundle"]["version"],
                      "iana_version": package["bundle"]["iana_version"]},
-        "selftests": {"status": "passed", "cached": False, "checks": checks, "data": "fictional"},
+        "integrity_checked_now": True,
+        "selftests": {"status": "passed", "cached": cached,
+                      "execution": "reused" if cached else "performed",
+                      "checked_at": checked_at, "receipt_path": receipt_path,
+                      "binding_sha256": _receipt_digest(binding) if binding is not None else None,
+                      "checks": checks, "data": "fictional"},
         "learner_archive": {"status": "not_checked", "reason": "Preparation does not read learner data; inspect the original authorized archive separately."},
         "cloud_sync": {"status": "not_checked", "reason": "No connector or remote storage operation was performed."},
         "network_used": False, "global_environment_changed": False,
     }
     return report, env
+
+
+def compact_report(report):
+    """Keep execution results; omit repeated internal selftest evidence by default."""
+    result = {key: report[key] for key in (
+        "schema", "status", "deployment_release", "teaching_version", "canonical_sha256",
+        "generation", "action", "runtime_path", "integrity_checked_now", "network_used",
+        "global_environment_changed")}
+    checks = report["selftests"]
+    result["selftests"] = {key: checks[key] for key in (
+        "status", "cached", "execution", "checked_at", "receipt_path")}
+    result["selftests"]["check_count"] = len(checks["checks"])
+    zone = report["timezone"]
+    result["timezone"] = {"name": zone["name"], "source": zone["source"],
+                          "checks": {name: {"status": value["status"]}
+                                     for name, value in zone["checks"].items()}}
+    for key in ("learner_archive", "cloud_sync"):
+        result[key] = {"status": report[key]["status"]}
+    if "tool" in report:
+        result["tool"] = report["tool"]
+    return result
 
 
 def reusable_media_cache(path):
@@ -687,6 +855,79 @@ def reusable_media_cache(path):
         return False
 
 
+def reusable_vocabulary_output(path, command):
+    """Recognize a complete immutable result before its producer rechecks inputs.
+
+    This is a narrow retry exception, not permission to overwrite a directory.
+    The vocabulary tool still compares every current input hash and rechecks
+    these output bytes before returning its existing receipt.
+    """
+    schemas = {"prepare": "vocabulary-archive-receipt/1", "queue-plan": "vocabulary-queue-plan/1"}
+    if command not in schemas:
+        return False
+    try:
+        if linklike(path) or not path.is_dir():
+            return False
+        members = {item.name: item for item in path.iterdir()}
+        if ("receipt.json" not in members or
+                any(linklike(item) or not item.is_file() for item in members.values())):
+            return False
+        receipt_path = members["receipt.json"]
+        if receipt_path.stat().st_size > 256 * 1024:
+            return False
+        receipt = load_json(receipt_path.read_bytes(), "vocabulary retry receipt")
+        if (not isinstance(receipt, dict) or receipt.get("schema") != schemas[command]
+                or receipt.get("cloud_write_performed") is not False):
+            return False
+        sources, files = receipt.get("sources"), receipt.get("files")
+        if not isinstance(sources, dict) or not isinstance(files, dict):
+            return False
+        if command == "prepare":
+            hashes = {"manifest_sha256", "checkpoint_sha256", "session_sha256", "bank_sha256"}
+            if (set(sources) != hashes | {"report_requested"}
+                    or type(sources.get("report_requested")) is not bool
+                    or type(receipt.get("changed")) is not bool):
+                return False
+            expected = {"event.json", "checkpoint.json"} if receipt["changed"] else set()
+            status = "pending_cloud_upload" if receipt["changed"] else "already_in_checkpoint"
+            if receipt.get("status") != status:
+                return False
+            if sources["report_requested"]:
+                expected.add("score.json")
+        else:
+            hashes = {"prepared_receipt_sha256", "manifest_sha256", "config_sha256", "upload_observations_sha256"}
+            layouts = {"pending_sync": set(), "already_in_checkpoint": set(), "awaiting_uploaded_files": set(),
+                       "awaiting_candidate_upload": {"candidate_manifest.json"},
+                       "pending_request_upload": {"sync_request.json"}}
+            if (set(sources) != hashes | {"candidate_sha256"}
+                    or receipt.get("provider_readback_performed") is not False
+                    or receipt.get("observations_source") != "caller_supplied"
+                    or receipt.get("status") not in layouts):
+                return False
+            if sources["candidate_sha256"] is not None:
+                hashes.add("candidate_sha256")
+            expected = layouts[receipt["status"]]
+        if any(not isinstance(sources.get(key), str) or not HASH_RE.fullmatch(sources[key]) for key in hashes):
+            return False
+        if set(files) != expected or set(members) != expected | {"receipt.json"}:
+            return False
+        for name, metadata in files.items():
+            if (not isinstance(metadata, dict) or set(metadata) != {"sha256", "bytes"}
+                    or not isinstance(metadata["sha256"], str) or not HASH_RE.fullmatch(metadata["sha256"])
+                    or type(metadata["bytes"]) is not int or metadata["bytes"] < 0
+                    or members[name].stat().st_size != metadata["bytes"]):
+                return False
+            fingerprint = hashlib.sha256()
+            with members[name].open("rb") as contents:
+                for block in iter(lambda: contents.read(1024 * 1024), b""):
+                    fingerprint.update(block)
+            if fingerprint.hexdigest() != metadata["sha256"]:
+                return False
+        return True
+    except (OSError, RecoveryError, ValueError, TypeError, AttributeError):
+        return False
+
+
 def dispatch(report, env, tool, args):
     if tool not in TOOLS:
         raise RecoveryError("unsupported_tool", "Select an original supported command-line tool.")
@@ -724,8 +965,10 @@ def dispatch(report, env, tool, args):
         for protected in (Path(report["workspace"]).resolve(), Path(report["source_path"]).resolve()):
             if destination == protected or protected in destination.parents:
                 raise RecoveryError("protected_output", "Tool outputs must be separate from the package and owned runtime directory.")
-        if destination.exists() and not (cache and reusable_media_cache(destination)):
-            raise RecoveryError("existing_output", "Choose a new output path; only an empty or recognized dedicated course-media cache may be reused.")
+        reusable = ((cache and reusable_media_cache(destination)) or
+                    (tool == "vocabulary_archive" and args and reusable_vocabulary_output(destination, args[0])))
+        if destination.exists() and not reusable:
+            raise RecoveryError("existing_output", "Choose a new output path; only a recognized course-media cache or an unchanged vocabulary archive result may be reused.")
         args[index] = prefix + str(requested)
     # Original tools retain their output-file and learner-identity protections.
     result = subprocess.run([sys.executable, "-B", "-s", str(script), *args],
@@ -745,17 +988,22 @@ def main(argv=None):
         item.add_argument("--workspace", type=Path, required=True, help="Separate, empty or already-owned runtime directory")
         item.add_argument("--timezone", default="UTC", help="Use the timezone already recorded in the learner archive")
         item.add_argument("--timezone-source", choices=("auto", "bundled"), default="auto", help="Bundled mode verifies offline restoration without relying on host IANA data")
+        item.add_argument("--details", action="store_true", help="Print the complete integrity and smoke-test report")
+        item.add_argument("--refresh-selftests", action="store_true", help="Repeat smoke checks even when a matching successful receipt exists")
         if command == "run":
             item.add_argument("--tool", choices=TOOLS, required=True)
             item.add_argument("tool_args", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
     try:
-        report, env = prepare(args.source, args.workspace, args.timezone, args.timezone_source)
+        report, env = prepare(args.source, args.workspace, args.timezone, args.timezone_source,
+                              force_selftests=args.refresh_selftests)
         code = 0
         if args.command == "run":
             tool_args = args.tool_args[1:] if args.tool_args[:1] == ["--"] else args.tool_args
             report, code = dispatch(report, env, args.tool, tool_args)
-        print(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False))
+        print(json.dumps(report if args.details else compact_report(report), ensure_ascii=False,
+                         indent=2 if args.details else None,
+                         separators=None if args.details else (",", ":"), allow_nan=False))
         return code
     except (RecoveryError, OSError, subprocess.SubprocessError) as exc:
         print(json.dumps({"schema": 1, "status": "blocked", "code": getattr(exc, "code", "execution_error"),

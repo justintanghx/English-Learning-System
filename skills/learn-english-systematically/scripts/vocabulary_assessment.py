@@ -293,6 +293,7 @@ def next_items(session, bank, count=5):
             learner["prompt"] = "说明这个词的一个常用含义，或解释它在一个普通句子中的用法。可用熟悉的语言；不会就选择“不知道”。"
         items.append(learner)
     return {"session_id": session["session_id"], "bank_sha256": session["bank_sha256"],
+            "plan_sha256": session["plan_sha256"], "base_session_sha256": digest(session),
             "completed_responses": len(session["responses"]), "planned": len(session["planned_item_ids"]),
             "instructions": "这是单独的词汇测量；请独立完成，不查词、不翻译搜索、不接受提示。可以暂停；完成本次计划后再给答案讲解。它不替代正式课程教学。",
             "items": items}
@@ -341,6 +342,62 @@ def rate_response(session, bank, item_id, correct, *, rater, rationale,
         rating["alternate_sense_source"] = _text(alternate_sense_source, "alternate sense source")
     result = copy.deepcopy(session)
     result["ratings"].append(rating)
+    return result
+
+
+def session_binding(session):
+    """Small binding for a batch; the complete checkpoint stays on disk."""
+    return {key: session[key] for key in ("session_id", "bank_sha256", "plan_sha256")} | {
+        "base_session_sha256": digest(session)}
+
+
+def _batch_rows(session, bank, bundle, schema, field):
+    validate_session(session, bank)
+    if not isinstance(bundle, dict) or bundle.get("schema") != schema:
+        raise VocabularyError("unsupported " + field + " batch schema")
+    if any(bundle.get(key) != value for key, value in session_binding(session).items()):
+        raise VocabularyError("batch belongs to a different or stale session, plan or bank")
+    rows = bundle.get(field)
+    if not isinstance(rows, list) or not rows or any(not isinstance(row, dict) for row in rows):
+        raise VocabularyError(field + " batch must contain a non-empty list of objects")
+    return rows
+
+
+def record_responses(session, bank, bundle):
+    """Append one real answer block atomically, retaining all first-answer rules.
+
+    Unlike browser import, ``responses`` contains only the new block. The input
+    session is never changed; the CLI creates its output only after every row
+    passes the existing record_response validation.
+    """
+    rows = _batch_rows(session, bank, bundle, "vocabulary-response-batch-1.0", "responses")
+    result = copy.deepcopy(session)
+    for row in rows:
+        result = record_response(result, bank, row.get("item_id"), row.get("answer", ""),
+                                 unknown=row.get("unknown", False),
+                                 responded_at=row.get("responded_at"),
+                                 assistance=row.get("assistance", "none"))
+    validate_session(result, bank)
+    return result
+
+
+def rate_responses(session, bank, bundle):
+    """Append actual per-answer semantic judgments, never infer missing ratings.
+
+    The batch binds the exact source session, including each original answer
+    hash. A shared named rater reduces repetition; each answer still requires
+    its own Boolean judgment and evidence-based rationale. Original rating
+    records retain their per-answer hashes and all existing rubric fields.
+    """
+    rows = _batch_rows(session, bank, bundle, "vocabulary-rating-batch-1.0", "ratings")
+    rater = _text(bundle.get("rater"), "rater")
+    result = copy.deepcopy(session)
+    for row in rows:
+        result = rate_response(result, bank, row.get("item_id"), row.get("correct"),
+                               rater=rater, rationale=row.get("rationale"),
+                               alternate_sense_source=row.get("alternate_sense_source"),
+                               rated_at=row.get("rated_at"))
+    validate_session(result, bank)
     return result
 
 
@@ -492,19 +549,39 @@ def score_session(session, bank):
     return report
 
 
-def teacher_review_packet(session, bank):
+def teacher_review_packet(session, bank, *, limit=None, compact=False):
     """PRIVATE teacher view; caller must never display this during the test."""
     validate_session(session, bank)
     if bank["kind"] != "ngsl_meaning_recall":
         raise VocabularyError("teacher review packet applies to NGSL meaning recall")
     items = {i["id"]: i for i in bank["items"]}
     rated = {r["item_id"] for r in session["ratings"]}
-    return {"audience": "teacher_only_do_not_show_to_learner_during_measurement",
+    if type(compact) is not bool:
+        raise VocabularyError("compact must be Boolean")
+    if limit is not None:
+        _integer(limit, "limit", 1)
+    pending = [{"item_id": r["item_id"], "word": items[r["item_id"]]["word"],
+                "reference_definition": items[r["item_id"]]["reference_definition"],
+                "answer": r["answer"], "response_sha256": r["response_sha256"]}
+               for r in session["responses"] if not r["unknown"] and r["item_id"] not in rated]
+    # Compact is bounded even if a caller forgets --limit; omitted rows remain
+    # pending. This changes transport only, never sample size or scoring.
+    page_limit = 20 if compact and limit is None else limit
+    selected = pending if page_limit is None else pending[:page_limit]
+    packet = {"audience": "teacher_only_do_not_show_to_learner_during_measurement",
             "rubric": copy.deepcopy(session["rubric"]),
-            "pending": [{"item_id": r["item_id"], "word": items[r["item_id"]]["word"],
-                         "reference_definition": items[r["item_id"]]["reference_definition"],
-                         "answer": r["answer"], "response_sha256": r["response_sha256"]}
-                        for r in session["responses"] if not r["unknown"] and r["item_id"] not in rated]}
+            "pending": selected}
+    if compact or limit is not None:
+        packet.update(session_binding(session))
+        packet.update({"pending_total": len(pending), "included": len(selected),
+                       "pending_after_packet": len(pending) - len(selected)})
+    if compact:
+        # A single complete-session binding replaces repeated response hashes
+        # in the model view. Stored ratings still carry their original hashes.
+        packet["schema"] = "vocabulary-review-packet-1.0"
+        packet["columns"] = ["item_id", "word", "reference_definition", "answer"]
+        packet["pending"] = [[row[key] for key in packet["columns"]] for row in selected]
+    return packet
 
 
 class _CellParser(HTMLParser):
@@ -661,13 +738,13 @@ def _write_new(path, content):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Real local vocabulary measurement; written receptive counts with named scope, never a global CEFR conversion.")
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("bank", "start", "next", "respond", "rate", "score", "teacher-review", "render", "import-responses"):
+    for name in ("bank", "start", "next", "respond", "respond-batch", "rate", "rate-batch", "score", "teacher-review", "render", "import-responses"):
         child = sub.add_parser(name)
         child.add_argument("--bank", help="defaults to the bundled licensed NGSL 1.2 bank")
         if name not in {"bank", "start"}:
             child.add_argument("--session", required=True)
-        if name in {"start", "respond", "rate", "render", "import-responses"}:
-            child.add_argument("--out", required=True, help="new file; existing files are never overwritten")
+        child.add_argument("--out", required=name in {"start", "respond", "respond-batch", "rate", "rate-batch", "render", "import-responses"},
+                           help="write a new file and print only its receipt; existing files are never overwritten")
     start = sub.choices["start"]
     start.add_argument("--learner", required=True)
     start.add_argument("--seed", type=int)
@@ -686,6 +763,11 @@ def main(argv=None):
     rate.add_argument("--rationale", required=True)
     rate.add_argument("--alternate-sense-source")
     sub.choices["import-responses"].add_argument("--responses", required=True)
+    sub.choices["respond-batch"].add_argument("--responses", required=True, help="bound vocabulary-response-batch-1.0 JSON; new answers only")
+    sub.choices["rate-batch"].add_argument("--ratings", required=True, help="bound vocabulary-rating-batch-1.0 JSON with a named rater and per-answer rationales")
+    review = sub.choices["teacher-review"]
+    review.add_argument("--compact", action="store_true", help="bounded tabular semantic review; 20 pending answers by default")
+    review.add_argument("--limit", type=int, help="maximum pending answers to expose; omitted answers stay pending")
     fetch = sub.add_parser("import-vst", help="import private original LexTutor VST14 HTML; do not publish the downloaded research bank")
     fetch.add_argument("--source-html", help="original downloaded HTML; omit to retrieve the known public source")
     fetch.add_argument("--out", required=True)
@@ -708,20 +790,29 @@ def main(argv=None):
             result = next_items(session, bank, args.count)
         elif args.command == "respond":
             result = record_response(session, bank, args.item, args.answer, unknown=args.unknown, assistance=args.assistance)
+        elif args.command == "respond-batch":
+            result = record_responses(session, bank, _read(args.responses))
         elif args.command == "rate":
             result = rate_response(session, bank, args.item, args.correct == "yes", rater=args.rater,
                                    rationale=args.rationale, alternate_sense_source=args.alternate_sense_source)
+        elif args.command == "rate-batch":
+            result = rate_responses(session, bank, _read(args.ratings))
         elif args.command == "score":
             result = score_session(session, bank)
         elif args.command == "teacher-review":
-            result = teacher_review_packet(session, bank)
+            result = teacher_review_packet(session, bank, compact=args.compact, limit=args.limit)
         elif args.command == "import-responses":
             result = import_response_bundle(session, bank, _read(args.responses))
         else:
             result = render_test(session, bank)
-        if hasattr(args, "out"):
+        if args.out:
             _write_new(args.out, result)
-            print(json.dumps({"saved": args.out}, ensure_ascii=False))
+            receipt = {"saved": args.out}
+            if args.command in {"respond-batch", "rate-batch"}:
+                receipt.update(session_binding(result))
+                receipt.update({"responded": len(result["responses"]), "rated": len(result["ratings"]),
+                                "planned": len(result["planned_item_ids"]), "archive_written": False})
+            print(json.dumps(receipt, ensure_ascii=False))
         else:
             print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
         return 0
