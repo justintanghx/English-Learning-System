@@ -721,13 +721,12 @@ def validate_state(state, allow_unsealed=False):
 
 
 def _remaining_work(lesson, progress):
-    if progress["status"] == "completed":
-        remaining = []
-    else:
-        completed = set(progress["completed_activity_ids"])
-        remaining = [a for a in lesson["activities"]
-                     if a["id"] not in completed
-                     or (a["evidence_required"] and not progress["activity_evidence"].get(a["id"]))]
+    # Required activities can complete the logical lesson while planned optional
+    # activities still need work. Completion credit does not complete those tasks.
+    completed = set(progress["completed_activity_ids"])
+    remaining = [a for a in lesson["activities"]
+                 if a["id"] not in completed
+                 or (a["evidence_required"] and not progress["activity_evidence"].get(a["id"]))]
     likely = sum(a["minutes"] for a in remaining)
     # Budget equality tolerates tiny floating-point differences. Do not let that
     # tolerance inflate a full remaining budget or overflow a finite estimate.
@@ -767,10 +766,12 @@ def curriculum_metrics(state, plan_id=None, at=None):
         lesson["material_bindings"] = list(lesson["material_bindings"].values())
     completed = [l for l in lessons if l["status"] == "completed"]
     remaining = [l for l in lessons if l["status"] != "completed"]
+    unfinished_work = [l for l in lessons if l["remaining_activity_ids"]]
+    continuations = [l for l in lessons if l["status"] != "completed" or l["remaining_activity_ids"]]
     planned = {k: round(sum(l["budget"][k] for l in lessons), 3) for k in ("min_minutes", "likely_minutes", "max_minutes")}
     remaining_m = {k: round(sum(l["remaining_minutes"][k] for l in lessons), 3) for k in planned}
     done_m = max(0, planned["likely_minutes"] - remaining_m["likely_minutes"])
-    next_lesson = next((l for l in remaining if l["availability"] == "ready"), None)
+    next_lesson = next((l for l in continuations if l["availability"] == "ready"), None)
     unit_rows = []
     for unit in plan["units"]:
         selected_lessons = [l for l in lessons if l["unit_id"] == unit["id"]]
@@ -788,7 +789,7 @@ def curriculum_metrics(state, plan_id=None, at=None):
             "stages": stages, "units": unit_rows, "lessons": lessons,
             "completed_lessons": len(completed), "total_lessons": total, "remaining_lessons": len(remaining),
             "course_pct": min(round(100 * len(completed) / total, 1), 99.9 if remaining else 100),
-            "course_minutes_pct": min(round(100 * (done_m / planned["likely_minutes"]), 1), 99.9 if remaining else 100),
+            "course_minutes_pct": min(round(100 * (done_m / planned["likely_minutes"]), 1), 99.9 if unfinished_work else 100),
             "planned_minutes": planned, "remaining_minutes": remaining_m,
             "remaining_estimate_note": "Estimated unfinished activities with required evidence, including optional planned activities; "
                                        "not actual-time subtraction or a graduation promise. Final review time is not separately estimated.",
@@ -798,7 +799,7 @@ def curriculum_metrics(state, plan_id=None, at=None):
                                              if plans[e["plan_id"]]["goal_id"] == plan["goal_id"]), 3),
             "completed_unit_ids": [u["id"] for u in unit_rows if u["status"] == "completed"],
             "next_lesson": copy.deepcopy(next_lesson),
-            "next_available_at": min((l["available_at"] for l in remaining if l["availability"] == "waiting_for_date"),
+            "next_available_at": min((l["available_at"] for l in continuations if l["availability"] == "waiting_for_date"),
                                      key=_time, default=None),
             "mastery_effect": "none; use learning_engine observations"}
 

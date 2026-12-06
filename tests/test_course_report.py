@@ -20,7 +20,7 @@ class CourseReportTests(unittest.TestCase):
         self.assertIn('活动断点：Transfer to a new instruction', html)
         self.assertIn('语言要点', html)
         self.assertIn('验收安排', html)
-        self.assertIn('课次完成记录实际活动与产出', html)
+        self.assertIn('课次完成以必做活动和完成复核为准', html)
         self.assertEqual(state, before)
         self.assertEqual(engine.metrics(state)['curriculum']['actual_minutes'], 4)
         self.assertEqual(engine.metrics(state)['curriculum']['course_pct'], 0)

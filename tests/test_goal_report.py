@@ -2,8 +2,8 @@
 import copy
 import unittest
 
-from test_goal_management import BASE, accepted, apply, expanded_spec, proposal_spec
-from test_curriculum_runtime import fictional_state, event
+from test_goal_management import BASE, accepted, apply, completed_with_optional_activity, expanded_spec, proposal_spec
+from test_curriculum_runtime import fictional_state, event, readiness
 from test_dashboard_presentation import Document, dashboard
 import goal_management as goals
 import learning_engine as engine
@@ -58,6 +58,29 @@ class GoalReportTests(unittest.TestCase):
         self.assertEqual(Document(html).root.find('img'), [])
         self.assertEqual(state['active_goal_id'], pending['active_goal_id'])
         self.assertEqual(before, pending)
+
+    def test_completed_course_keeps_optional_work_visible_and_waits_for_prerequisites(self):
+        for blocked in (False, True):
+            with self.subTest(blocked=blocked):
+                state = completed_with_optional_activity(lesson_id="lesson-two", minutes=2)
+                if blocked:
+                    state["readiness_events"] = [readiness(status="needs_support", at="2026-01-02T09:35:00Z")]
+                before = copy.deepcopy(state)
+                panel = Document(self.render(state)).root.find('section', 'curriculum-panel')[0]
+                text = panel.text()
+                self.assertIn('课程完成率100%', text)
+                self.assertIn('活动工作量完成率90.9%', text)
+                self.assertIn('未完成活动预算', text)
+                self.assertIn('目录内未完成的可选活动仍计入剩余工作量', text)
+                self.assertNotIn('未完成课次预算', text)
+                if blocked:
+                    self.assertIn('仍有未完成活动或课次复核', text)
+                    self.assertEqual([], panel.find('div', 'course-resume'))
+                else:
+                    continuation = panel.find('div', 'course-resume')[0].text()
+                    self.assertIn('下一活动：Optional independent confirmation', continuation)
+                    self.assertNotIn('活动断点', continuation)
+                self.assertEqual(before, state)
 
 
 if __name__ == '__main__':

@@ -536,7 +536,7 @@ def curriculum_view(state, goals, tz):
         parts.append('<div class="metric-card"><span>' + label + '</span><strong>' + safe(value) +
                      '</strong><small>' + safe(note) + '</small></div>')
     parts.append('</div><div class="course-budget"><p><strong>全程预算</strong> ' + duration_range(planned) +
-                 '</p><p><strong>未完成课次预算</strong> ' + duration_range(remaining) + '</p>')
+                 '</p><p><strong>未完成活动预算</strong> ' + duration_range(remaining) + '</p>')
     baseline_goal = next((g for g in state.get("goal_versions", []) if g["id"] == course["goal_id"]), {})
     baseline_minutes = sum(u.get("planned_minutes", 0) for u in baseline_goal.get("units", []))
     parts.append('<p><strong>原始目标预算</strong> ' + number(baseline_minutes) + ' 分钟 · '
@@ -548,22 +548,24 @@ def curriculum_view(state, goals, tz):
                      '不能直接与旧版百分比比较；原目标标准和能力证据保持独立。</p>')
     weekly = state.get("profile", {}).get("weekly_minutes")
     if numeric(weekly) and weekly > 0:
-        parts.append('<p>按每周 ' + number(weekly) + ' 分钟估计，未完成课次约需 ' +
+        parts.append('<p>按每周 ' + number(weekly) + ' 分钟估计，未完成活动约需 ' +
                      f'{remaining["min_minutes"] / weekly:.1f}–{remaining["max_minutes"] / weekly:.1f}' +
                      ' 个工作量学习周；按未完成活动估计，延迟验收窗口与实际日历安排另须满足。</p>')
-    parts.append('</div><p class="section-note">课次完成记录实际活动与产出。目标达标另由独立、未见和延迟证据计算；'
+    parts.append('</div><p class="section-note">课次完成以必做活动和完成复核为准；目录内未完成的可选活动仍计入剩余工作量。'
+                 '目标达标另由独立、未见和延迟证据计算；'
                  '视频播放或语音通话不会自动增加掌握率。</p>')
     next_lesson = course.get("next_lesson")
     if next_lesson:
         parts.append('<div class="course-resume"><span>下次接续</span><strong>' + safe(next_lesson["title"]) +
                      '</strong><p>' + safe(next_lesson["outcome"]) + '</p>')
-        cursor = next_lesson.get("resume_activity_id")
+        cursor = next_lesson.get("resume_activity_id") or next(iter(next_lesson["remaining_activity_ids"]), None)
         if cursor:
             activity = next((a for a in next_lesson["activities"] if a["id"] == cursor), {})
-            parts.append('<p>活动断点：' + safe(activity.get("title", cursor)) + '</p>')
+            label = '活动断点：' if next_lesson.get("resume_activity_id") else '下一活动：'
+            parts.append('<p>' + label + safe(activity.get("title", cursor)) + '</p>')
         parts.append('</div>')
-    elif course.get("remaining_lessons"):
-        parts.append('<p class="runtime-note">仍有未完成课次，请按前置条件或延迟验收日期安排接续。</p>')
+    elif course.get("remaining_lessons") or any(l["remaining_activity_ids"] for l in course["lessons"]):
+        parts.append('<p class="runtime-note">仍有未完成活动或课次复核，请按前置条件或延迟验收日期安排接续。</p>')
         if course.get("next_available_at"):
             parts.append('<p>下一课最早可进行时间：' + date(course["next_available_at"], tz) + '</p>')
     stage_mastery = {s["id"]: s for s in current_goal.get("stages", [])}

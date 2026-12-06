@@ -220,10 +220,10 @@ def _forecast_work(course, cap):
     for lesson in course["lessons"]:
         if any(dep in dependent or dep in support_sources for dep in lesson["prerequisite_lesson_ids"]):
             dependent.add(lesson["id"])
-        if lesson["status"] == "completed":
-            continue
         remaining = [activity for activity in lesson["activities"]
                      if activity["id"] in lesson["remaining_activity_ids"]]
+        if lesson["status"] == "completed" and not remaining:
+            continue
         formal = lesson["assessment"]["kind"] != "practice"
         if (lesson["id"] in dependent or not remaining or
                 (formal and sum(activity["minutes"] for activity in remaining) > cap + 0.001)):
@@ -237,7 +237,8 @@ def _forecast_work(course, cap):
             eligible[(lesson["id"], activity["id"])] = {
                 "minutes": activity["minutes"], "splittable": splittable,
                 "conditional": lesson["availability"] != "ready"}
-    status = ("complete" if course["remaining_lessons"] == 0 else "blocked" if excluded else
+    complete = course["remaining_lessons"] == 0 and not any(l["remaining_activity_ids"] for l in course["lessons"])
+    status = ("complete" if complete else "blocked" if excluded else
               "conditional" if any(work["conditional"] for work in eligible.values()) else "ready")
     return eligible, excluded, status
 
@@ -488,9 +489,9 @@ def schedule(state, spec, base_sha256):
                              "minutes": round(sum(b["minutes"] for b in pending), 3), "blocks": copy.deepcopy(pending)})
             pending.clear()
     for lesson in course["lessons"]:
-        if lesson["status"] == "completed":
-            continue
         remaining_ids = lesson.get("remaining_activity_ids", [a["id"] for a in lesson["activities"] if a["id"] not in lesson["completed_activity_ids"]])
+        if lesson["status"] == "completed" and not remaining_ids:
+            continue
         if lesson["id"] in excluded_set or not remaining_ids:
             excluded.append(lesson["id"])
             continue
@@ -534,7 +535,8 @@ def schedule(state, spec, base_sha256):
                scheduled_minutes=round(sum(s["minutes"] for s in sessions), 3))
     row["nominal_weeks"] = {key: round(row["remaining_minutes"][budget] / weekly, 3)
                             for key, budget in (("min", "min_minutes"), ("likely", "likely_minutes"), ("max", "max_minutes"))}
-    row["status"] = ("complete" if course["remaining_lessons"] == 0 else "blocked" if excluded else
+    complete = course["remaining_lessons"] == 0 and not any(l["remaining_activity_ids"] for l in course["lessons"])
+    row["status"] = ("complete" if complete else "blocked" if excluded else
                      "conditional" if any(b["conditional"] for s in sessions for b in s["blocks"]) else "ready")
     pref = copy.deepcopy(state["profile"])
     pref.update(session_minutes=cap, weekly_minutes=weekly)

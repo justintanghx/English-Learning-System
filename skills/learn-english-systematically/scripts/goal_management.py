@@ -456,7 +456,7 @@ def _impact(state, proposal, at):
                 condition = lesson["release_condition"]
                 release = max(release, earliest[condition["after_lesson_id"]] + timedelta(hours=condition["min_elapsed_hours"]))
             earliest[lesson["id"]] = release
-        if lesson["status"] == "completed":
+        if lesson["status"] == "completed" and not lesson["remaining_activity_ids"]:
             continue
         if constraints.get("target_date") and earliest[lesson["id"]].astimezone(local_zone).date() > date.fromisoformat(constraints["target_date"]):
             blockers.append("required_release_after_target_date:" + lesson["id"])
@@ -561,8 +561,15 @@ def _next_actions(state, proposal, at):
     if not actions:
         if course.get("next_available_at"):
             actions.append("下一项课程最早在 " + course["next_available_at"] + " 开放，保留当前课程与断点。")
-        elif course["remaining_lessons"]:
-            actions.append("核对当前课程尚未满足的前置准备要求，安排针对性支持后接续。")
+        elif course["remaining_lessons"] or any(l["remaining_activity_ids"] for l in course["lessons"]):
+            waiting = next((l for l in course["lessons"]
+                            if (l["status"] != "completed" or l["remaining_activity_ids"])
+                            and l["availability"] == "waiting_for_prerequisite"), None)
+            if waiting:
+                actions.append("课程「" + waiting["title"] + "」（" + waiting["id"] +
+                               "）仍有待办；先复核前置课的准备证据并安排针对性支持，再接续。")
+            else:
+                actions.append("核对当前课程尚缺的活动证据与课次完成复核，保存核验结果后接续。")
         else:
             actions.append("当前课程活动已完成；核对新目标的独立表现与保持证据，再安排尚缺的正式验收。")
     return actions[:3]

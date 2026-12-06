@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 
-from test_curriculum_runtime import fictional_state, event, revise, SKILL_ROOT
+from test_curriculum_runtime import fictional_state, event, revise, completed_required_only_state, SKILL_ROOT
 import adaptive_learning as adaptive
 import curriculum_runtime as curriculum
 import learning_archive as archive
@@ -189,6 +189,60 @@ class AdaptiveTests(unittest.TestCase):
             session["minutes"] = sum(block["minutes"] for block in session["blocks"])
         forecast["scheduled_minutes"] = sum(session["minutes"] for session in forecast["sessions"])
         self.assertTrue(adaptive.validate_state(after))
+
+    def test_completed_lessons_still_schedule_optional_work_and_reject_false_complete_forecast(self):
+        state = completed_required_only_state()
+        original = copy.deepcopy(state)
+        after = apply(state, adaptive.schedule(state, schedule_spec(), BASE))
+        forecast = after["planning_forecasts"][0]
+        self.assertEqual("ready", forecast["status"])
+        self.assertEqual(8, forecast["scheduled_minutes"])
+        self.assertEqual(8, forecast["remaining_minutes"]["likely_minutes"])
+        self.assertEqual({("lesson-one", "act-video"), ("lesson-two", "act-video")},
+            {(b["lesson_id"], b["activity_id"]) for s in forecast["sessions"] for b in s["blocks"]})
+        self.assertEqual([], engine.validate(after))
+        self.assertEqual(100, curriculum.curriculum_metrics(after)["course_pct"])
+        self.assertEqual(12, curriculum.curriculum_metrics(after)["actual_minutes"])
+        self.assertEqual(original, state)
+        self.assertEqual(state["lesson_events"], after["lesson_events"])
+        # A false historical/candidate complete forecast is rejected, not silently
+        # rewritten into a new plan or credited as finished optional work.
+        malformed = copy.deepcopy(after)
+        bad = malformed["planning_forecasts"][0]
+        bad.update(status="complete", sessions=[], scheduled_minutes=0,
+                   remaining_minutes={"min_minutes": 0, "likely_minutes": 0, "max_minutes": 0},
+                   nominal_weeks={"min": 0, "likely": 0, "max": 0})
+        before_validation = copy.deepcopy(malformed)
+        self.assertTrue(any("Forecast status differs" in e for e in adaptive.validate_state(malformed)))
+        self.assertEqual(before_validation, malformed)
+
+    def test_optional_task_recorded_without_required_evidence_stays_in_schedule(self):
+        state = completed_required_only_state()
+        state["lesson_events"][0]["completed_activity_ids"].append("act-video")
+        after = apply(state, adaptive.schedule(state, schedule_spec(), BASE))
+        forecast = after["planning_forecasts"][0]
+        self.assertEqual(8, forecast["scheduled_minutes"])
+        self.assertEqual("act-video", forecast["sessions"][0]["blocks"][0]["activity_id"])
+        self.assertEqual([], adaptive.validate_state(after))
+
+    def test_indivisible_optional_work_can_block_a_logically_complete_course(self):
+        state = completed_required_only_state()
+        goal, plan = state["goal_versions"][0], state["curriculum_plans"][0]
+        goal["units"][0]["planned_minutes"] = 24
+        goal["definition_sha256"] = engine.goal_digest(goal)
+        plan["goal_definition_sha256"] = goal["definition_sha256"]
+        for lesson in plan["lessons"]:
+            lesson["activities"][0].update(kind="output", minutes=6)
+            lesson["budget"]["likely_minutes"] = 12
+        plan["definition_sha256"] = curriculum.plan_digest(plan)
+        after = apply(state, adaptive.schedule(state, schedule_spec(minutes=5), BASE))
+        forecast = after["planning_forecasts"][0]
+        self.assertEqual("blocked", forecast["status"])
+        self.assertEqual({"lesson-one", "lesson-two"}, set(forecast["excluded_lesson_ids"]))
+        self.assertEqual([], forecast["sessions"])
+        self.assertEqual(12, forecast["remaining_minutes"]["likely_minutes"])
+        self.assertEqual(100, curriculum.curriculum_metrics(after)["course_pct"])
+        self.assertEqual([], adaptive.validate_state(after))
 
     def test_forecast_complete_requires_actual_lesson_completion(self):
         state = fictional_state()

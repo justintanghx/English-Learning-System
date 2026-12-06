@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 
-from test_curriculum_runtime import fictional_state, event, SKILL_ROOT
+from test_curriculum_runtime import fictional_state, event, readiness, SKILL_ROOT
 import curriculum_runtime as curriculum
 import goal_management as goals
 import learning_archive as archive
@@ -23,6 +23,24 @@ def observation(identity="observation-one", at="2026-01-02T09:00:00Z", correct=5
         "review_status": "reviewed", "evidence_ref": "fictional-original-" + identity,
         "task_fingerprint": hashlib.sha256(identity.encode()).hexdigest(), "context_id": "fictional-context-" + identity,
         "checks": {"key_facts_correct": True, "within_allowed_conditions": True}, "correct": correct, "total": 5}
+
+
+def completed_with_optional_activity(*, lesson_id="lesson-one", minutes=20, assessment="practice"):
+    state = fictional_state()
+    goal, plan = state["goal_versions"][0], state["curriculum_plans"][0]
+    lesson = next(l for l in plan["lessons"] if l["id"] == lesson_id)
+    lesson["activities"].append({**copy.deepcopy(lesson["activities"][1]),
+        "id": "optional-output", "title": "Optional independent confirmation",
+        "minutes": minutes, "required": False, "evidence_required": False})
+    lesson["budget"]["likely_minutes"] += minutes
+    lesson["budget"]["max_minutes"] = max(lesson["budget"]["max_minutes"], lesson["budget"]["likely_minutes"])
+    lesson["assessment"]["kind"] = assessment
+    goal["units"][0]["planned_minutes"] += minutes
+    goal["definition_sha256"] = engine.goal_digest(goal)
+    plan["goal_definition_sha256"] = goal["definition_sha256"]
+    plan["definition_sha256"] = curriculum.plan_digest(plan)
+    state["lesson_events"] = [event(), event("finish-two", lesson_id="lesson-two", at="2026-01-02T09:30:00Z")]
+    return state
 
 
 def proposal_spec(state, identity="proposal-one", *, retained=False, at="2026-01-04T09:00:00Z"):
@@ -154,6 +172,40 @@ class GoalManagementTests(unittest.TestCase):
         self.assertEqual(16, course["remaining_minutes"]["likely_minutes"])
         self.assertIsNone(after["active_forecast_id"])
         self.assertEqual(15, after["profile"]["session_minutes"])
+
+    def test_completed_lesson_optional_work_still_reports_session_constraints(self):
+        for assessment, blocker in (("practice", "indivisible_activity_exceeds_session:lesson-one/optional-output"),
+                                    ("stage", "indivisible_assessment_exceeds_session:lesson-one")):
+            with self.subTest(assessment=assessment):
+                state = completed_with_optional_activity(assessment=assessment)
+                before = copy.deepcopy(state)
+                pending = apply(state, goals.propose(state, proposal_spec(state), BASE))
+                impact = pending["goal_proposals"][0]["impact"]
+                self.assertEqual(2, impact["retained_lesson_count"])
+                self.assertEqual(20, impact["new_remaining_minutes"]["likely_minutes"])
+                self.assertIn(blocker, impact["blockers"])
+                self.assertEqual(20, impact["original_actual_minutes"])
+                self.assertEqual(before, state)
+                self.assertEqual(before["lesson_events"], pending["lesson_events"])
+
+    def test_blocked_optional_work_is_not_reported_as_all_activities_complete(self):
+        state = completed_with_optional_activity(lesson_id="lesson-two", minutes=2)
+        state["observations"] = [observation()]
+        state["readiness_events"] = [readiness(status="needs_support", at="2026-01-02T09:35:00Z")]
+        before = copy.deepcopy(state)
+        after = accepted(state, proposal_spec(state, retained=True))
+        course = curriculum.curriculum_metrics(after)
+        self.assertEqual(100, course["course_pct"])
+        self.assertEqual(0, course["remaining_lessons"])
+        self.assertEqual(2, course["remaining_minutes"]["likely_minutes"])
+        self.assertIsNone(course["next_lesson"])
+        self.assertIn("lesson-two", after["next_actions"][0])
+        self.assertIn("前置课的准备证据", after["next_actions"][0])
+        self.assertIn("针对性支持", after["next_actions"][0])
+        self.assertNotIn("当前课程活动已完成", " ".join(after["next_actions"]))
+        self.assertEqual(before, state)
+        self.assertEqual(before["lesson_events"], after["lesson_events"])
+        self.assertEqual(before["readiness_events"], after["readiness_events"])
 
     def test_acceptance_is_exact_and_does_not_require_a_second_prompt(self):
         pending = apply(fictional_state(), goals.propose(fictional_state(), proposal_spec(fictional_state()), BASE))

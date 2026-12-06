@@ -20,7 +20,7 @@ import zlib
 
 NAME = "learn-english-systematically"
 DEPLOYMENT_RELEASE = "2026.12.06.1"
-CANONICAL_SHA256 = "e3982e009b345b73f58bee7ec4b9489eb67e10f1a0c867a1e8d2e624be28cd46"
+CANONICAL_SHA256 = "59902fffb0becb46b80c76fc09f96f671ebb2a662b8d10153fcfe706c08b3149"
 TOOLS_ROOT = Path(__file__).resolve().parent
 TEACHING_FILES = (
     "assets/assessment-blueprint.json",
@@ -235,7 +235,7 @@ def build_packages(source: Path, output: Path) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, required=True, help="Canonical 30-file English skill directory")
+    parser.add_argument("--source", type=Path, required=True, help="Canonical English skill directory")
     parser.add_argument("--out-dir", type=Path, required=True, help="Separate directory for the two new ZIP files")
     args = parser.parse_args()
     try:
