@@ -1,0 +1,193 @@
+{
+  "checked_date": "2026-12-06",
+  "timezone": "Asia/Shanghai",
+  "evidence_kind": "Observed Gemini installation/update and independent no-attachment Task output, not educational outcome validation",
+  "installation_readback": {
+    "version": "1.3.1 / deployment 2026.12.06.2",
+    "full": {
+      "skill_name": "learn-english-systematically-full",
+      "zip_size_bytes": 428401,
+      "zip_sha256": "b0799a19a87def6aebfc25abbc46a73163a546762f736cde69a0e66cabf889a1",
+      "update_status": "updated",
+      "enabled": true,
+      "counts": {
+        "total_files": 38,
+        "supporting_resources": 37,
+        "manifest_files": 37,
+        "canonical_files": 32
+      },
+      "canonical_sha256": "419cf58e6a17b584bbaf8145028bf8a751206a26ee2a3a655b144760a799f11e",
+      "manifest_sha256": "997abf2a3b16d8871f5f0456349fc9748b26c7b5c0bd837256a1d5165c7fc44c",
+      "runtime_sha256": "6bf02f05aa2c0525596a484ebf10349a325e3c47c9b00f8941770b180f7d8b99",
+      "pedagogy_sha256": "223fcaae11c00abd01095e56521ac2e6c922fb4f0eeb2753c4854415a1cd77cb",
+      "per_file_diffs": [],
+      "readback_source": "lookup_skills + get_skill_resources (37 supporting resources after local task cache refresh; SKILL.md verified via lookup_skills distinguishing platform-injected YAML frontmatter)"
+    },
+    "chat": {
+      "skill_name": "learn-english-systematically",
+      "zip_size_bytes": 141412,
+      "zip_sha256": "5587db4bd6a83633df95643b19b0a61406401d3b6e27f2a80269330ef558a008",
+      "update_status": "updated",
+      "enabled": true,
+      "counts": {
+        "total_files": 20,
+        "supporting_resources": 19
+      },
+      "pedagogy_sha256": "223fcaae11c00abd01095e56521ac2e6c922fb4f0eeb2753c4854415a1cd77cb",
+      "per_file_diffs": [],
+      "readback_source": "lookup_skills + get_skill_resources (19 supporting resources after local task cache refresh; SKILL.md verified via lookup_skills distinguishing platform-injected YAML frontmatter)"
+    },
+    "not_executed": [
+      "runtime execution checks (gemini_runtime.py)",
+      "learner archive, Drive, Apps Script, trigger, or permission access",
+      "cold-start attachment-free host acceptance in a new session"
+    ]
+  },
+  "privacy": "No learner records, scores, answers, account identifiers or private conversation links included.",
+  "previous_candidate_independent_cold_task": {
+    "resource_source": "installed_skill:user:learn-english-systematically-full",
+    "versions": {
+      "teaching_version": "1.3.1",
+      "deployment_release": "2026.12.06.2",
+      "protocol_version": "1.0.1",
+      "blueprint_version": "1.0.0",
+      "archive_schema": "1.0"
+    },
+    "counts": {
+      "total_files": 38,
+      "integrity_manifest_files": 37,
+      "canonical_files": 32
+    },
+    "per_file_diffs": {
+      "integrity_files": [],
+      "canonical_files": [],
+      "all_matched": true
+    },
+    "hashes": {
+      "canonical_sha256": "a7ad20cdf69e73de22ffa2129b7db09d64eb8fdcdbd52d37fad4ec221590d74b",
+      "expected_canonical_sha256": "a7ad20cdf69e73de22ffa2129b7db09d64eb8fdcdbd52d37fad4ec221590d74b",
+      "canonical_match": true,
+      "manifest_sha256": "b9328f49f43dbf270926f8abd6877ac98d1eeb0ba6cf5ec1226997133efe1f6b",
+      "gemini_runtime_sha256": "098a6bc942acc22458811034c864ceefc8c95b9d98e0aff384216c1b84ec1977"
+    },
+    "prepare_selftests": [
+      {
+        "name": "review_selftest",
+        "exit_code": 0
+      },
+      {
+        "name": "archive_entry",
+        "exit_code": 0
+      },
+      {
+        "name": "fictional_init",
+        "exit_code": 0
+      },
+      {
+        "name": "fictional_validate",
+        "exit_code": 0
+      },
+      {
+        "name": "fictional_metrics",
+        "exit_code": 0
+      },
+      {
+        "name": "adaptive_metrics",
+        "exit_code": 0
+      },
+      {
+        "name": "goal_change_metrics",
+        "exit_code": 0
+      },
+      {
+        "name": "fictional_dashboard",
+        "exit_code": 0
+      },
+      {
+        "name": "teaching_export",
+        "exit_code": 0
+      }
+    ],
+    "command_exit_codes": {
+      "prepare": 0,
+      "learning_engine_init": 0,
+      "learning_engine_validate": 0,
+      "learning_engine_render": 0
+    },
+    "dashboard_preserved": {
+      "motion_toggle_and_reduced_motion": true,
+      "print_button_and_media_print": true
+    },
+    "doc_and_routing_check": {
+      "version_consistent": true,
+      "diagnostic_report_routing": "SKILL.md与assessment.md第7节一致要求诊断结束或暂无可测必测项时先交付并解释五域、总分或缺项原因、强弱项、CEFR描述项教学定位、词汇独立测量状态及课程依据；learning_dashboard.py依goal_versions是否冻结分流diagnostic_view与goal_view并保留diagnostic_interpretation_view",
+      "formal_teaching_routing": "SKILL.md与pedagogy.md一致要求已定课表后按课型交付输入、示范、支架练习、反馈修正与新情境迁移，区分活动完成、准备程度与稳固掌握，不将直接开始变成连续出题"
+    },
+    "learner_archive": "not_checked",
+    "cloud_sync": "not_checked"
+  },
+  "independent_cold_task": {
+    "source": "installed_skill_resources:learn-english-systematically-full",
+    "versions": {
+      "teaching_version": "1.3.1",
+      "deployment_release": "2026.12.06.2"
+    },
+    "counts": {
+      "full": 38,
+      "manifest": 37,
+      "canonical": 32
+    },
+    "diffs": {
+      "full_minus_manifest": [
+        "assets/runtime-integrity.json"
+      ],
+      "manifest_minus_canonical": [
+        "assets/timezone-data.json",
+        "references/drive-sync.md",
+        "references/release-entry.md",
+        "references/runtime-recovery.md",
+        "scripts/gemini_runtime.py"
+      ]
+    },
+    "canonical_sha256": "419cf58e6a17b584bbaf8145028bf8a751206a26ee2a3a655b144760a799f11e",
+    "source_manifest_sha256": "997abf2a3b16d8871f5f0456349fc9748b26c7b5c0bd837256a1d5165c7fc44c",
+    "runtime": {
+      "status": "ready",
+      "timezone": "Asia/Shanghai",
+      "python": "3.11.2"
+    },
+    "pedagogy_sha256": "223fcaae11c00abd01095e56521ac2e6c922fb4f0eeb2753c4854415a1cd77cb",
+    "selftests_9": {
+      "review_selftest": 0,
+      "archive_entry": 0,
+      "fictional_init": 0,
+      "fictional_validate": 0,
+      "fictional_metrics": 0,
+      "adaptive_metrics": 0,
+      "goal_change_metrics": 0,
+      "fictional_dashboard": 0,
+      "teaching_export": 0
+    },
+    "exit_codes_4": {
+      "prepare": 0,
+      "init": 0,
+      "validate": 0,
+      "render": 0
+    },
+    "motion_print": {
+      "motion_toggle": true,
+      "prefers_reduced_motion": true,
+      "motion_off_css": true,
+      "print_button": true,
+      "media_print": true,
+      "beforeprint_afterprint": true
+    },
+    "learner_archive": "not_checked",
+    "cloud_sync": "not_checked"
+  },
+  "verification_notes": [
+    "Full versus manifest and manifest versus canonical are expected packaging-layer set differences, not missing-file findings.",
+    "Runtime code hash was measured during installation readback; the independent Task reported manifest and canonical hashes plus successful prepare integrity checks.",
+    "The earlier a7ad candidate is retained only as historical evidence; the final package is canonical 419cf58e6a17b584bbaf8145028bf8a751206a26ee2a3a655b144760a799f11e."
+  ]
+}

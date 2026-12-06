@@ -33,7 +33,7 @@ The framework and decision logic stay stable during a learner's goal version. Co
 7. Administer the formal blueprint in four resumable blocks. After each block and on resumption, reconcile submitted answers, the saved next block and the first unanswered, unexposed item. Briefly explain the next step and directly administer the next feasible required diagnostic item after the form checks; do not ask the learner to choose between continuing the agreed diagnostic and optional remediation. Respect the exceptions in step 8. If floor/ceiling effects or conflicting samples remain, add a small tagged confirmation set or a new performance task. Keep these separate from the frozen form; do not silently change its denominator. An unresolved boundary remains a range or `insufficient_evidence`.
 8. Freeze the baseline after the scheduled diagnostic, distinguishing complete, partial and technically unavailable components. A single baseline success is **provisional**, not stable mastery. When a required modality is unavailable, complete other feasible required diagnostic components first. If no remaining required component can currently be administered, teaching may proceed from available evidence while the baseline remains incomplete; record the actual obstruction and precise resume point. Respect explicit requests to pause, change the activity or ask a specific question, as well as fatigue and time limits. Preserve submitted answers, keep practice and corrected repeats outside independent baseline evidence, and resume remaining diagnostics when conditions permit.
 
-Do not present a diagnostic profile until the relevant evidence exists. Before testing, show `not_assessed`, never a synthetic zero or a fabricated CEFR level.
+Do not present a diagnostic profile until the relevant evidence exists. Before testing, show `not_assessed`, never a synthetic zero or a fabricated CEFR level. After the diagnostic, proactively deliver and explain the report in section 7 before introducing the course. When remaining required components are temporarily infeasible, explain the available results and missing evidence; saving a baseline or displaying completion alone is not report delivery.
 
 ## 3. Fixed assessment blueprints
 
@@ -69,7 +69,7 @@ Length/time constraints are set by the selected descriptor range and then frozen
 
 ### Formative lesson checks
 
-Use 3–5 short retrieval checks and one changed-context mini-task, embedded in teaching. Record prompts and assistance. A supported answer is valuable learning evidence but not an independent mastery pass. Use the result to change the next lesson: recall problems lead to retrieval practice; rule confusion to brief explicit explanation and contrast; slow familiar performance to fluency work; memorized responses to transfer work.
+Use 3–5 short retrieval checks and one changed-context mini-task, embedded in teaching. Retrieval targets previously taught material; a first lesson need not start by demanding untaught expressions. A short diagnostic attempt must lead to appropriate explanation, examples and supported practice, not another unexplained question set. Record prompts and assistance. A supported answer is valuable learning evidence but not an independent mastery pass. Use the result to change teaching: recall problems lead to retrieval practice; rule confusion to explicit explanation and contrast; slow familiar performance to fluency work; memorized responses to transfer work.
 
 ### Stage review
 
@@ -109,7 +109,7 @@ Before showing any scored task:
 
 If no audio channel is available, freeze and administer the complete available-domain subset with audio explicitly pending. Freeze and check the missing audio supplement against the same blueprint before its first administration. When recovering a paused form, retain each submitted answer and resume at its first unanswered, unexposed item. If a persistent pre-response snapshot cannot be stored even as a learner-controlled separate file, offer practice or unscored routing, and resume formal scoring when it can be frozen.
 
-Keep diagnostic, practice, stage and final exposure lists. Corrective instruction happens after the submitted response; a corrected repeat is practice and cannot replace the original result. Stop for fatigue or interruption, preserve completed responses, and resume unexposed items later. Record changes to time/conditions that affect comparison.
+Keep diagnostic, practice, stage and final exposure lists. Obtain independent responses before corrective instruction; while a formal form is active, feedback must not cue remaining scored items. A corrected repeat is practice and cannot replace the original result. Formal or delayed checks must not be immediately preceded by teaching their target answers or expressions and then labelled unsupported retention. In ordinary lessons, give correctness feedback, acceptable answers, reasons and repair opportunities; test-key restrictions must not suppress classroom teaching. Stop for fatigue or interruption, preserve completed responses, and resume unexposed items later. Record changes to time/conditions that affect comparison.
 
 ## 5. Audio and missing-data rules
 
@@ -170,6 +170,31 @@ Freeze goal weights before scored assessment. For a full general profile, the il
 
 Compute the official target-performance composite only when every positive-weight component has a valid complete score. Otherwise display `null` and assessed coverage. An optional observed-components summary must be separately labelled partial and must not resemble the official composite. Never substitute previous scores for missing current scores without an explicit date label.
 
+### Learner-facing diagnostic handoff
+
+Explain these results in language the learner understands; do not merely link a dashboard or announce that the assessment is complete:
+
+| Report item | Required explanation |
+|---|---|
+| Overall result | The composite, frozen weights and scale, or the exact reason it cannot yet be calculated; distinguish assessment coverage from score. |
+| Five domains | Language support, reading, listening, speaking and writing: actual scored results, maxima or valid normalized scores, date and conditions. Show missing, invalid or out-of-scope domains explicitly; none is a synthetic zero. |
+| Strengths and gaps | What the learner actually did successfully or struggled with, linked to original responses; explain the most important correction and its teaching consequence. |
+| Teaching placement | A provisional, skill-specific interpretation against identified CEFR descriptors and observed task conditions. Intended task difficulty is not an automatically awarded learner level; this is not certification or an external-exam equivalence. |
+| Vocabulary | Name the independent vocabulary instrument, version, construct and units if actually administered; otherwise state “not separately measured.” Explain useful observed vocabulary gaps without inventing a total. |
+| Course implications | Why the first units address these gaps, how they serve the agreed real-world outcomes, and which evidence remains pending. |
+
+Preserve original responses and scores. Report commentary may use the optional, read-only `diagnostic.interpretation`: `review_status` (`reviewed` or `single_rater_disclosed`), nonempty `reviewer`, timezone-aware `reviewed_at`, and `skills[]` with `domain`, `summary`, `strengths[]`, `gaps[]`, `evidence_refs[]`, optional `descriptor_refs[]` and `descriptor_comment`. Evidence references must bind to existing IDs/references in this diagnostic. A descriptor comment requires its descriptor sources. This annotation does not change any score, weight, validity decision or mastery result; use the normal explicit revision path for confirmed scoring defects. `learning_engine.py render` consumes reviewed, bound commentary and identifies missing interpretation; it does not generate a level or a vocabulary measurement.
+
+### Choosing a supplemental vocabulary diagnostic
+
+The initial language-support items and personal word list are not a vocabulary-size test. Do not extrapolate from their accuracy, number of unknown words or an improvised mini-quiz. Keep any supplemental diagnostic separate from the frozen baseline, and do not repeat that baseline or delay feasible teaching while waiting for a vocabulary estimate.
+
+- To locate gaps across word-frequency bands, use an appropriate documented VLT/updated VLT version and report the bands; its “levels” are frequency bands, not CEFR levels. Nation's current resource page recommends VLT for EFL learners below approximately 5,000 words and suitable bilingual versions where English definitions would obscure the construct.
+- To estimate total written receptive vocabulary, use a suitable complete VST version under its documented conditions. Apply only that version's scoring and unit, usually word families; do not transplant its multiplier to self-authored or truncated samples. Written receptive size does not establish listening vocabulary, productive use or overall reading ability.
+- Record tool/version, date, tested coverage, modality, assistance and unit. Word families, lemmas and distinct spellings are different counts. Report limitations; do not invent precision, confidence intervals or a direct word-count-to-CEFR conversion. Check the source's permission terms before reproducing its materials.
+
+### Progress and comparisons
+
 Verified goal attainment = `100 * sum(weights of retention_verified outcomes) / sum(all in-scope outcome weights)`. Untested outcomes have no verified contribution but remain `unknown`, not zero ability. Display evidence coverage alongside attainment. Stage attainment uses the same formula over the frozen stage subset. Course completion uses completed planned units/total planned units and is a separate metric.
 
 Compare raw scores only within an adequately matched task/blueprint/difficulty/modality/assistance/rubric version. A shared blueprint is useful procedural consistency, **not proof of psychometric equating**. Label small changes descriptively; do not claim statistical significance. Do not graph 85% on A1-oriented tasks and 70% on B1-oriented tasks as a 15-point loss.
@@ -192,7 +217,7 @@ Use [assessment quality checks](assessment-quality.md) before a new scored form 
 
 ## 9. Sources
 
-These support principles and boundaries, not the specific numerical defaults selected above. Accessed during skill preparation on 2026-11-30.
+These support principles and boundaries, not the specific numerical defaults selected above. Core sources were reviewed on 2026-11-30; vocabulary references were checked on 2026-12-06.
 
 - International Language Testing Association (2024). *Guidelines for Practice*. Sections 4.1–4.3 and 4.6 cover purpose, sampling, reporting, consistency and equivalence; Section 5 covers classroom assessment and actionable feedback. https://www.iltaonline.com/page/ILTAGuidelinesforPractice2024 ; official PDF: https://cdn.ymaws.com/www.iltaonline.com/resource/resmgr/docs/guidelines_for_practice/ilta_guidelines_2024.pdf
 - Council of Europe (2020). *CEFR Companion Volume* and descriptor resources. Descriptors support skill profiles rather than arbitrary percentage-to-level conversion. https://www.coe.int/en/web/common-european-framework-reference-languages/cefr-descriptors ; https://www.coe.int/en/web/common-european-framework-reference-languages/cefr-companion-volume-and-its-language-versions
@@ -200,3 +225,5 @@ These support principles and boundaries, not the specific numerical defaults sel
 - Cambridge English. *Quality and accountability*. Demonstrates the empirical nature of reliability, rater agreement and standard error of measurement; these statistics cannot be borrowed for this unvalidated personal diagnostic. https://www.cambridgeenglish.org/research/academic/quality/
 - Ofqual (2026-01-14). *Principles of AI use in marking*. Working paper on validity, transparency and limits of AI assessment; cited for evaluation principles, not as regulatory rules for personal learning. https://www.gov.uk/government/publications/principles-of-ai-use-in-marking/principles-of-ai-use-in-marking
 - Pan, S. C., & Rickard, T. C. (2018). *Transfer of test-enhanced learning: Meta-analytic review and synthesis*. Psychological Bulletin, 144, 710–756. doi:10.1037/bul0000151. Transfer depends on conditions; repeated old-item success cannot establish new-context competence. Author-hosted paper: https://rickardlab.ucsd.edu/pdf/PR_2018.pdf
+- Victoria University of Wellington / Paul Nation. *Vocabulary tests* and *The Vocabulary Size Test: Information and specifications* (2012). Instrument selection, frequency bands versus total written receptive size, units and limits: https://www.wgtn.ac.nz/lals/resources/paul-nations-resources/vocabulary-tests ; https://www.wgtn.ac.nz/lals/media/files/2012/november/vocabulary-size-test-information-and-specifications.pdf
+- Webb, S., Sasao, Y., & Ballance, O. (2017). *The updated vocabulary levels test: Developing and validating two new forms of the VLT*. Frequency-band interpretation: https://doi.org/10.1075/itl.168.1.02web
