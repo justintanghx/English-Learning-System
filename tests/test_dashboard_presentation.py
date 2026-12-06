@@ -103,7 +103,7 @@ class DashboardPresentationTests(unittest.TestCase):
         self.assertIn('0 / 20', reading.text())
         self.assertIn('待测', listening.text())
         self.assertEqual(listening.find('progress'), [])
-        self.assertIn('初测领域完成数', html)
+        self.assertIn('诊断记录领域数', html)
         self.assertNotIn('CEFR', html)
         self.assertNotIn('目标达成趋势', html)
         self.assertNotIn('40%', html)

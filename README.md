@@ -19,10 +19,10 @@
   <a href="#english"><strong>English</strong></a> &nbsp; · &nbsp;
   <a href="#architecture"><strong>实现方式 / Architecture</strong></a> &nbsp; · &nbsp;
   <a href="#start"><strong>开始学习 / Get started</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.06.1"><strong>正式版本 / Release</strong></a>
+  <a href="https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.06.2"><strong>正式版本 / Release</strong></a>
 </p>
 
-<p align="center"><sub>Teaching skill 1.3.0 &nbsp; / &nbsp; Deployment 2026.12.06.1 &nbsp; / &nbsp; Personal learning records stay separate</sub></p>
+<p align="center"><sub>Teaching skill 1.3.1 &nbsp; / &nbsp; Deployment 2026.12.06.2 &nbsp; / &nbsp; Personal learning records stay separate</sub></p>
 
 ---
 
@@ -94,7 +94,7 @@
 
 实现由 `adaptive_learning.py`、课程运行时和原档案发布链路共同承担：保存触发、理由、授权、版本映射、未来课次和复查结果；报告并列展示原预算、当前预算、剩余工作与调整记录。每个预测绑定当时的进度，学习继续后明确提示刷新。形成性评价及有原则的课程调整参考 Cambridge、British Council 与 Council of Europe 的公开指导；研究出处和适用边界见[适应性教学设计](docs/ADAPTIVE_TEACHING.md)。
 
-[教师执行手册](skills/learn-english-systematically/references/adaptive-teaching.md) · [虚构课次演示](docs/demos/adaptive-teaching.html) · [本版验收记录](docs/releases/2026.12.06.1.md)
+[教师执行手册](skills/learn-english-systematically/references/adaptive-teaching.md) · [虚构课次演示](docs/demos/adaptive-teaching.html) · [本版验收记录](docs/releases/2026.12.06.2.md)
 
 ### 学习中改变总目标或课程结构
 
@@ -285,7 +285,7 @@ The canonical teaching source contains **32 files**. Gemini's two deployment pac
 
 Integrity checks detect missing, changed or mismatched resources; they do not replace a trusted source or host verification. Full exposes nine tool entry points and runs seven baseline self-checks on each `prepare` and `run`. Curriculum, video and voice regressions are checked separately; real microphone interaction, media playback and cloud persistence each require their own acceptance evidence. See the deployment and cross-AI guides for the recorded scope.
 
-GitHub 发布不会自动更新已导入其他平台的技能。分享时使用[固定正式版本](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.06.1)，只分享教学资源；个人进展和权限另行管理。所选 AI 与云服务的账号条件、额度和费用由各自平台决定。
+GitHub 发布不会自动更新已导入其他平台的技能。分享时使用[固定正式版本](https://github.com/justintanghx/English-Learning-System/releases/tag/v2026.12.06.2)，只分享教学资源；个人进展和权限另行管理。所选 AI 与云服务的账号条件、额度和费用由各自平台决定。
 
 A GitHub release does not automatically update skills already imported into another platform. Share a fixed official release and keep learner records and permissions separate. Account availability, quotas and any charges depend on the chosen AI and storage providers.
 
@@ -358,21 +358,21 @@ Share only the teaching pack with a new learner. To continue your own learning e
 
 | 版本对象 / Layer | 当前版本 / Version | 范围 / Scope |
 | --- | --- | --- |
-| 仓库与 Gemini 部署 / Deployment | **2026.12.06.1** | Full 38 files · Chat 20 files |
-| 英语教学技能 / Teaching skill | **1.3.0** | 32 canonical source files |
+| 仓库与 Gemini 部署 / Deployment | **2026.12.06.2** | Full 38 files · Chat 20 files |
+| 英语教学技能 / Teaching skill | **1.3.1** | 32 canonical source files |
 | 教学协议 / Teaching protocol | **1.0.1** | 教学与证据规则 / Instruction and evidence rules |
 | 测评蓝图 / Assessment blueprint | **1.0.0** | 测评结构 / Assessment structure |
 | 档案结构 / Learner schema | **1.0** | 独立的私人学习记录 / Separate private learner records |
 
-本版加入有依据的动态调课、目标与目录协商、结业证据适用性引用、同目标独立教学预算、半课连续性、课次预测与调整效果跟踪，继续使用原有视频、语音、测评和档案链路。当前代码、安装包、宿主与 CI 的实际验收范围集中登记在[2026.12.06.1 发布记录](docs/releases/2026.12.06.1.md)。未登记的宿主实测不视为完成；代码测试不代表真人语音、所有设备或整套教学效果已经验证。
+本版修复课程确认后原诊断报告消失、分项缺证据说明不足，以及教学入口容易变成连续出题的问题。教师须先交付结果解释，再提供可理解材料、完整示范、逐项订正与修正机会；课程材料和测评时长按实际内容设计。既有动态调课、目标协商和档案历史继续保留。另提供[可选词频备课工具](docs/EXTERNAL_ENGINES.md)，检查材料词汇负担，不测个人词汇量。当前代码、安装包、宿主与 CI 的实际验收范围见[2026.12.06.2 发布记录](docs/releases/2026.12.06.2.md)。代码测试与有限课堂样本不构成完整教学效果验证。
 
-This release adds evidence-led adaptation, goal and curriculum negotiation, reviewed final-assessment applicability, separate teaching budgets, continuity through partial lessons, session forecasts and intervention follow-up, using the existing multimedia, assessment and archive pathways. The release record states the actual scope for code, packages, hosts and CI. Unrecorded host checks remain unverified; software tests do not establish real microphone performance, universal device support or educational effectiveness.
+This release keeps original diagnostic reports visible after a goal is frozen, explains incomplete scores, and separates assessment delivery from actual teaching. Lessons require understandable input, modelling, specific feedback and opportunities to repair. A local optional word-frequency tool supports material preparation without estimating a learner’s vocabulary size. Existing adaptation, goal negotiation and archive history remain compatible. See the release record for code, package, host and classroom-sample checks; these are not a claim of comprehensive educational effectiveness.
 
 [2026.12.05.5 的教师接续验收](docs/releases/2026.12.05.5.md)及 [2026.12.05.4](docs/releases/2026.12.05.4.md) 的 216 项本地测试与 Gemini 账号验收保留为历史证据；其他账号仍须独立配置与核验。软件验证与教育效果验证分别看待。
 
 Tutor-continuation checks from 2026.12.05.5 and the 216 local tests and Gemini account checks from 2026.12.05.4 remain historical evidence. Other accounts require their own configuration and verification. Software checks and educational outcome validation are separate.
 
-[当前发布记录 / Release record](docs/releases/2026.12.06.1.md) · [历史完整同步验收 / Sync validation](docs/releases/2026.12.05.3.md) · [历史报告更新 / Report update](docs/releases/2026.12.05.2.md) · [自动验证 / CI](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml) · [更新与回滚 / Update and rollback](docs/BOOTSTRAP.md)
+[当前发布记录 / Release record](docs/releases/2026.12.06.2.md) · [历史完整同步验收 / Sync validation](docs/releases/2026.12.05.3.md) · [历史报告更新 / Report update](docs/releases/2026.12.05.2.md) · [自动验证 / CI](https://github.com/justintanghx/English-Learning-System/actions/workflows/validate.yml) · [更新与回滚 / Update and rollback](docs/BOOTSTRAP.md)
 
 <a id="research"></a>
 

@@ -143,7 +143,43 @@ def graduation_evidence_view(g, tz):
     return ''.join(parts)
 
 
-def goal_view(g, active, tz):
+def formal_score_notes(state, g):
+    """Explain the existing scorer's result; never substitute historical blocks."""
+    from learning_engine import assessment_score_reasons
+    goal = next((row for row in state.get("goal_versions", []) if row.get("id") == g["goal_id"]), {})
+    weights = goal.get("score_weights", {})
+    records = {row.get("id"): row for row in state.get("assessments", [])
+               if isinstance(row, dict) and row.get("goal_id") == g["goal_id"]}
+    parts = ['<p class="section-note">语言支撑单列诊断，不重复计入四技能加权综合。'
+             '这里的分数是本目标任务表现，不是外部能力等级。</p>']
+    for prefix, label, score_key in (("baseline", "初测", "baseline_skill_scores"),
+                                     ("current", "最新一轮", "current_assessment_skill_scores")):
+        source = g.get(prefix + "_assessment")
+        if prefix == "current" and source == g.get("baseline_assessment"):
+            continue
+        record = records.get(source.get("id")) if isinstance(source, dict) else None
+        scores = g.get(score_key, {})
+        reasons = assessment_score_reasons(record, scores)
+        missing = [domain for domain, weight in weights.items() if weight > 0 and not numeric(scores.get(domain))]
+        required = g.get("required_assessment_domains") or list(DIAGNOSTIC_DOMAINS)
+        incomplete = [domain for domain in required if not numeric(scores.get(domain))]
+        parts.append('<p class="section-note">' + label + '完整有效分项：' + str(len(required) - len(incomplete)) +
+                     ' / ' + str(len(required)) + '。该计数与原始诊断小块的保存数量分别显示。</p>')
+        if g.get(prefix + "_score") is None:
+            parts.append('<div class="score-explanation"><h4>' + label + '综合分暂不能形成</h4>')
+            parts.append('<p>缺少完整有效分数的加权域：' + safe('、'.join(DOMAINS[d] for d in missing) or '目标权重待核对') +
+                         '。保留原定权重，未用零分或其他轮次成绩替代。</p>')
+            parts.append('</div>')
+        if incomplete:
+            parts.append(table((label + "待补证项目", "原因"), [
+                (safe(DOMAINS[domain]), safe('；'.join(reasons[domain]))) for domain in incomplete]))
+    if weights:
+        parts.append('<p class="section-note">已冻结的综合权重：' + safe('；'.join(
+            DOMAINS[domain] + ' ' + percentage(weight * 100) + '%' for domain, weight in weights.items())) + '。</p>')
+    return ''.join(parts)
+
+
+def goal_view(g, active, tz, state=None):
     gid = g["goal_id"]
     if not gid:
         return "<h2>总体目标待设定</h2><p>听、说、读、写均待测。设定目标后开始初测。</p>"
@@ -164,9 +200,11 @@ def goal_view(g, active, tz):
              table(("技能", "初测 / 100", "最近完整有效分项 / 100", "分项来源与时间"),
                    [(label, number(g["baseline_skill_scores"].get(k)), number(g["skill_scores"].get(k)),
                      score_source(g.get("skill_score_sources", {}).get(k), tz))
-                    for k, label in SKILLS.items()]),
+                    for k, label in DOMAINS.items()]),
              '<p>各分项按所列日期保留最近完整有效表现；本轮综合只使用本轮同一份测评的分数。</p>',
              f'<p>本目标综合表现　初测 {number(g["baseline_score"])}，最新一轮 {number(g["current_score"])}。</p>']
+    if state is not None:
+        parts.append(formal_score_notes(state, g))
     if g.get("current_assessment"):
         parts.append('<p>最新一轮　' + score_source(g["current_assessment"], tz) + '。</p>')
         missing = g.get("current_assessment_missing_domains", [])
@@ -239,6 +277,66 @@ def block_time(block):
         return float("-inf")
 
 
+def explicitly_unanswered(row):
+    return (row.get("submitted") is False or row.get("answered") is False or
+            row.get("status") in ("unanswered", "not_administered", "pending"))
+
+
+def diagnostic_condition(block):
+    """Describe saved modality limits, without promoting an aggregate to a score.
+
+    Completion events preserve provenance. Their names do not certify complete
+    acoustic evidence, rubric coverage or the formal scorer's eligibility.
+    """
+    domain = canonical_domain(block)
+    nodes = [block]
+    for key in ("conditions", "assessment_conditions"):
+        if isinstance(block.get(key), dict):
+            nodes.append(block[key])
+    for key in ("performances", "tasks", "responses"):
+        values = block.get(key, [])
+        if isinstance(values, list):
+            nodes.extend(row for row in values if isinstance(row, dict) and not explicitly_unanswered(row))
+    if domain == "speaking":
+        modes = {node.get(key) for node in nodes
+                 for key in ("kind", "input_mode", "response_mode", "response_kind", "modality")
+                 if isinstance(node.get(key), str)}
+        dimensions_missing = any(isinstance(node.get("dimensions"), dict) and
+                                 node["dimensions"].get("delivery") is None for node in nodes)
+        if any(node.get("audio_observed") is False for node in nodes) or modes & {"typed", "text", "transcript"}:
+            return "待音频", "部分或全部口语任务只有键入/转写，或声音维度缺失；保留已有语言表现，完整口语分数待音频。"
+        if not any(node.get("audio_observed") is True for node in nodes):
+            return "音频待核对", "记录没有明确确认口语原音已被实际听取，不能仅凭完成标记确认完整口语分数。"
+        if dimensions_missing:
+            return "声音评分待补齐", "已记录实际听取原音，但部分声音维度尚未评分；先复核已有原音，不因此要求重做整套初测。"
+    elif domain == "listening":
+        if any(node.get("audio_delivered") is False or node.get("transcript_exposed") is True for node in nodes):
+            return "听音条件待核对", "实际听音或作答前文字隐藏条件不满足；原记录保留，完整听力分数需复核。"
+        if not any(node.get("audio_delivered") is True for node in nodes) or not any(node.get("transcript_exposed") is False for node in nodes):
+            return "音频待核对", "记录尚未明确实际听音与文字隐藏条件；本区不据此确认完整听力分数。"
+    if score_values(block.get("score")) is None:
+        return "分数待核对", "已保存诊断记录，尚无可展示的原记录总分；请核对任务评分与缺项。"
+    return "已有记录分数", "分数沿用原记录；完整有效性仍以正式评分、复核和作答条件为准。"
+
+
+def diagnostic_source(diagnostic, blocks, active_goal_id=None):
+    intent = diagnostic.get("goal_intent")
+    intent = intent if isinstance(intent, dict) else {}
+    identifiers = {value for value in (diagnostic.get("goal_id"), diagnostic.get("reserved_goal_id"),
+                                       intent.get("goal_id"), intent.get("reserved_goal_id"))
+                   if isinstance(value, str) and value}
+    identifiers.update(block[key] for block in blocks for key in ("goal_id", "reserved_goal_id")
+                       if isinstance(block.get(key), str) and block[key])
+    source = "、".join(sorted(identifiers)) if identifiers else "原记录未明确绑定正式目标"
+    if active_goal_id and identifiers == {active_goal_id}:
+        relationship = "记录注明与当前目标有关；正式分项和综合仍按该目标的完整测评单独计算。"
+    elif active_goal_id:
+        relationship = "历史诊断单独展示，未复制为当前目标的初测成绩，也未改变当前目标的权重或分母。"
+    else:
+        relationship = "正式目标冻结后仍保留这份诊断及来源；目前不据此编造综合成绩。"
+    return '<p class="section-note"><strong>原诊断目标来源</strong> ' + safe(source) + '。' + safe(relationship) + '</p>'
+
+
 def score_ring(values, label, pending=False):
     if values is None:
         return ('<div class="ring-empty"><strong>' + ('待测' if pending else '待核对') +
@@ -260,18 +358,22 @@ def domain_cards(current):
         block = current.get(domain)
         values = score_values(block.get("score")) if block else None
         label = DOMAINS[domain]
-        status = "已完成" if block else "待测"
-        if values:
+        status, condition = diagnostic_condition(block) if block else ("待测", "尚无诊断完成记录。")
+        limited = status in ("待音频", "音频待核对", "听音条件待核对", "声音评分待补齐")
+        if values and not limited:
             correct, total, pct = values
             result = f'<strong>{percentage(pct)}<small>%</small></strong><span>{correct:g} / {total:g}</span>'
             meter = f'<progress value="{pct:.5f}" max="100" aria-label="{label}本次得分率"></progress>'
         else:
-            result = '<strong class="untested">' + ("分数待核对" if block else "待测") + '</strong><span>' + (
-                "已保存完成记录" if block else "尚无完整初测记录") + '</span>'
+            result = '<strong class="untested">' + status + '</strong><span>' + (
+                "已保存原诊断记录" if block else "尚无完整初测记录") + '</span>'
+            if values:
+                result += '<span>原记录 ' + percentage(values[2]) + '%（' + f'{values[0]:g} / {values[1]:g}' + '），不作完整有效分数</span>'
             meter = '<div class="empty-meter" aria-hidden="true"></div>'
         cards.append(f'<article class="domain-card {"completed" if block else "not-tested"}">'
                      f'<div class="domain-top"><h3>{label}</h3><span class="domain-state">{status}</span></div>'
-                     '<div class="domain-score">' + result + '</div>' + meter + '</article>')
+                     '<div class="domain-score">' + result + '</div>' + meter +
+                     '<p class="section-note">' + safe(condition) + '</p></article>')
     return '<div class="domain-grid">' + ''.join(cards) + '</div>'
 
 
@@ -305,9 +407,25 @@ def breakdown_chart(mapping, title, subtitle):
             '</p><div class="chart-bars">' + ''.join(rows) + '</div>' + observation + '</section>')
 
 
+def submitted_record(row):
+    """Only render submitted-response metadata, never a frozen unanswered item."""
+    if explicitly_unanswered(row):
+        return False
+    if row.get("type") == "unable_to_respond" or row.get("kind") == "unable_to_respond":
+        return True
+    response = row.get("response")
+    if isinstance(response, str) and response.strip():
+        return True
+    if isinstance(response, (list, dict)) and response:
+        return True
+    return bool(row.get("evidence_ref") or row.get("response_ref") or row.get("raw_response_ref"))
+
+
 def response_evidence(block, index):
     responses = block.get("responses", [])
-    responses = [r for r in responses if isinstance(r, dict)] if isinstance(responses, list) else []
+    if not isinstance(responses, list) or not responses:
+        responses = block.get("performances", [])
+    responses = [r for r in responses if isinstance(r, dict) and submitted_record(r)] if isinstance(responses, list) else []
     if not responses:
         return '<p class="empty-note">该完成记录未附逐题评分；请以原始试卷与证据为准。</p>'
     cards, counts = [], {"correct": 0, "incorrect": 0, "partial": 0, "unknown": 0, "guessed": 0}
@@ -325,7 +443,7 @@ def response_evidence(block, index):
         counts["guessed"] += int(guessed)
         labels = {"correct": "得分", "incorrect": "未得分", "partial": "部分得分", "unknown": "待核对"}
         marks = {"correct": "✓", "incorrect": "×", "partial": "◐", "unknown": "?"}
-        identifier = response.get("item_id") or f"题目 {position}"
+        identifier = response.get("item_id") or response.get("task_id") or f"题目 {position}"
         result = f'{scored:g} / {maximum:g}' if known else '评分待核对'
         details = '<p><b>评分记录</b>　' + labels[outcome] + ' · ' + result + '</p>'
         if "critical_fact_pass" in response:
@@ -333,6 +451,18 @@ def response_evidence(block, index):
             details += '<p><b>关键事实检查</b>　' + ("通过" if fact is True else "未通过" if fact is False else "待核对") + '</p>'
         if note:
             details += '<p><b>作答时备注</b>　' + safe(note) + '</p>'
+        if isinstance(response.get("rationale"), str) and response["rationale"].strip():
+            details += '<p><b>原记录评分理由</b>　' + safe(response["rationale"]) + '</p>'
+        if isinstance(response.get("modality"), str):
+            details += '<p><b>实际作答方式</b>　' + safe(response["modality"]) + '</p>'
+        dimensions = response.get("dimensions")
+        if isinstance(dimensions, dict):
+            dimension_labels = {"task": "任务完成", "delivery": "声音/表达适切", "organization": "组织", "language": "语言"}
+            details += table(("原评分维度", "原记录 / 4"), [(label, number(dimensions[key])
+                             if numeric(dimensions.get(key)) and 0 <= dimensions[key] <= 4 else "待补证/评分")
+                             for key, label in dimension_labels.items()])
+            if canonical_domain(block) == "speaking" and dimensions.get("delivery") is None:
+                details += '<p class="evidence-caution">声音维度待补证或评分；已记录的文字表达分项不组成完整口语分数。</p>'
         if guessed:
             details += '<p class="evidence-caution">记录包含猜测标记；该提示不改变原评分。</p>'
         details += '<p class="muted">原始答案保留在学习档案中，本报告展示评分与备注。</p>'
@@ -357,7 +487,77 @@ def response_evidence(block, index):
             '</div><p class="filter-empty" hidden>当前筛选下没有题目。</p></section>')
 
 
-def diagnostic_view(diagnostic, tz):
+def diagnostic_interpretation_view(diagnostic, tz):
+    """Display attributed teacher interpretation only when its sources resolve."""
+    blocks = diagnostic_blocks(diagnostic)
+    known = set()
+    for block in blocks:
+        for key in ("event_id", "id", "form_id"):
+            if isinstance(block.get(key), str) and block[key]:
+                known.add(block[key])
+        for key in ("responses", "performances"):
+            rows = block.get(key, [])
+            if not isinstance(rows, list):
+                continue
+            for row in rows:
+                if not isinstance(row, dict) or not submitted_record(row):
+                    continue
+                for ref in ("item_id", "task_id", "evidence_ref", "response_ref", "raw_response_ref"):
+                    if isinstance(row.get(ref), str) and row[ref]:
+                        known.add(row[ref])
+    interpretation = diagnostic.get("interpretation", {})
+    interpretation = interpretation if isinstance(interpretation, dict) else {}
+    try:
+        reviewed = datetime.fromisoformat(interpretation.get("reviewed_at", "").replace("Z", "+00:00"))
+        review_time_valid = reviewed.tzinfo is not None and reviewed.utcoffset() is not None
+    except (AttributeError, ValueError, TypeError):
+        review_time_valid = False
+    reviewed = (interpretation.get("review_status") in ("reviewed", "single_rater_disclosed") and
+                isinstance(interpretation.get("reviewer"), str) and interpretation["reviewer"].strip() and review_time_valid)
+    rows = interpretation.get("skills", [])
+    rows = rows if isinstance(rows, list) else []
+    parts = ['<section class="section-block evidence-panel assessment-interpretation"><div class="section-heading">'
+             '<h2>测评解释与教学起点</h2></div>']
+    displayed = 0
+    if reviewed:
+        for row in rows:
+            if not isinstance(row, dict) or row.get("domain") not in DOMAINS:
+                continue
+            refs = row.get("evidence_refs", [])
+            if (not isinstance(refs, list) or not refs or
+                    any(not isinstance(ref, str) or ref not in known for ref in refs) or
+                    not isinstance(row.get("summary"), str) or not row["summary"].strip()):
+                continue
+            displayed += 1
+            parts.append('<article class="interpretation-domain"><h3>' + DOMAINS[row["domain"]] +
+                         '</h3><p>' + safe(row["summary"]) + '</p>')
+            for key, label in (("strengths", "已有表现"), ("gaps", "优先补强")):
+                items = row.get(key, [])
+                items = [text for text in items if isinstance(text, str) and text.strip()] if isinstance(items, list) else []
+                if items:
+                    parts.append('<h4>' + label + '</h4>' + bullets(items))
+            descriptor_refs = row.get("descriptor_refs", [])
+            descriptor_comment = row.get("descriptor_comment")
+            if (isinstance(descriptor_refs, list) and descriptor_refs and
+                    all(isinstance(ref, str) and ref.strip() for ref in descriptor_refs) and
+                    isinstance(descriptor_comment, str) and descriptor_comment.strip()):
+                parts.append('<p><b>教师依据描述项的暂定解释</b>　' + safe(descriptor_comment) +
+                             '</p><p>描述项来源：' + safe('；'.join(descriptor_refs)) +
+                             '。这是有来源的教学判断，不是等级认证或分数换算。</p>')
+            parts.append('<p class="section-note">原始证据：' + safe('；'.join(refs)) + '</p></article>')
+    if displayed:
+        parts.append('<p class="section-note">解读记录：' + safe(interpretation["reviewer"]) + ' · ' +
+                     date(interpretation["reviewed_at"], tz) + '。报告仅呈现已记录且有来源的教师解读，不自动证明判断正确。</p>')
+    else:
+        parts.append('<p>尚未保存带原始证据引用的教师解读。已有得分仍保留；教师需要说明已能完成的任务、具体困难及下一步教学。</p>')
+    parts.append('<p><b>外部等级</b>　当前试卷没有经验证的等级换算；不按正确率或课程完成率直接贴等级。'
+                 '有充分描述项与作答依据时，可另列分技能的暂定教学解释。</p>')
+    parts.append('<p><b>词汇量</b>　未提供可核对的独立词汇量测量。普通试卷得分、课程词表或个人生词本条目数不能换算为总词汇量。'
+                 '独立测量应另附工具来源、版本、计量单位、抽样范围、实际条件和估算限制。</p></section>')
+    return ''.join(parts)
+
+
+def diagnostic_view(diagnostic, tz, *, historical=False, active_goal_id=None):
     """Render observed initial-test evidence, without inventing a goal or ability level."""
     blocks = diagnostic_blocks(diagnostic)
     current = latest_blocks(blocks)
@@ -371,23 +571,31 @@ def diagnostic_view(diagnostic, tz):
         if domain in next_block and domain not in current:
             next_domain = domain
             break
-    headline = newest_label + "初测已完成" if newest else "从第一份证据开始"
+    headline = newest_label + "诊断记录已保存" if newest else "从第一份证据开始"
+    heading = "原始诊断记录" if historical else "诊断记录已汇总" if len(current) == len(DIAGNOSTIC_DOMAINS) else "初测进行中"
     parts = ['<section class="hero"><div class="hero-copy"><p class="eyebrow"><span class="signal-dot"></span> INITIAL ASSESSMENT</p>',
-             '<h2>初测进行中</h2><p class="hero-headline">' + safe(headline) + '</p>']
+             '<h2>' + heading + '</h2><p class="hero-headline">' + safe(headline) + '</p>']
     if intent.get("summary"):
         parts.append('<p class="goal-intent"><span>学习目标意向</span>' + safe(intent["summary"]) + '</p>')
-    parts.append('<p class="hero-note">已完成的诊断记录继续保留；正式课程目标、阶段和单元将在诊断后冻结。</p>')
-    parts.append('<div class="hero-stats"><div><span>初测领域完成数</span><strong>' + str(len(current)) +
-                 ' <small>/ 5</small></strong></div><div><span>下一项</span><strong class="text-stat">' +
-                 safe(DOMAINS.get(next_domain, "核对诊断完整性")) + '</strong></div><div><span>正式课程</span>'
-                 '<strong class="text-stat">待冻结</strong></div></div></div>')
-    parts.append('<div class="hero-visual"><p class="visual-label">' + safe(newest_label) + (' · 最近完成' if newest else ' · 等待记录') + '</p>' +
-                 score_ring(score_values(newest.get("score")) if newest else None, newest_label, pending=newest is None) +
+    parts.append('<p class="hero-note">诊断记录已汇总与完整有效分数齐备分别核对；缺音频、缺评分和未测项目不按零分处理。</p>')
+    parts.append(diagnostic_source(diagnostic, blocks, active_goal_id))
+    pending_conditions = [DOMAINS[domain] + '：' + diagnostic_condition(block)[0]
+                          for domain, block in current.items() if diagnostic_condition(block)[0] != "已有记录分数"]
+    next_label = '；'.join(pending_conditions) or DOMAINS.get(next_domain, "核对正式评分及报告")
+    parts.append('<div class="hero-stats"><div><span>诊断记录领域数</span><strong>' + str(len(current)) +
+                 ' <small>/ 5</small></strong></div><div><span>记录核对</span><strong class="text-stat">' +
+                 safe(next_label) + '</strong></div><div><span>证据归属</span>'
+                 '<strong class="text-stat">保留原诊断</strong></div></div></div>')
+    newest_values = score_values(newest.get("score")) if newest else None
+    if newest and diagnostic_condition(newest)[0] != "已有记录分数":
+        newest_values = None
+    parts.append('<div class="hero-visual"><p class="visual-label">' + safe(newest_label) + (' · 最近记录' if newest else ' · 等待记录') + '</p>' +
+                 score_ring(newest_values, newest_label, pending=newest is None) +
                  '<p class="visual-foot">单次初测结果<br>不代表总体目标达成率</p></div></section>')
     parts.extend(('<section class="section-block" aria-labelledby="domain-title"><div class="section-heading">'
                   '<div><p class="eyebrow">ASSESSMENT MAP</p><h2 id="domain-title">初测全景</h2></div>'
-                  '<p>待测保留为空；已有分数按原记录呈现。</p></div>', domain_cards(current),
-                  '<p class="section-note">以上为初测领域的完成记录，不是课程完成率。尚未测评的能力不按零分处理。</p></section>'))
+                  '<p>已有分数按原记录呈现，完整有效性和模态条件另列。</p></div>', domain_cards(current),
+                  '<p class="section-note">以上为诊断小块的保存状态，不是课程完成率，也不等于五域均有完整有效分数。</p></section>'))
     for index, block in enumerate(sorted(current.values(), key=block_time, reverse=True)):
         label = DOMAINS[canonical_domain(block)]
         values = score_values(block.get("score"))
@@ -400,9 +608,10 @@ def diagnostic_view(diagnostic, tz):
                   breakdown_chart(block.get("breakdown_by_construct"), "语言分项", "按已保存的语言构念分组 · 分母为本次题数") +
                   breakdown_chart(block.get("breakdown_by_stratum"), "难度分层", "按原试卷分层展示 · 不换算能力等级"))
         parts.append(charts or '<p class="empty-note">该记录未附分项分解，保留原始总分。</p>')
-        parts.append('</div><p class="section-note">分项反映本次样本表现。不同分项的题数与难度可能不同，单次结果不用于推断持续提升。</p>')
+        parts.append('</div><p class="section-note">' + safe(diagnostic_condition(block)[1]) +
+                     '</p><p class="section-note">分项反映本次样本表现。不同分项的题数与难度可能不同，单次结果不用于推断持续提升。</p>')
         responses = block.get("responses", [])
-        fact_checks = [r["critical_fact_pass"] for r in responses if isinstance(r, dict) and
+        fact_checks = [r["critical_fact_pass"] for r in responses if isinstance(r, dict) and submitted_record(r) and
                        r.get("valid") is True and isinstance(r.get("critical_fact_pass"), bool)] if isinstance(responses, list) else []
         if fact_checks:
             parts.append('<p class="section-note">本次关键事实检查样本：' + str(sum(fact_checks)) + ' / ' + str(len(fact_checks)) +
@@ -414,12 +623,14 @@ def diagnostic_view(diagnostic, tz):
         for block in blocks:
             score = block.get("score", {})
             score = score if isinstance(score, dict) else {}
-            recorded = (safe(score["correct"]) + ' / ' + safe(score["total"])) if 'correct' in score and 'total' in score else '见原始记录'
+            values = score_values(score)
+            recorded = (f'{values[0]:g} / {values[1]:g}') if values else '分数未完整；见原始记录'
             label = DOMAINS.get(canonical_domain(block), "诊断小块")
             rows.append((safe(label), recorded, date(block.get("occurred_at"), tz), safe(block.get("form_id", ""))))
         parts.extend(('<details class="source-records"><summary>已保存的初测小块 · 原始记录索引</summary>',
                       table(("项目", "原记录结果", "作答时间", "试卷编号"), rows),
-                      '<p class="muted">以上沿用已保存结果，不代表全部初测完成，也不据此推定听说能力。</p></details>'))
+                      '<p class="muted">以上沿用已保存结果；完成标记不替代完整评分与音频证据核对。</p></details>'))
+    parts.append(diagnostic_interpretation_view(diagnostic, tz))
     return ''.join(parts)
 
 
@@ -745,8 +956,12 @@ def render_page(state, goals, verification_receipt=None, quality_review=None):
         parts.append('<section class="section-block"><div class="section-heading"><div><p class="eyebrow">GOAL &amp; EVIDENCE</p>'
                      '<h2>目标与学习进展</h2></div><p>按已冻结目标与有效证据计算。</p></div>')
         for g in goals:
-            parts.append(goal_view(g, g["goal_id"] == state["active_goal_id"], tz))
+            parts.append(goal_view(g, g["goal_id"] == state["active_goal_id"], tz, state))
         parts.append('</section>')
+        if isinstance(diagnostic, dict) and diagnostic:
+            parts.append(diagnostic_view(diagnostic, tz, historical=True, active_goal_id=state.get("active_goal_id")))
+        elif state.get("goal_versions"):
+            parts.append(diagnostic_interpretation_view({}, tz))
     parts.append(curriculum_view(state, goals, tz))
     parts.append(goal_change_view(state, tz))
     parts.append(adaptive_view(state, tz))

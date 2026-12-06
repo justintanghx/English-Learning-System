@@ -622,6 +622,59 @@ def composite(scores, weights):
     return round(sum(weights[s] * (scores.get(s) or 0) for s in weights), 1)
 
 
+def assessment_score_reasons(record, scores):
+    """Explain absent report scores without changing scoring or any source record.
+
+    ``scores`` must be the existing scorer's result, including its cross-record
+    exposure checks. A saved completion label is not an eligibility decision.
+    """
+    reasons = {domain: [] for domain in ASSESSMENT_DOMAINS}
+    for domain in ASSESSMENT_DOMAINS:
+        if number(scores.get(domain), 0, 100):
+            continue
+        missing = reasons[domain]
+        if not isinstance(record, dict):
+            missing.append("本目标尚无该轮正式测评记录；历史诊断记录仍可单独查看")
+            continue
+        expected = COUNTS.get(record.get("kind"))
+        if not expected:
+            missing.append("该记录未采用本系统的正式测评规格")
+            continue
+        if record.get("review_status") not in ("reviewed", "single_rater_disclosed"):
+            missing.append("评分尚未完成复核，或存在待处理争议")
+        if any(record.get(key) is not True for key in ("independent", "unseen", "within_allowed_conditions")):
+            missing.append("独立作答、未见材料或约定作答条件尚未全部确认")
+        if not nonempty_string(record.get("form_id")) or not hash_valid(record.get("form_sha256")):
+            missing.append("冻结题卷身份或原文件摘要未齐备")
+        if domain == "listening":
+            if record.get("audio_delivered") is not True:
+                missing.append("待音频核对：尚未确认实际听到测评音频")
+            if record.get("transcript_exposed") is not False:
+                missing.append("听力作答前文字是否保持隐藏尚未确认")
+        if domain == "speaking" and record.get("audio_observed") is not True:
+            missing.append("待音频：尚未确认实际听取口语原音；键入或转写不能补足声音证据")
+        key = "performances" if domain in ("speaking", "writing") else "responses"
+        rows = record.get(key, [])
+        rows = [row for row in rows if isinstance(row, dict) and row.get("domain") == domain] if isinstance(rows, list) else []
+        identity = "task_id" if key == "performances" else "item_id"
+        if len(rows) != expected[domain] or len({row.get(identity) for row in rows if nonempty_string(row.get(identity))}) != len(rows):
+            missing.append(f"完整有效任务数量待核对：记录 {len(rows)} 项，规格要求 {expected[domain]} 项")
+        if any(row.get("valid") is not True or not row.get("evidence_ref") for row in rows):
+            missing.append("部分作答的有效性或原始证据引用未齐备")
+        if key == "performances":
+            dimensions = ("task", "delivery", "organization", "language")
+            if any(not isinstance(row.get("dimensions"), dict) or
+                   set(row["dimensions"]) != set(dimensions) or
+                   any(not number(row["dimensions"].get(name), 0, 4) for name in dimensions) for row in rows):
+                missing.append("部分表现任务的四维评分不完整；缺失维度未按零分或其他维度补齐")
+        elif any(not number(row.get("max_score"), 0.000001) or
+                 not number(row.get("score"), 0, row.get("max_score")) for row in rows):
+            missing.append("部分客观题得分或满分尚待核对")
+        if not missing:
+            missing.append("该域未通过完整有效评分检查；需核对原卷、作答及跨记录曝光情况")
+    return reasons
+
+
 def assessment_source(record):
     if record is None:
         return None
