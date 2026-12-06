@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import sys
 import tempfile
 from uuid import NAMESPACE_URL, uuid5
@@ -41,6 +42,37 @@ def _encoded(value):
 def _file_info(path):
     raw = Path(path).read_bytes()
     return {"sha256": learning_archive.raw_hash(raw), "bytes": len(raw)}
+
+
+def _write_staged_bytes(destination, content):
+    """Create exact bytes inside the private, not-yet-published result directory.
+
+    The shared text writer uses the host newline convention on Windows. These
+    files are byte-hash-bound before publication, so no text translation is
+    permitted. Exclusive creation and no-follow parent checks still protect
+    existing files; the enclosing directory is published only after validation.
+    """
+    if not isinstance(content, bytes):
+        raise TypeError("Staged archive content must be bytes")
+    if os.name == "nt":
+        path = Path(destination).absolute()
+        for part in (*path.parents, path):
+            if part.exists() or part.is_symlink():
+                if part.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                    raise ValueError("Output path contains a Windows reparse point")
+        handle = path.open("xb")
+    else:
+        parent, name = learning_engine.output_parent(destination)
+        try:
+            descriptor = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                                 0o600, dir_fd=parent)
+        finally:
+            os.close(parent)
+        handle = os.fdopen(descriptor, "wb")
+    with handle:
+        handle.write(content)
+        handle.flush()
+        os.fsync(handle.fileno())
 
 
 def session_append(state, session, bank, *, captured_at):
@@ -151,21 +183,21 @@ def prepare_archive(manifest_path, state_path, session_path, output_directory, *
             event = education_platform.make_delta(
                 state, sources["checkpoint_sha256"], appends=appends, occurred_at=occurred_at)
             event_identity = event["event_id"]
-            learning_engine.write_new_output(events_dir / "event.json", _encoded(event).decode("utf-8"))
+            _write_staged_bytes(events_dir / "event.json", _encoded(event))
             bundle = learning_archive.inspect_archive(manifest_path, state_path, events_dir, state["learner_id"])
             checkpoint, recovery = learning_archive.restore_archive(bundle)
             if not recovery["changed"] or recovery["applied_event_ids"] != [event_identity]:
                 raise ValueError("Archive recovery did not apply exactly the prepared event")
             # Move the already verified event bytes; never reserialize a source.
             os.rename(events_dir / "event.json", staging / "event.json")
-            learning_engine.write_new_output(staging / "checkpoint.json", _encoded(checkpoint).decode("utf-8"), source=state_path)
+            _write_staged_bytes(staging / "checkpoint.json", _encoded(checkpoint))
             files = {name: _file_info(staging / name) for name in ("event.json", "checkpoint.json")}
         else:
             checkpoint = state
         events_dir.rmdir()
         if report:
             score = vocabulary_assessment.score_session(session, bank)
-            learning_engine.write_new_output(staging / "score.json", _encoded(score).decode("utf-8"))
+            _write_staged_bytes(staging / "score.json", _encoded(score))
             files["score.json"] = _file_info(staging / "score.json")
         receipt = {
             "schema": SCHEMA,
@@ -183,7 +215,7 @@ def prepare_archive(manifest_path, state_path, session_path, output_directory, *
             "sources": sources,
             "files": files,
         }
-        learning_engine.write_new_output(staging / "receipt.json", _encoded(receipt).decode("utf-8"))
+        _write_staged_bytes(staging / "receipt.json", _encoded(receipt))
         if output.exists() or output.is_symlink():
             raise ValueError("Output appeared during preparation; choose a new directory")
         os.rename(staging, output)
@@ -351,9 +383,9 @@ def queue_plan(prepared_directory, manifest_path, config_path, observations_path
     staging = Path(tempfile.mkdtemp(prefix=".vocabulary-queue-", dir=output.parent))
     try:
         for name, raw in payloads.items():
-            learning_engine.write_new_output(staging / name, raw.decode("utf-8"))
+            _write_staged_bytes(staging / name, raw)
             receipt["files"][name] = _file_info(staging / name)
-        learning_engine.write_new_output(staging / "receipt.json", _encoded(receipt).decode("utf-8"))
+        _write_staged_bytes(staging / "receipt.json", _encoded(receipt))
         if output.exists() or output.is_symlink():
             raise ValueError("Output appeared during preparation; choose a new directory")
         os.rename(staging, output)

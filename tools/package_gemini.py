@@ -21,7 +21,7 @@ import zlib
 NAME = "learn-english-systematically"
 DEPLOYMENT_RELEASE = "2026.12.06.4"
 TEACHING_VERSION = "1.4.1"
-CANONICAL_SHA256 = "eb4a7e42c14194f26d074203ec543175875717e618502ed21ebcaf56dd990600"
+CANONICAL_SHA256 = "8e1960e6ad8c6969245d02e9c74c765487d90de351e39fe6e9a1eddbbfa6bacd"
 TOOLS_ROOT = Path(__file__).resolve().parent
 TEACHING_FILES = (
     "references/efficient-execution.md",

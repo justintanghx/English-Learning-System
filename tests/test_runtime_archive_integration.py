@@ -25,7 +25,7 @@ spec.loader.exec_module(RUNTIME)
 
 
 def write_json(path, value):
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    path.write_bytes((json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
     return path
 
 
@@ -142,6 +142,30 @@ class RuntimeArchiveIntegrationTests(unittest.TestCase):
         self.assertEqual(first["files"], {})
         self.assertEqual(first["status"], "awaiting_uploaded_files")
         self.assertTrue(self.run_tool(args)["reused"])
+
+    def test_crlf_sources_keep_actual_hashes_through_wrapper_and_queue(self):
+        for path in (self.state_path, self.session_path):
+            path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+        self.manifest["current_checkpoint"]["file_sha256"] = hashlib.sha256(self.state_path.read_bytes()).hexdigest()
+        write_json(self.manifest_path, self.manifest)
+        self.manifest_path.write_bytes(self.manifest_path.read_bytes().replace(b"\n", b"\r\n"))
+        originals = {p: p.read_bytes() for p in self.originals}
+        prepared = self.run_tool(self.prepare_args())
+        self.queue_inputs(prepared)
+        candidate_dir = self.root / "candidate"
+        first = self.run_tool(self.queue_args(candidate_dir))
+        candidate = candidate_dir / "candidate_manifest.json"
+        self.observations["files"]["candidate_manifest"] = {
+            "file_id": "fictional-uploaded-candidate", "parent_id": "fictional-inbox",
+            "readback_sha256": hashlib.sha256(candidate.read_bytes()).hexdigest()}
+        write_json(self.uploads_path, self.observations)
+        request_dir = self.root / "request"
+        result = self.run_tool(self.queue_args(request_dir, candidate))
+        request = json.loads((request_dir / "sync_request.json").read_bytes())
+        self.assertEqual(first["request_id"], result["request_id"])
+        self.assertEqual(request["candidate_manifest"]["file_sha256"], hashlib.sha256(candidate.read_bytes()).hexdigest())
+        self.assertEqual(request["expected_manifest_sha256"], hashlib.sha256(originals[self.manifest_path]).hexdigest())
+        self.assertEqual({p: p.read_bytes() for p in originals}, originals)
 
     def test_already_archived_session_can_reuse_receipt_only_result(self):
         prepared = self.run_tool(self.prepare_args())

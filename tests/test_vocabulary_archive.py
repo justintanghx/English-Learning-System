@@ -73,6 +73,14 @@ class VocabularyArchiveTests(unittest.TestCase):
     def assert_sources_unchanged(self):
         self.assertEqual({p: p.read_bytes() for p in self.before}, self.before)
 
+    def use_crlf_source_files(self):
+        for path in (self.state_path, self.session_path, self.bank_path):
+            path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        self.manifest["current_checkpoint"]["file_sha256"] = hashlib.sha256(self.state_path.read_bytes()).hexdigest()
+        write_json(self.manifest_path, self.manifest)
+        self.manifest_path.write_bytes(self.manifest_path.read_bytes().replace(b"\n", b"\r\n"))
+        self.before = {p: p.read_bytes() for p in self.before}
+
     def next_baseline(self, receipt):
         self.state_path = self.output / "checkpoint.json"
         self.state = json.loads(self.state_path.read_text())
@@ -291,6 +299,69 @@ class VocabularyArchiveTests(unittest.TestCase):
         self.assertEqual(first["request_id"], again["request_id"])
         self.assertEqual(raw, (self.candidate_directory / "candidate_manifest.json").read_bytes())
 
+    def test_queue_identity_does_not_depend_on_host_text_newline_translation(self):
+        # Exercise the Windows text-writer behavior even on a Linux test host.
+        # A byte-bound archive must not pass its payload through that writer.
+        def windows_text_output(destination, content, **kwargs):
+            Path(destination).write_bytes(content.replace("\n", "\r\n").encode("utf-8"))
+        with patch.object(learning_engine, "write_new_output", side_effect=windows_text_output):
+            self.queue_inputs()
+            result = self.request_plan()
+        first = json.loads((self.candidate_directory / "receipt.json").read_bytes())
+        request = json.loads((self.request_directory / "sync_request.json").read_bytes())
+        raw = (self.candidate_directory / "candidate_manifest.json").read_bytes()
+        self.assertEqual(first["request_id"], result["request_id"])
+        self.assertEqual(first["request_id"], request["request_id"])
+        self.assertEqual(request["candidate_manifest"]["file_sha256"], hashlib.sha256(raw).hexdigest())
+        self.assert_sources_unchanged()
+
+    def test_crlf_originals_and_supplied_candidate_keep_exact_utf8_bytes(self):
+        self.use_crlf_source_files()
+        self.queue_inputs()
+        self.candidate_plan()
+        raw = (self.candidate_directory / "candidate_manifest.json").read_bytes().replace(b"\n", b"\r\n")
+        supplied = self.directory / "original-candidate-crlf.json"
+        supplied.write_bytes(raw)
+        staged = self.directory / "candidate-crlf"
+        first = archive.queue_plan(self.output, self.manifest_path, self.config_path, self.uploads_path,
+                                   staged, candidate_path=supplied)
+        self.assertIn(b"\r\n", raw)
+        self.assertEqual((staged / "candidate_manifest.json").read_bytes(), raw)
+        self.observations_hash = hashlib.sha256(raw).hexdigest()
+        self.uploads["files"]["candidate_manifest"] = {
+            "file_id": "fictional-uploaded-crlf-candidate", "parent_id": "fictional-inbox",
+            "readback_sha256": self.observations_hash}
+        write_json(self.uploads_path, self.uploads)
+        result = archive.queue_plan(self.output, self.manifest_path, self.config_path, self.uploads_path,
+                                    self.request_directory, candidate_path=staged / "candidate_manifest.json")
+        request = json.loads((self.request_directory / "sync_request.json").read_bytes())
+        self.assertEqual(first["request_id"], result["request_id"])
+        self.assertEqual(request["candidate_manifest"]["file_sha256"], self.observations_hash)
+        self.assertEqual(request["expected_manifest_sha256"], hashlib.sha256(self.manifest_path.read_bytes()).hexdigest())
+        self.assertEqual(supplied.read_bytes(), raw)
+        self.assert_sources_unchanged()
+
+    def test_staged_binary_output_keeps_utf8_crlf_and_cannot_overwrite(self):
+        path = self.directory / "new-staged.json"
+        raw = '{\r\n  "learner": "虚构学习者",\r\n  "note": "unchanged"\r\n}\r\n'.encode("utf-8")
+        archive._write_staged_bytes(path, raw)
+        self.assertEqual(path.read_bytes(), raw)
+        with self.assertRaises(FileExistsError):
+            archive._write_staged_bytes(path, b"replacement")
+        self.assertEqual(path.read_bytes(), raw)
+
+    def test_staged_binary_output_rejects_linked_parent(self):
+        target = self.directory / "real-directory"
+        target.mkdir()
+        link = self.directory / "linked-directory"
+        try:
+            link.symlink_to(target, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Host does not permit symlinks")
+        with self.assertRaises((OSError, ValueError)):
+            archive._write_staged_bytes(link / "output.json", b"{}\n")
+        self.assertEqual(list(target.iterdir()), [])
+
     def test_queue_rejects_wrong_folder_or_mismatched_readback(self):
         self.queue_inputs()
         for field, wrong in (("parent_id", "unrelated-folder"), ("readback_sha256", "0" * 64)):
@@ -340,10 +411,7 @@ class VocabularyArchiveTests(unittest.TestCase):
         self.assertFalse(self.request_directory.exists())
         self.assertIn("candidate_manifest.json", first["files"])
 
-    @unittest.skipUnless(shutil.which("node"), "Publisher interoperability requires Node.js")
-    def test_generated_request_passes_existing_apps_script_publisher(self):
-        self.queue_inputs()
-        result = self.request_plan()
+    def publisher_outcome(self, result):
         first = json.loads((self.candidate_directory / "receipt.json").read_text())
         files = []
         for identity, name, parent, path in (
@@ -354,7 +422,10 @@ class VocabularyArchiveTests(unittest.TestCase):
             ("fictional-uploaded-candidate", first["uploads"]["candidate_manifest"]["target_name"], self.config["inbox_folder_id"], self.candidate_directory / "candidate_manifest.json"),
             ("fictional-uploaded-request", result["uploads"]["sync_request"]["target_name"], self.config["inbox_folder_id"], self.request_directory / "sync_request.json"),
         ):
-            files.append({"id": identity, "name": name, "parent": parent, "text": path.read_text()})
+            # The provider hashes the stored UTF-8 bytes; universal-newline
+            # decoding would silently turn a genuine CRLF source into LF.
+            files.append({"id": identity, "name": name, "parent": parent,
+                          "text": path.read_bytes().decode("utf-8")})
         script = r'''
 const fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto');
 const context=vm.createContext({console});vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),context);
@@ -380,9 +451,23 @@ process.stdout.write(JSON.stringify({outcome,writes}));
         run = subprocess.run([shutil.which("node"), "-e", script, str(ROOT / "tools/apps-script-sync/Code.gs")],
                              input=json.dumps({"config": self.config, "files": files}), capture_output=True, text=True, timeout=20)
         self.assertEqual(run.returncode, 0, run.stderr)
-        outcome = json.loads(run.stdout)
+        return json.loads(run.stdout)
+
+    @unittest.skipUnless(shutil.which("node"), "Publisher interoperability requires Node.js")
+    def test_generated_request_passes_existing_apps_script_publisher(self):
+        self.queue_inputs()
+        outcome = self.publisher_outcome(self.request_plan())
         self.assertEqual(outcome["outcome"]["status"], "verified", outcome)
         self.assertEqual(outcome["writes"], 1)
+
+    @unittest.skipUnless(shutil.which("node"), "Publisher interoperability requires Node.js")
+    def test_crlf_originals_pass_existing_apps_script_publisher(self):
+        self.use_crlf_source_files()
+        self.queue_inputs()
+        outcome = self.publisher_outcome(self.request_plan())
+        self.assertEqual(outcome["outcome"]["status"], "verified", outcome)
+        self.assertEqual(outcome["writes"], 1)
+        self.assert_sources_unchanged()
 
 
 if __name__ == "__main__":

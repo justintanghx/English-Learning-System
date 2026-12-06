@@ -12,8 +12,8 @@
       "title": "系统英语学习",
       "status": "approved",
       "version": "1.4.1",
-      "sha256": "eb4a7e42c14194f26d074203ec543175875717e618502ed21ebcaf56dd990600",
-      "source_git_tree": "8e65ea6b5c5f18d5614f044b506034d2b0382994",
+      "sha256": "8e1960e6ad8c6969245d02e9c74c765487d90de351e39fe6e9a1eddbbfa6bacd",
+      "source_git_tree": "6f5c8311770e00c6cd880f665b4e921dcc4cb1cf",
       "checks": [
         [
           "scripts/learning_engine.py",
