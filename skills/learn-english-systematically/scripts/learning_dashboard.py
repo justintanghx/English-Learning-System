@@ -184,6 +184,22 @@ def goal_view(g, active, tz, state=None):
     if not gid:
         return "<h2>总体目标待设定</h2><p>听、说、读、写均待测。设定目标后开始初测。</p>"
     opened = " open" if active else ""
+    if g.get("assessment_mode") == "goal_referenced_v1":
+        parts = [f'<details class="goal-panel" name="goals"{opened}><summary>{safe(g["goal_title"])} · ' +
+                 ('当前目标' if active else '历史目标') + '</summary>',
+                 table(("进度指标", "当前值"), [("已验证稳固掌握的目标", bar(g["mastery_pct"])),
+                      ("具有有效能力证据的目标", bar(g["coverage_pct"])), ("课程单元完成率", bar(g["course_pct"]))])]
+        if active:
+            parts.append('<p>本轮任务成绩、目标标准和补足安排见上方“目标测评成绩与补足路径”。课堂活动完成与稳固掌握分别核对。</p>')
+        else:
+            parts.append(target_assessment_view(g.get("goal_assessment")))
+        if g["stages"]:
+            parts.append(table(("阶段", "稳固掌握", "证据覆盖"), [(safe(s["title"]), bar(s["mastery_pct"]), bar(s["coverage_pct"])) for s in g["stages"]]))
+        if g["atoms"]:
+            parts.append(table(("目标能力", "目前证据状态", "权重"), [(safe(a["title"]), safe(STATES.get(a["status"], a["status"])), number(a["weight"])) for a in g["atoms"]]))
+        parts.append(graduation_evidence_view(g, tz))
+        parts.append('</details>')
+        return ''.join(parts)
     parts = [f'<details class="goal-panel" name="goals"{opened}><summary>{safe(g["goal_title"])} · {safe(gid)}',
              " · 当前目标" if active else " · 历史目标", "</summary>",
              '<div class="goal-metrics">' + "".join(
@@ -941,6 +957,117 @@ def goal_change_view(state, tz):
     return ''.join(parts)
 
 
+def target_assessment_view(report):
+    """Lead with actual completed performance, then explain target gaps."""
+    if not isinstance(report, dict) or report.get("status") == "awaiting_evidence":
+        return ""
+    score = report.get("score_pct")
+    if not numeric(score) and not report.get("domains") and not report.get("outcomes"):
+        return ""
+    parts = ['<section class="section-block target-assessment"><div class="section-heading"><div>'
+             '<p class="eyebrow">TARGET ASSESSMENT &amp; TEACHING</p><h2>目标测评成绩与补足路径</h2></div></div>',
+             '<p>' + safe(report.get("goal_title") or "当前学习目标") + '</p>',
+             '<div class="goal-metrics"><div class="metric-card"><span>' + safe(report.get("score_label", "已测成绩")) +
+             '</span><strong>' + (percentage(score) + ' / 100' if numeric(score) else '已有分项见下表') + '</strong></div>',
+             '<div class="metric-card"><span>本次成绩覆盖的目标权重</span><strong>' +
+             (percentage(report.get("coverage_pct")) + '%' if numeric(report.get("coverage_pct")) else '按已测领域说明') + '</strong></div>']
+    criterion = report.get("criterion_attainment_pct")
+    if numeric(criterion):
+        parts.append('<div class="metric-card"><span>本轮已证实达到标准的目标</span><strong>' + percentage(criterion) + '%</strong></div>')
+    parts.append('</div>')
+    if numeric(report.get("required_task_coverage_pct")):
+        parts.append('<p>必要测评任务的已评分覆盖：' + percentage(report["required_task_coverage_pct"]) +
+                     '%。' + ('本轮必要任务均已有成绩。' if report.get("required_tasks_complete") else
+                              '仍有必要任务待取得证据；未加权的必要任务也必须完成，不能用其他高分抵消。') + '</p>')
+    if numeric(report.get("earned_target_points")) and numeric(report.get("assessed_target_points")):
+        parts.append('<p>实际获得 ' + percentage(report["earned_target_points"]) + ' 个加权分，已测部分满分 ' +
+                     percentage(report["assessed_target_points"]) + '；换算为上述百分制成绩。尚未取得证据的部分另列，不妨碍交付已测结果。</p>')
+    if report.get("weight_basis") == "posthoc_planning":
+        parts.append('<p class="section-note">采用原始作答成绩与记录中的目标优先权重生成教学规划汇总；原始成绩保留。旧卷未事先建立完整的逐目标任务标准，具体补足安排仍依据原答说明。</p>')
+    outcomes = report.get("outcomes", [])
+    if outcomes:
+        statuses = {"met": "本轮达到标准", "needs_teaching": "已有明确补足需要", "partial": "已有部分证据", "unmeasured": "待取得证据"}
+        parts.append(table(("目标任务", "本次 / 100", "目标要求 / 100", "证据覆盖", "差距与下一步教学"), [
+            (safe(row["title"]), percentage(row.get("score_pct")), percentage(row.get("target_percent")),
+             percentage(row.get("coverage_pct")) + '%', safe(statuses.get(row["status"], row["status"])) + '。' + safe(row.get("next_teaching", "")))
+            for row in outcomes]))
+        parts.append('<p class="section-note">本轮达到标准、长期稳固掌握、上完课程分别记录。关键事实或必要条件未达标时，平均分不能掩盖该项缺口。</p>')
+    domains = report.get("domains", [])
+    if domains:
+        parts.append(table(("已测领域", "原始成绩", "百分制", "目标权重", "证据说明"), [
+            (safe(row["title"]), number(row.get("score")) + ' / ' + number(row.get("max_score")),
+             percentage(row.get("score_pct")), percentage(row.get("weight", 0) * 100) + '%',
+             safe(row.get("reason") or "已保存实际作答成绩")) for row in domains]))
+    priorities = report.get("priorities", [])
+    if priorities:
+        parts.extend(('<h3>由证据导出的补足安排</h3>', table(("具体目标或困难", "先教什么、接着如何练"), [
+            (safe(row.get("title") or row.get("gap") or row.get("domain")), safe(row.get("next_teaching", ""))) for row in priorities])))
+    else:
+        parts.append('<p>教师须把原答中的具体困难与课程逐项对应，展示为什么安排这些内容；分项百分比本身不能代替教案。</p>')
+    parts.append('</section>')
+    return ''.join(parts)
+
+
+def education_view(state):
+    from education_platform import metrics as education_metrics
+    if not any(state.get(k) for k in ("teaching_courses", "teaching_sessions", "vocabulary_sessions")):
+        return ""
+    data = education_metrics(state)
+    parts = ['<section class="section-block"><p class="eyebrow">LEARNING ROUTE</p><h2>教学、节点与接续</h2>']
+    if data["courses"]:
+        parts.append(table(("课程", "目标版本", "状态", "节点", "预计分钟"), [
+            (safe(c["title"]), safe(c["goal_id"]), '已接受' if c["status"] == 'accepted' else '待审阅方案', str(c["nodes"]), number(c["planned_minutes"]))
+            for c in data["courses"]]))
+    parts.append('<p><strong>下一步：</strong>' + safe(data["next_step"]["reason"]) + '</p>')
+    automation = data.get("teacher_automation", {})
+    readiness = automation.get("readiness", {})
+    coverage = readiness.get("coverage", [])
+    if coverage:
+        prepared = sum(bool(row["ready"]) for row in coverage)
+        parts.append('<h3>全课程备课与媒体核验</h3><p>当前环境已核验 ' + str(prepared) + ' / ' + str(len(coverage)) +
+                     ' 个节点；尚有 ' + str(automation.get("pending_teacher_work_count", 0)) + ' 项教师工作需要自动接续。材料准备比例不代表学员的能力进度。</p>')
+        parts.append(table(("节点", "类型", "核验状态"), [(safe(row["node_id"]), safe(row["kind"]), '材料与媒体已核验' if row["ready"] else safe(row.get("issue") or '待核验')) for row in coverage]))
+        parts.append('<p>未提供本地媒体目录时，报告保留媒体待核验状态；文件存在与学员实际听到分别确认。</p>')
+    if data.get("course_evidence_updates"):
+        parts.append('<p>设计课程之后已有新的测评或复核记录。旧教案保留其原证据；教师须依据当前结果说明哪些安排继续有效、哪些需要调整。</p>')
+    if data.get("time_budget"):
+        budget = data["time_budget"]
+        parts.append('<p>当前尚未完成活动的预算约 ' + number(budget['remaining_planned_minutes']) + ' 分钟。' +
+                     ('按每周 ' + number(budget['weekly_minutes']) + ' 分钟折算约 ' + number(budget['arithmetic_weeks']) + ' 周；' if budget.get('arithmetic_weeks') is not None else '') +
+                     '保持检查的跨天间隔另计，新增补强后重新估计。实际多花的时间不直接冲减尚未完成的任务。</p>')
+    if data["vocabulary"]:
+        parts.append('<h3>独立词汇量测量</h3>')
+        for item in data["vocabulary"]:
+            result = item["report"]
+            count = result["completion"]
+            score = result["score"]
+            estimate = result.get("quantity_estimate")
+            is_core = result.get("protocol", "").startswith("ngsl-")
+            name = 'NGSL 常用核心词表抽样测量' if is_core else 'VST 书面接受性词族测量'
+            parts.append('<details open><summary>' + name + '</summary><p>已作答 ' + str(count['responded']) + ' / ' + str(count['planned']) +
+                         ' 项；其中已评分 ' + str(count['scored']) + ' 项，待教师复核 ' + str(count['pending_ratings']) + ' 项。</p>')
+            parts.append('<p><strong>已评分成绩：' + str(score['correct']) + ' / ' + str(score['out_of_scored']) +
+                         '</strong>（' + percentage(score.get('percent_on_scored')) + ' / 100）。</p>')
+            if estimate:
+                unit = '个核心词条' if is_core else '个词族'
+                parts.append('<p><strong>估计认识 ' + str(estimate['value']) + ' ' + unit + '</strong>。' +
+                             ('估计范围为 NGSL 1.2 的 2,809 个核心词条。' if is_core else '按完整 140 题原计分方式，正确题数乘以 100。') + '</p>')
+                interval = estimate.get('sampling_interval_95')
+                if interval:
+                    parts.append('<p>95% 抽样区间：' + str(interval[0]) + '–' + str(interval[1]) + ' 个核心词条；区间针对抽样误差，不包含评分误差。</p>')
+                if is_core:
+                    parts.append('<p>该词表抽样方案用于教学诊断；它不覆盖整部英语词汇，也尚未完成心理测量学验证。</p>')
+                elif estimate.get('suitability') == 'below_recommended_range_use_lower_level_route':
+                    parts.append('<p>本次结果低于原作者建议采用该工具的范围；保留数值，同时用较基础的词表诊断决定先教哪些词。</p>')
+            else:
+                parts.append('<p>已有作答成绩如上。完成本次冻结样本及待复核评分后，再给出词汇数量；查词、提示或提前接触答案的记录用于练习反馈。</p>')
+            parts.append(table(("词汇频段", "已评分正确数", "已评分项数", "本段计划项数"), [
+                (safe(row['label']), str(row['correct']), str(row['scored']), str(row['planned'])) for row in result['bands']]))
+            parts.append('<p class="section-note">词条与词族是不同计数单位。书面认词、听懂词语和主动使用分别检查；这里没有把词汇数自动换算成整体 CEFR 等级。</p></details>')
+    parts.append('</section>')
+    return ''.join(parts)
+
+
 def render_page(state, goals, verification_receipt=None, quality_review=None):
     tz = state["profile"].get("timezone", "UTC")
     parts = ['<div class="snapshot-meta"><p><strong>' + safe(state["profile"].get("display_name") or "学习者") +
@@ -949,6 +1076,8 @@ def render_page(state, goals, verification_receipt=None, quality_review=None):
              save_status(state, tz, verification_receipt)]
     if check_timezone(tz)["status"] == "missing_data":
         parts.append('<p class="runtime-note">当前环境缺少时区数据。日期保留档案中的原始时区；复习排程需先补齐运行环境。</p>')
+    from goal_assessment import report_for_state
+    parts.append(target_assessment_view(report_for_state(state)))
     diagnostic = state.get("diagnostic")
     if not state.get("goal_versions") and isinstance(diagnostic, dict) and diagnostic:
         parts.append(diagnostic_view(diagnostic, tz))
@@ -965,6 +1094,7 @@ def render_page(state, goals, verification_receipt=None, quality_review=None):
     parts.append(curriculum_view(state, goals, tz))
     parts.append(goal_change_view(state, tz))
     parts.append(adaptive_view(state, tz))
+    parts.append(education_view(state))
     parts.append(quality_view(state, tz, quality_review))
     if state["next_actions"]:
         parts.extend(('<section class="next-panel"><p class="eyebrow">NEXT SESSION</p><h2>下一步</h2>',

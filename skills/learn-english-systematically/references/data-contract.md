@@ -2,6 +2,34 @@
 
 沿用状态格式 `schema_version: "1.0"`、教学协议 `protocol_version: "1.0.1"` 和原测评蓝图 1.0.0。读取真实记录后再计算。在无计算工具的环境按本页公式逐项核对，无法可靠重算的数字标为待计算。
 
+技能 1.4.0 为新目标增加 `assessment_mode: "goal_referenced_v1"`。该模式按[目标测评](goal-assessment.md)在施测前冻结真实目标任务、权重、条件和评分标准；本页的固定 24/20/20/3/2 题量表保留为旧 `assessments` 协议，不能再作为不同目标的唯一课程设计模板。新模式仍使用同一主档、能力观察、课程进度与归档链。目标任务测评的成绩、课堂完成和延迟掌握分别计算。
+
+## 目标、教学与词汇测量的扩展记录（1.4.0）
+
+以下字段经原 `checkpoint_delta` 入口追加，不另建一套同步服务：
+
+| 字段 | 记录用途 |
+|---|---|
+| `goal_assessment_plans` | 考前封存的目标任务、标准、实际材料摘要和权重。 |
+| `goal_assessment_attempts` | 同一轮的实际分块作答、首答、评分及辅助条件。 |
+| `goal_assessment_reviews` | 有依据的追加评分复核，保留原始分数与回答。 |
+| `teaching_courses`, `teaching_lessons` | 差距到课程节点的对应关系，以及可实际授课的讲解、示范、练习与媒体。 |
+| `teaching_sessions` | 带学习者、稳定会话 ID、连续修订号的完整课堂事件快照；旧事件不可覆盖。 |
+| `vocabulary_banks`, `vocabulary_sessions` | 私人保存的准确题本及词汇测量首答、评分、条件与暂停点。 |
+| `education_events` | 已解释的具体成绩报告，以及有教师依据的节点准备程度复核。 |
+
+`active_teaching_course_id` 是当前课程指针。目标变更清除旧活动指针但保留旧教案、课堂和评分；明确接受新目标后，按新目标设计或审查可继续的内容。相同教学内容的半课接续须保留原课和原会话摘要、有理由的兼容审查与原时间，不能自动移植能力达标。
+
+每个具体课程的 `assessment_basis` 绑定当时已有的原记录前缀和实际复算报告。新课程提交须包含当时全部可用证据；以后补入的回答、评分复核即使实际发生时间更早，也不改写旧课程的设计依据。新证据改变当前报告后，先记录 `education_events.type=course_evidence_review`，说明保留或修订课程的理由；需修订时保存新课程版本并更新指针。课时、顺序或预算同时变化时，按原适应性工具更新其所绑定的课程目录，原课包和半课事件继续保留。
+
+分块成绩交付后仍继续可进行的必需诊断。确有设备限制、学习者暂停或明确先学要求时，以 `assessment_task_status` 保存具体任务的 `blocked / deferred`、原因和依据；恢复时改为 `available`，保留同一轮次与原首答，不把待测项悄悄取消。待评分的原答进入复核，不能要求用户为了填满记录再答一次。
+
+成绩报告先显示 `score_pct`（实际已测目标部分的百分制成绩）、`coverage_pct`（其目标权重覆盖）和逐项补足路径。`earned_target_points / assessed_target_points` 公开分子分母；零分是有效成绩，缺测留空。`required_task_coverage_pct` 单独覆盖零权重必查项目，权重覆盖 100% 不能掩盖它们尚未完成。不同轮次不拼出一个综合分；新建空测评也不遮住最近真实成绩。历史诊断可按已经记录的目标规划权重汇总，必须标明这是回溯的教学规划分，而非假称考前冻结的正式指数。
+
+`goal_assessment.observation_candidates` 只从真实独立作答和明确教师审查产生待归档能力观察；客观题必须有真实机会数，表现任务保留量表维度。来源评分之后更正时，旧派生观察在只读进度视图中失效，原件继续保留。`course_enrollment` 将被接受的新目标、逐节点课程及实际课包接到原 `goal_versions / curriculum_plans / lesson_events / readiness_events`；教过、做完或看过视频均不能自动增加能力达标率。
+
+词汇数量另按[词汇测量](vocabulary-assessment.md)报告构念、单位、词表范围、完成度、抽样区间或原版计分公式。不把材料的词频统计当作用户的词汇量，不把未知词汇数量补成一个 CEFR 等级。
+
 ## 状态和初测
 
 - 使用 UTF-8 JSON。固定字段为 `schema_version, protocol_version, learner_id, revision, updated_at, status, profile, active_goal_id, goal_versions, baseline_at, observations, assessments, sessions, learning_items, event_ids, next_actions, sync`。保留已有档案中无法识别的附加字段。时间使用带时区的 ISO 8601，显示采用学习者时区。
@@ -13,7 +41,7 @@
 
 冻结目标含 `id, title, frozen_at, score_weights, atoms, stages, units, remediation_limit, definition_sha256`。四项技能为 `listening, speaking, reading, writing`。四个表现分权重之和等于 1，按实际目标可预先设置某项为 0。每个必达能力条目有唯一 ID、可观察任务、一个主技能、正权重、是否关键、前置条目、检查标准和任务规格；互动或转述作为标签。每阶段列明其条目，每单元记录计划分钟及完成条件。兴趣拓展另列。前置关系无环。
 
-新目标可在冻结前明确 `required_assessment_domains`，其非空唯一值限定为 `language, listening, speaking, reading, writing`，必须包含语言支撑、所有正权重技能及所有必达条目的主技能。综合目标使用全部五域；纯阅读目标可明确为 `["language", "reading"]`。各必测域的题量、量表和证据条件保持原蓝图，不因专项而减少域内题量。此字段纳入目标摘要。旧冻结目标缺少该字段时按完整五域执行，不能从零权重反推免测，也不能补字段后重封旧目标；确需改变范围时建立新目标版本并保留旧记录。
+新目标可在冻结前明确 `required_assessment_domains`，其非空唯一值限定为 `language, listening, speaking, reading, writing`，必须包含语言支撑、所有正权重技能及所有必达条目的主技能。综合目标使用全部五域；纯阅读目标可明确为 `["language", "reading"]`。旧固定蓝图模式的各必测域题量、量表和证据条件保持原蓝图；新 `goal_referenced_v1` 模式使用事先冻结并与目标条目一致的任务规格。此字段纳入目标摘要。旧冻结目标缺少该字段时按完整五域执行，不能从零权重反推免测，也不能补字段后重封旧目标；确需改变范围时建立新目标版本并保留旧记录。
 
 用随附引擎的 `seal-goal` 只封存新定义。`definition_sha256` 是目标去掉此字段、键排序、紧凑分隔、UTF-8 非 ASCII 转义关闭的规范 JSON 的 SHA-256。目标能力条目、权重、评分标准或正式范围发生变更时产生新目标 ID。原目标及已封存课程版本不原地修改；未来课序、活动或教学工作量的变更按课程手册保存差异、授权依据和后继课程版本。调整同一目标的教学预算不要求新建能力目标，当前预算通过课程的 `teaching_budget` 独立表达。原始预算、当前预算、预测和实际用时分别保留。
 
@@ -33,7 +61,7 @@
 
 80%、3/4、两次和七天是当前版本的公开规则，不是国际统一的能力等级换算或任何任务通用的“科学达标线”。课程内形成性检查和前置准备程度使用各自明示的任务条件；不能把这些数字强加给每一个教学活动，也不能把有帮助的练习升级成正式独立证据。当前已封存测评继续按原规则处理。
 
-## 正式测评记录
+## 原固定蓝图的正式测评记录
 
 每次保留 `id, goal_id, kind, occurred_at, form_id, form_sha256, comparison_key, review_status, responses, performances, rater` 及实际音频条件。`form_sha256` 用真实冻结卷的文件字节计算。正式计分需要 `independent, unseen, within_allowed_conditions` 全为真。
 

@@ -1,0 +1,44 @@
+{
+  "schema": "vocabulary-instrument-registry-1.0",
+  "version": "1.0.0",
+  "instruments": [
+    {
+      "id": "ngsl12-meaning-recall",
+      "status": "bundled_and_runnable",
+      "bank": "vocabulary-ngsl-1.2.json",
+      "chat_forms": "vocabulary-ngsl-chat-forms.json",
+      "counting_unit": "NGSL_headwords",
+      "population": 2809,
+      "construct": "written receptive meaning recall",
+      "response_language": "learner familiar language allowed",
+      "default_items": 60,
+      "short_sample_items": 30,
+      "planned_sampling": "Three complete frequency strata; the same random sample count in each stratum, at least five per stratum.",
+      "grading": "Teacher semantic review against the frozen ordinary-meaning rubric. Explicit unknown counts as zero; pending responses do not.",
+      "quantity": "A stratified finite-population point estimate and a conservative 95% sampling interval.",
+      "validation": "A developmental local measurement protocol, not an independently validated official NGSL test.",
+      "cost": "No mandatory paid API.",
+      "network_at_runtime": false
+    },
+    {
+      "id": "vst14-lextutor-import",
+      "status": "source_adapter_tested_against_actual_full_form",
+      "bank": "Private imported complete 140-item bank; not bundled for public redistribution.",
+      "import_command": "python3 scripts/vocabulary_assessment.py import-vst --out PRIVATE_BANK.json",
+      "source_url": "https://www.lextutor.ca/tests/vst/",
+      "author_key_url": "https://www.wgtn.ac.nz/lals/media/files/2016/september/fourteen-thousand-vocabulary-size-test-answers.pdf",
+      "reviewed_itemset_sha256": "ce8d2d4714135725de8fe53d5be498401a4278c515f38d0f6b0b876b528bf6e7",
+      "counting_unit": "word_families",
+      "population": 14000,
+      "construct": "written receptive meaning recognition",
+      "default_items": 140,
+      "quantity": "Full raw correct score multiplied by 100.",
+      "validation": "Research-instrument scoring with actual digital wording and conditions recorded; no independent validation of this adapter is claimed.",
+      "suitability": "The author currently recommends more suitable lower-level measures below about 5,000 words.",
+      "key_review": "One source key is narrowly corrected from the author key before a new test; provenance is retained.",
+      "bilingual": "The author lists an official Mandarin form. This release does not bundle it or silently machine-translate the English form.",
+      "cost": "No mandatory paid API.",
+      "network_at_runtime": "Only an explicit initial public-source import; later use is offline."
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # 启动、环境恢复与续学
 
-适用：教学技能 1.3.1；Gemini 部署 2026.12.06.2。保留教学协议 1.0.1、测评蓝图 1.0.0、档案格式 1.0。本文补充运行与接续步骤。新课程契约、视频课件和语音桥接使用兼容扩展；旧目标、题量、评分和复习记录继续沿用。
+适用：教学技能 1.4.0；Gemini 部署 2026.12.06.3。保留教学协议 1.0.1、旧测评蓝图 1.0.0、档案格式 1.0。本文补充运行与接续步骤。目标测评、词汇测量、可执行教案与课程接续使用版本化兼容扩展；旧目标、在途试卷、题量、评分和复习记录继续沿用。
 
 本版增加[Drive 同步与唯一发布者](drive-sync.md)。只有该学习者的连接、脚本授权、同步配置和运行回执都实际成立，才能报告自动保存可用；本包本身不会创建 OAuth 凭据、安装触发器或自动获得 Drive 权限。
 
@@ -8,7 +8,7 @@
 
 ## 普通聊天
 
-本手册同时随 Chat 教学资料包提供。Chat 包没有执行脚本；需要程序检查、恢复、排程或导出时交给 Task 中的 `learn-english-systematically-full`。在普通聊天中仍按原教学方法上课，读取已授权的最新档案；不能读取时使用用户提供的已知检查点，标明来源。不能写回时保留本次原始作答与未同步增量。不得把历史 Task 成功、技能安装状态或聊天记忆当成本轮文件已验证、程序已运行或档案已保存。
+本手册同时随 Chat 教学资料包提供。Chat 包含 32 个 Markdown / JSON 文件，完整保留目标测评、教案、显式课程接受与入学示例、NGSL 词表、冻结聊天试卷、词汇工具目录和原创微课数据。Chat 没有执行脚本；需要精确程序评分、媒体提取、检查、恢复、排程或导出时交给 Task 中的 `learn-english-systematically-full`。在普通聊天中仍按原教学方法上课，读取已授权的最新档案；不能读取时使用用户提供的已知检查点，标明来源。不能写回时保留本次原始作答与未同步增量。不得把历史 Task 成功、技能安装状态或聊天记忆当成本轮文件已验证、程序已运行或档案已保存。
 
 ## Task 启动
 
@@ -25,7 +25,7 @@ python3 scripts/gemini_runtime.py prepare --source FULL_SOURCE --workspace PRIVA
 
 参数由 AI 替换为实际路径与时区。`FULL_SOURCE` 支持完整目录或相同版本 ZIP。若已掌握发布 ZIP 的 SHA-256，取得后先核对。完整性清单用于发现缺失、意外改动及版本不匹配；可信来源仍是已安装技能或用户授权的正式发布，不把可被同时改写的清单当成数字签名。
 
-准备过程核对包内文件及原版 32 文件指纹；在独立工作区恢复原始 `SKILL.md` 和全部支持文件，按实际需要准备本地时区数据，运行程序检查及虚构数据自测。损坏的自有运行副本可由干净源重建为新代次，旧代次保留。完整、匹配的副本可复用，避免重复重建；每次仍检查源、执行副本、解释器与时区，并真实运行轻量自测，不把历史成功回执当成本轮运行证据。
+准备过程核对 Full 包内 58 个文件及原版 52 文件指纹；在独立工作区逐字节恢复原始 `SKILL.md` 和全部支持文件，按实际需要准备本地时区数据，运行程序检查及虚构数据自测。损坏的自有运行副本可由干净源重建为新代次，旧代次保留。完整、匹配的副本可复用，避免重复重建；每次仍检查源、执行副本、解释器与时区，并真实运行自测，不把历史成功回执当成本轮运行证据。
 
 之后把原技能表中的工具命令转换为统一入口。例如：
 
@@ -40,7 +40,15 @@ python3 scripts/gemini_runtime.py run --source FULL_SOURCE --workspace PRIVATE_R
 
 课程契约通过 `run --tool curriculum_runtime -- validate/metrics/seal ...` 调用；视频课件通过 `run --tool lesson_media -- ...` 调用；语音任务与归档通过 `run --tool voice_bridge -- ...` 调用。先读取 `references/curriculum.md`、`references/multimodal.md` 或 `references/voice-sessions.md`，使用其实际参数。旧课程目录保持原样；没有课程契约时不能凭模板生成个人完成率。Live 的工具权限必须在本轮核实，Task 已成功不代表手机 Live 已执行。
 
-原命令的输入、输出语义不变，实际工具退出码必须检查。统一入口拒绝覆盖已存在的输出文件或目录；每次恢复、建档、仪表板或导出均选择新的输出路径。学习档案副本与程序输出放在自有运行工作区之外，禁止把真实学习文件写入完整性受控的技能目录。已有学习者不得为了修复环境执行 `init`；首次学习者的建档与虚构自测分开。
+1.4.0 的目标测评用 `run --tool goal_assessment -- validate-plan/score/report ...`，教案与教学断点用 `run --tool teaching_design -- validate-course/validate-lesson/start/advance/status/render ...`。先读 `references/goal-assessment.md` 与 `references/teaching-design.md`，从实际已测成绩和差距进入解释、示范与有提示练习。新目标的明确接受与课内证据通过 `run --tool course_enrollment -- enroll/review-node ...` 连接原课程契约；已有目标变更仍走原 `goal_management` 流程。统一下一步及兼容增量通过 `run --tool education_platform -- metrics/next/event ...` 计算，输出增量继续经原 archive 与同步链保存。
+
+整门课程由 `run --tool teaching_orchestrator -- build/readiness/next/consume ...` 持续编排，先按 `references/teaching-orchestration.md` 生成并核对全部课包、复习课与独立测评材料。逐课媒体通过 `run --tool course_media -- lesson/checkpoint/batch/work-order/export/import/accept-host ...` 处理，参数以 `references/course-media.md` 为准；它使用实际课包内容生成或恢复媒体，不限于随包的三个微课标识。没有实际合成能力或可恢复的字节时保留明确工作单，不能把工作单当作已完成媒体。教学视频与未见测评声音分开制作、保存和呈现。
+
+词汇测量按 `references/vocabulary-assessment.md` 使用 `run --tool vocabulary_assessment -- bank/start/next/respond/rate/score ...`；未答与待评分不记零，样本未完成不外推数量。原创微课用 `run --tool teaching_media -- examples` 查看，或 `extract --id travel|office|academic --out-dir NEW_DIRECTORY` 提取真实视频、音轨和字幕。离线提取只依赖 Python 标准库；制作新的有声视频另需实际可用的 FFmpeg / Flite。提取或渲染成功不等于学习者已听到，不自动填播放确认。
+
+本版另外提供 `full-course-media.zip` 完整示例媒体附件，独立于 Full／Chat 技能安装 ZIP。Full 技能原包保留三个默认有声微课及通用生产器；此附件保存完整三组课程的九节教学／复习课视频、字幕和十五个独立测评声音。取得当前固定发布附件后，经 `run --tool course_media -- import --source full-course-media.zip --out-dir NEW_COURSE_CACHE` 恢复到新目录；后续 `lesson/checkpoint/batch --cache NEW_COURSE_CACHE ...` 逐字节验证并复用对象，不需要 FFmpeg。媒体包内含教师用测评原稿，不能把整个包交给正在做未见测试的学习者。任意新目标、新课文仍须由实际可用的宿主媒体工具生产，或取得该请求的已验证媒体；提取三个默认样例或恢复这批完整示例，均不证明任意新目标已合成成功。
+
+原命令的输入、输出语义不变，实际工具退出码必须检查。统一入口拒绝覆盖已存在的 `--out`／`--out-dir` 文件或目录；每次恢复、建档、仪表板或导出均选择新的输出路径。`course_media --cache` 同样禁止指向源包、自有运行目录或链接；允许复用空目录或结构可识别的专用媒体缓存，不能指向普通学习档案文件夹。学习档案副本与程序输出放在自有运行工作区之外，禁止把真实学习文件写入完整性受控的技能目录。已有学习者不得为了修复环境执行 `init`；首次学习者的建档与虚构自测分开。
 
 ## 原档案接续
 
@@ -86,7 +94,7 @@ python3 scripts/gemini_runtime.py run --source FULL_SOURCE --workspace PRIVATE_R
 
 ## 验收和边界
 
-运行自测只使用虚构档案。恢复演练使用隔离空工作目录和受控临时样本，不清除共享 Task 电脑，不切换会删除文件的宿主设置，也不修改其他技能的 Python 环境。
+运行自测只使用临时虚构档案与随包示例，共 17 项。除了原建档、验证、进度、复习、仪表板与完整导出检查，还实际计算目标测评成绩、恢复讲解断点并嵌入真实媒体、提取原创视频、记录及评分未完成词汇样本、生成课程入学增量，并核对“解释成绩 → 进入讲授”的下一步、完整课程全部节点的生产工作单和缺少合成工具时的准确待办。八项教学能力检查在禁用网络与外部程序的子进程内执行；不调用 FFmpeg，不获取真实学习档案，不测试云盘权限或代替实际听音确认。恢复演练使用隔离空工作目录和受控临时样本，不清除共享 Task 电脑，不切换会删除文件的宿主设置，也不修改其他技能的 Python 环境。
 
 随包数据来自 `tzdata 2026.6 / IANA 2026f`，数据文件含来源、每个区域的 SHA-256 和完整上游许可。首次准备和后续工具执行不需要联网安装时区依赖。Python、技能资源访问、音频和云盘读写仍是宿主能力，应分别验证。包内资源完整性、隔离环境恢复、档案恢复和云端保存各自报告真实验收范围；不把空目录演练描述成销毁 Gemini 云电脑后的实测，也不承诺永久保留环境。
 

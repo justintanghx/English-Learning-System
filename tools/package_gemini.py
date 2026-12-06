@@ -19,8 +19,9 @@ import zlib
 
 
 NAME = "learn-english-systematically"
-DEPLOYMENT_RELEASE = "2026.12.06.2"
-CANONICAL_SHA256 = "419cf58e6a17b584bbaf8145028bf8a751206a26ee2a3a655b144760a799f11e"
+DEPLOYMENT_RELEASE = "2026.12.06.3"
+TEACHING_VERSION = "1.4.0"
+CANONICAL_SHA256 = "364a8a7b98cf01b8d1b65f6397d0cfc78f62702f44cbca5648a6ae2a475fa174"
 TOOLS_ROOT = Path(__file__).resolve().parent
 TEACHING_FILES = (
     "assets/assessment-blueprint.json",
@@ -28,12 +29,24 @@ TEACHING_FILES = (
     "assets/assessment-quality.example.json",
     "assets/video-lesson.example.json",
     "assets/voice-session.example.json",
+    "assets/teaching-scenarios.example.json",
+    "assets/teaching-enrollment.example.json",
+    "assets/teaching-lifecycle.example.json",
+    "assets/teaching-media-bundle.json",
+    "assets/vocabulary-ngsl-1.2.json",
+    "assets/vocabulary-ngsl-chat-forms.json",
+    "assets/vocabulary-instruments.json",
     "references/assessment.md",
     "references/assessment-quality.md",
     "references/cloud-handoff.md",
     "references/curriculum.md",
     "references/adaptive-teaching.md",
     "references/goal-management.md",
+    "references/goal-assessment.md",
+    "references/teaching-design.md",
+    "references/teaching-orchestration.md",
+    "references/course-media.md",
+    "references/vocabulary-assessment.md",
     "references/multimodal.md",
     "references/voice-sessions.md",
     "references/data-contract.md",
@@ -48,6 +61,10 @@ SOURCE_FILES = (
     "scripts/curriculum_runtime.py", "scripts/lesson_media.py", "scripts/voice_bridge.py",
     "scripts/adaptive_learning.py",
     "scripts/goal_management.py",
+    "scripts/goal_assessment.py", "scripts/teaching_design.py",
+    "scripts/teaching_media.py", "scripts/vocabulary_assessment.py",
+    "scripts/education_platform.py", "scripts/course_enrollment.py",
+    "scripts/teaching_orchestrator.py", "scripts/course_media.py",
     "scripts/runtime_checks.py", "scripts/learning_archive.py",
     "scripts/export_handoff.py", "scripts/review_scheduler.py",
 )
@@ -63,7 +80,7 @@ CHAT_ADAPTER = """
 
 档案配置了私有同步器时，按[Drive 同步](references/drive-sync.md)提交不可变请求并核对回执；同步器是唯一主指针发布者。安装本包不等于已连接 MCP、授权脚本或启用后台同步。
 
-本包用于 Gemini Chat，提供 {version} 教学指令、完整教学手册、测评蓝图和题型锚样，仅包含 Markdown 与 JSON 教学资料，不附带可执行脚本。遵循下方教学规则和配套资料开展目标确认、分块测评、课程、反馈、复习及文字进度报告。通过所选技能的资源入口按文件名读取资料；引用资源无法读取时明确报告缺失文件，不猜测内容。
+本包用于 Gemini Chat，提供 {version} 教学指令、完整教学手册、目标测评与教案示例、测评蓝图和题型锚样，以及 NGSL 原词表、冻结聊天抽样卷、测量工具目录和原创有声微课数据。仅包含 Markdown 与 JSON 教学资料，不附带可执行脚本。遵循下方教学规则和配套资料开展目标确认、分块测评、成绩与差距解释、讲解示范、练习反馈、复习及文字进度报告。词汇测量使用已冻结的聊天试卷，保留原答与待复核项目；不能把词频或未完成抽样当作个人词汇量。微课 JSON 含完整媒体字节；需要提取为可播放文件或进行程序评分时交给完整版，实际播放仍须确认。通过所选技能的资源入口按文件名读取资料；引用资源无法读取时明确报告缺失文件，不猜测内容。
 
 需要 Python 校验、自动恢复检查点、精确计算、复习排程、生成 HTML 仪表板或导出教学包时，改用 Gemini Task 中的 `learn-english-systematically-full`。手册中的 `scripts/` 路径和命令描述完整版工具，本聊天包没有这些执行文件，不声称已运行。完整版的工具功能可根据[存档与交接](references/cloud-handoff.md)等原版资料解释；只有实际执行后才能报告执行结果。
 
@@ -142,10 +159,13 @@ def deployment_resources() -> dict[str, bytes]:
     return result
 
 
-def build_packages(source: Path, output: Path) -> list[dict]:
-    source, output = source.resolve(), output.resolve()
-    if source == output or source in output.parents or output in source.parents:
-        raise ValueError("Output must be separate from the source directory and its ancestors.")
+def read_canonical_source(source: Path) -> dict[str, bytes]:
+    """Read the exact allowlisted source, including every teaching asset.
+
+    Fingerprint inspection intentionally does not approve or update a release
+    pin; build_packages still requires the separately reviewed canonical hash.
+    """
+    source = source.resolve()
     paths = [p for p in source.rglob("*") if p.is_file()]
     actual = {
         p.relative_to(source).as_posix() for p in paths
@@ -154,7 +174,25 @@ def build_packages(source: Path, output: Path) -> list[dict]:
     expected = set(SOURCE_FILES)
     if actual != expected or any(p.is_symlink() for p in paths):
         raise ValueError(f"Unexpected source layout: missing={sorted(expected-actual)}, extra={sorted(actual-expected)}; symlinks are unsupported.")
-    originals = {name: (source / name).read_bytes() for name in SOURCE_FILES}
+    return {name: (source / name).read_bytes() for name in SOURCE_FILES}
+
+
+def source_metadata(source: Path) -> dict:
+    originals = read_canonical_source(source)
+    match = re.search(r"正式安装版 (\d+\.\d+\.\d+)。", originals["SKILL.md"].decode("utf-8"))
+    if not match:
+        raise ValueError("Canonical teaching version could not be identified.")
+    return {"teaching_version": match.group(1), "deployment_release": DEPLOYMENT_RELEASE,
+            "canonical_sha256": tree_digest(originals), "canonical_files": len(originals),
+            "teaching_files": len(TEACHING_FILES), "chat_files": len(TEACHING_FILES) + 4,
+            "full_files": len(originals) + 6}
+
+
+def build_packages(source: Path, output: Path) -> list[dict]:
+    source, output = source.resolve(), output.resolve()
+    if source == output or source in output.parents or output in source.parents:
+        raise ValueError("Output must be separate from the source directory and its ancestors.")
+    originals = read_canonical_source(source)
     if tree_digest(originals) != CANONICAL_SHA256:
         raise ValueError("Canonical source fingerprint differs from the pinned teaching source")
     runtime_resources = deployment_resources()
@@ -163,6 +201,8 @@ def build_packages(source: Path, output: Path) -> list[dict]:
     if not version_match or entry.count("\n## 本地计算和交接工具\n") != 1:
         raise ValueError("Canonical version or tools section could not be identified.")
     version = version_match.group(1)
+    if version != TEACHING_VERSION:
+        raise ValueError("Canonical teaching version differs from the supported release.")
     front, body = entry.split("\n---\n", 1)
     if f"name: {NAME}\n" not in front + "\n" or not front.startswith("---\n"):
         raise ValueError("Canonical skill name/frontmatter does not match.")
@@ -188,6 +228,7 @@ def build_packages(source: Path, output: Path) -> list[dict]:
     manifest = {
         "schema": 1, "deployment_release": DEPLOYMENT_RELEASE, "teaching_version": version,
         "canonical_sha256": CANONICAL_SHA256,
+        "canonical_file_count": len(originals), "package_file_count": len(full) + 1,
         "canonical_files": {name: hashlib.sha256(raw).hexdigest() for name, raw in sorted(originals.items())},
         "files": {name: hashlib.sha256(raw).hexdigest() for name, raw in sorted(full.items())},
     }
@@ -236,13 +277,18 @@ def build_packages(source: Path, output: Path) -> list[dict]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True, help="Canonical English skill directory")
-    parser.add_argument("--out-dir", type=Path, required=True, help="Separate directory for the two new ZIP files")
+    parser.add_argument("--out-dir", type=Path, help="Separate directory for the two new ZIP files")
+    parser.add_argument("--inspect-source", action="store_true", help="Report candidate source fingerprint and exact counts without building or approving it")
     args = parser.parse_args()
+    if args.inspect_source == (args.out_dir is not None):
+        parser.error("Choose exactly one of --inspect-source or --out-dir.")
     try:
-        result = build_packages(args.source, args.out_dir)
+        result = ({"source": source_metadata(args.source)} if args.inspect_source else
+                  {"packages": build_packages(args.source, args.out_dir),
+                   "teaching_files_preserved": len(TEACHING_FILES)})
     except (ValueError, OSError, UnicodeError, zipfile.BadZipFile) as exc:
         parser.exit(1, f"Packaging failed: {exc}\n")
-    print(json.dumps({"packages": result, "teaching_files_preserved": len(TEACHING_FILES)}, ensure_ascii=False, indent=2))
+    print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

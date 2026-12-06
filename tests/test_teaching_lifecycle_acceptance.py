@@ -1618,4 +1618,3 @@ class CompleteOrchestrationAcceptanceTests(unittest.TestCase):
         self.assertEqual("respond_to_activity", stop["action"])
         self.assertEqual("seedexchange-lesson-2", stop["lesson_id"])
         self.assertTrue(any("seed library" in p["input"]["content"] for p in state["teaching_lessons"] if p["id"] == stop["lesson_id"]))
-

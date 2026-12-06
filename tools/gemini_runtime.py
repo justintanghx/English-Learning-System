@@ -24,9 +24,9 @@ import zipfile
 import zlib
 
 
-DEPLOYMENT_RELEASE = "2026.12.06.2"
-TEACHING_VERSION = "1.3.1"
-CANONICAL_SHA256 = "419cf58e6a17b584bbaf8145028bf8a751206a26ee2a3a655b144760a799f11e"
+DEPLOYMENT_RELEASE = "2026.12.06.3"
+TEACHING_VERSION = "1.4.0"
+CANONICAL_SHA256 = "364a8a7b98cf01b8d1b65f6397d0cfc78f62702f44cbca5648a6ae2a475fa174"
 REPOSITORY_ID = "1478894447"
 MANIFEST = "assets/runtime-integrity.json"
 TIMEZONES = "assets/timezone-data.json"
@@ -38,10 +38,18 @@ CANONICAL_FILES = (
     "assets/dashboard-template.html", "assets/assessment-blueprint.json",
     "assets/item-specimens.json", "assets/assessment-quality.example.json",
     "assets/video-lesson.example.json", "assets/voice-session.example.json",
+    "assets/teaching-scenarios.example.json", "assets/teaching-media-bundle.json",
+    "assets/teaching-enrollment.example.json",
+    "assets/teaching-lifecycle.example.json",
+    "assets/vocabulary-ngsl-1.2.json", "assets/vocabulary-ngsl-chat-forms.json",
+    "assets/vocabulary-instruments.json",
     "references/assessment.md", "references/assessment-quality.md",
     "references/cloud-handoff.md", "references/curriculum.md",
     "references/adaptive-teaching.md",
     "references/goal-management.md",
+    "references/goal-assessment.md", "references/teaching-design.md",
+    "references/teaching-orchestration.md", "references/course-media.md",
+    "references/vocabulary-assessment.md",
     "references/multimodal.md", "references/voice-sessions.md",
     "references/data-contract.md", "references/memory-and-feedback.md",
     "references/pedagogy.md", "scripts/learning_engine.py",
@@ -51,6 +59,10 @@ CANONICAL_FILES = (
     "scripts/curriculum_runtime.py", "scripts/lesson_media.py", "scripts/voice_bridge.py",
     "scripts/adaptive_learning.py",
     "scripts/goal_management.py",
+    "scripts/goal_assessment.py", "scripts/teaching_design.py",
+    "scripts/teaching_media.py", "scripts/vocabulary_assessment.py",
+    "scripts/education_platform.py", "scripts/course_enrollment.py",
+    "scripts/teaching_orchestrator.py", "scripts/course_media.py",
 )
 PACKAGE_FILES = set(CANONICAL_FILES) | {
     "references/release-entry.md", "scripts/gemini_runtime.py", MANIFEST,
@@ -58,12 +70,21 @@ PACKAGE_FILES = set(CANONICAL_FILES) | {
 }
 TOOLS = ("learning_engine", "learning_archive", "runtime_checks",
          "review_scheduler", "export_handoff", "assessment_quality",
-         "curriculum_runtime", "lesson_media", "voice_bridge", "adaptive_learning", "goal_management")
+         "curriculum_runtime", "lesson_media", "voice_bridge", "adaptive_learning", "goal_management",
+         "goal_assessment", "teaching_design", "teaching_media", "vocabulary_assessment",
+         "education_platform", "course_enrollment", "teaching_orchestrator", "course_media")
 HASH_RE = re.compile(r"[0-9a-f]{64}\Z")
 GENERATION_RE = re.compile(r"runtime-[0-9a-f]{32}\Z")
-CACHE_RE = re.compile(r"scripts/__pycache__/(?:learning_engine|learning_dashboard|"
-                      r"runtime_checks|learning_archive|export_handoff|review_scheduler|"
-                      r"assessment_quality|curriculum_runtime|lesson_media|voice_bridge|adaptive_learning|goal_management|gemini_runtime)\.[A-Za-z0-9_-]+(?:\.opt-[0-2])?\.pyc\Z")
+CACHE_RE = re.compile(
+    r"scripts/__pycache__/(?:"
+    + "|".join(re.escape(Path(name).stem) for name in (*CANONICAL_FILES, "scripts/gemini_runtime.py")
+               if name.startswith("scripts/"))
+    + r")\.[A-Za-z0-9_-]+(?:\.opt-[0-2])?\.pyc\Z"
+)
+TEACHING_CHECKS = ("goal_assessment_score", "teaching_design_resume",
+                   "teaching_media_extract", "vocabulary_measurement",
+                   "course_enrollment_delta", "education_platform_next",
+                   "full_course_work_orders", "generic_media_work_order")
 
 
 class RecoveryError(ValueError):
@@ -198,6 +219,9 @@ def read_package(source):
         raise RecoveryError("version_mismatch", "The package is not the supported deployment/teaching version.")
     if not isinstance(manifest.get("files"), dict) or set(manifest["files"]) != PACKAGE_FILES - {MANIFEST}:
         raise RecoveryError("integrity_manifest", "The package integrity manifest is incomplete.")
+    for key, expected in (("canonical_file_count", len(CANONICAL_FILES)), ("package_file_count", len(PACKAGE_FILES))):
+        if key in manifest and (type(manifest[key]) is not int or manifest[key] != expected):
+            raise RecoveryError("integrity_manifest", "The package integrity manifest has an incorrect file count.")
     for name, expected in manifest["files"].items():
         if not isinstance(expected, str) or not HASH_RE.fullmatch(expected) or sha256(files[name]) != expected:
             raise RecoveryError("source_changed", f"Package integrity check failed: {name}")
@@ -375,6 +399,143 @@ def atomic_marker(workspace, marker):
             temp.unlink()
 
 
+TEACHING_PROBE = r'''
+import copy, hashlib, json, pathlib, socket, subprocess, sys
+skill, output, tz_name = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
+sys.path.insert(0, str(skill / "scripts"))
+import course_enrollment, education_platform, goal_assessment, learning_archive
+import learning_engine, teaching_design, teaching_media, vocabulary_assessment
+import teaching_orchestrator, course_media
+
+def forbidden(*args, **kwargs):
+    raise RuntimeError("offline teaching smoke checks cannot use network or external programs")
+socket.socket = socket.create_connection = forbidden
+subprocess.Popen = forbidden
+checks = []
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+def checked(name, evidence):
+    raw = json.dumps(evidence, ensure_ascii=False, sort_keys=True, allow_nan=False).encode("utf-8")
+    checks.append({"name": name, "exit_code": 0, "stdout_sha256": hashlib.sha256(raw).hexdigest(),
+                   "evidence": evidence})
+
+examples = json.loads((skill / "assets/teaching-scenarios.example.json").read_text(encoding="utf-8"))
+scenario = copy.deepcopy(next(row for row in examples["scenarios"] if row["id"] == "office"))
+require(scenario.get("fictional") is True, "only the bundled fictional scenario may be used")
+plan, attempt, lesson = scenario["assessment_plan"], scenario["assessment_attempt"], scenario["lesson"]
+baseline = copy.deepcopy(scenario)
+score = goal_assessment.score_attempt(plan, attempt)
+require(score["status"] == "scored" and score["score_pct"] is not None
+        and score["completed_target_task_count"] > 0, "goal assessment did not score the fictional answers")
+checked("goal_assessment_score", {"scored_tasks": score["completed_target_task_count"],
+         "score_pct": score["score_pct"], "coverage_pct": score["coverage_pct"], "data": "fictional"})
+
+media = teaching_media.bundled_examples()
+require("office" in media, "the bundled teaching media is missing")
+extracted = teaching_media.extract_example("office", output / "office")
+raw = (output / "office/lesson.mp4").read_bytes()
+require(raw and hashlib.sha256(raw).hexdigest() == media["office"]["sha256"], "extracted media byte mismatch")
+require(not extracted["network_used"] and not extracted["learner_playback_confirmed"],
+        "extraction cannot claim learner playback")
+checked("teaching_media_extract", {"bundled_media_checked": len(media), "extracted_bytes": len(raw),
+         "external_synthesis_tested": False, "learner_playback_confirmed": False})
+
+course_errors = teaching_design.validate_course(scenario["course"], plan,
+    scenario["course"].get("assessment_basis", {}).get("report_snapshot"))
+require(not course_errors, "example course validation failed: " + "; ".join(course_errors))
+session = teaching_design.start_session(lesson, plan["learner_id"])
+session = teaching_design.apply_event(lesson, session, {"id": "runtime-fictional-orientation",
+    "at": "2026-12-06T12:00:00+08:00", "type": "delivered", "section": "orientation"})
+position = teaching_design.session_status(lesson, session)
+require(position["next_action"] == "deliver_input" and not position["mastery_inferred"],
+        "the teaching breakpoint or evidence boundary was lost")
+html = teaching_design.render_lesson(lesson, media_root=output, learner_id=plan["learner_id"])
+require("data:video/mp4;base64," in html and lesson["title"] in html, "teaching lesson lacks its real media")
+(output / "teaching-lesson.html").write_text(html, encoding="utf-8")
+require(scenario == baseline, "the teaching probe mutated a source example")
+checked("teaching_design_resume", {"next_action": position["next_action"], "rendered_bytes": len(html.encode("utf-8")),
+         "embedded_media": True, "mastery_inferred": False})
+
+bank = vocabulary_assessment.load_bank()
+vocabulary = vocabulary_assessment.start_session(bank, "RuntimeFictionalVocabulary", seed=140,
+    sample_per_band=5, session_id="runtime-fictional-vocabulary", started_at="2026-12-06T04:00:00Z")
+first = vocabulary_assessment.next_items(vocabulary, bank, 1)["items"][0]
+require("definition" not in first and "answer" not in first, "vocabulary question leaked the answer")
+vocabulary = vocabulary_assessment.record_response(vocabulary, bank, first["id"], unknown=True,
+    responded_at="2026-12-06T04:01:00Z")
+vocabulary_report = vocabulary_assessment.score_session(vocabulary, bank)
+require(vocabulary_report["completion"]["scored"] == 1 and vocabulary_report["score"]["correct"] == 0
+        and vocabulary_report["quantity_estimate"] is None and vocabulary_report["cefr_level"] is None,
+        "unfinished vocabulary measurement must preserve the actual score without inventing a total")
+checked("vocabulary_measurement", {"bank_population": bank["population"], "scored": 1,
+         "planned": vocabulary_report["completion"]["planned"], "quantity_estimate": None, "cefr_level": None})
+
+# The authored enrollment asset binds explicit criteria, original form bytes,
+# actual fictional source prefixes, and a matching course acceptance record.
+enrollment = course_enrollment.example_bundle("office")
+require(enrollment.get("fictional") is True, "only fictional enrollment material may be exercised")
+state, spec = enrollment["state"], enrollment["spec"]
+before = copy.deepcopy(state)
+native_attempt = spec["assessment_attempts"][0]
+state_raw = json.dumps(state, ensure_ascii=False, sort_keys=True).encode("utf-8")
+delta = course_enrollment.enroll_course(state, spec, hashlib.sha256(state_raw).hexdigest())
+require(state == before and delta["kind"] == "checkpoint_delta", "enrollment mutated the input state")
+enrolled = copy.deepcopy(state)
+learning_archive._delta_event(enrolled, {"event": delta})
+enrolled.update(revision=enrolled["revision"] + 1, updated_at=delta["occurred_at"])
+enrolled["event_ids"].append(delta["event_id"])
+require(not learning_engine.validate(enrolled), "enrolled fictional checkpoint is invalid")
+require(enrolled["goal_assessment_attempts"][0] == native_attempt and not enrolled["observations"],
+        "enrollment rewrote assessment answers or invented ability evidence")
+checked("course_enrollment_delta", {"delta_kind": delta["kind"], "input_preserved": state == before,
+         "native_lessons": len(enrolled["curriculum_plans"][0]["lessons"]), "new_ability_observations": 0})
+
+platform_report = education_platform.metrics(enrolled)
+require(platform_report["next_step"]["action"] == "explain_assessment_report", "scores must be explained before teaching")
+report = goal_assessment.report_for_state(enrolled)
+delivery = {"id": "runtime-fictional-report-delivered", "type": "report_delivered",
+            "learner_id": enrolled["learner_id"], "occurred_at": "2026-12-06T12:01:00+08:00",
+            "evidence_ref": "runtime-fictional-report-explanation", "report_sha256": education_platform.digest(report),
+            "explained": {key: True for key in ("scores", "coverage", "gaps", "next_teaching")}}
+platform_delta = education_platform.make_delta(enrolled, "f" * 64, appends={"education_events": [delivery]},
+    event_id="runtime-fictional-platform-delta", occurred_at="2026-12-06T12:02:00+08:00")
+continued = copy.deepcopy(enrolled)
+learning_archive._delta_event(continued, {"event": platform_delta})
+next_action = education_platform.next_step(continued)["action"]
+require(next_action == "deliver_orientation", "report delivery did not lead to the teaching introduction")
+require(not learning_engine.validate(continued), "platform teaching continuation is invalid")
+checked("education_platform_next", {"before_report_delivery": platform_report["next_step"]["action"],
+         "after_report_delivery": next_action, "archive_published": False})
+complete = json.loads((skill / "assets/teaching-lifecycle.example.json").read_text(encoding="utf-8"))
+node_count = lesson_count = checkpoint_count = 0
+for example in complete["examples"]:
+    contract = example["spec"]["course"]
+    production_state = copy.deepcopy(example["state"])
+    production_state["goal_assessment_plans"] = [example["spec"]["assessment_plan"]]
+    production_state["goal_assessment_attempts"] = copy.deepcopy(example["spec"]["assessment_attempts"])
+    production = teaching_orchestrator.build(production_state, course=contract)
+    planned_nodes = {node["id"] for node in contract["nodes"]}
+    require({order["node_id"] for order in production["work_orders"]} == planned_nodes,
+            "teacher production does not cover every course node")
+    node_count += len(planned_nodes)
+    lesson_count += len(example["spec"]["lessons"])
+    checkpoint_count += len(example["checkpoint_forms"])
+require(node_count == 16 and lesson_count == 9 and checkpoint_count == 7, "complete course fixture inventory changed")
+checked("full_course_work_orders", {"courses": len(complete["examples"]), "nodes": node_count,
+    "actual_lesson_packets": lesson_count, "actual_checkpoint_forms": checkpoint_count,
+    "work_orders_are_completed_materials": False})
+media_order = course_media.prepare_lesson(complete["examples"][0]["spec"]["lessons"][0],
+    output / "unavailable-media-engine", engine="none", rights="original")
+require(media_order["status"] != "ready" and media_order.get("work_order"),
+        "unavailable synthesis was misreported as real media")
+checked("generic_media_work_order", {"packet_bound": True, "missing_engine_reported": True,
+    "external_synthesis_tested": False, "learner_playback_confirmed": False})
+print(json.dumps({"checks": checks, "data": "fictional", "network_used": False,
+                  "external_programs_used": False}, ensure_ascii=False, allow_nan=False))
+'''
+
+
 def smoke_tests(skill, workspace, tz_name, env):
     checks = []
     with tempfile.TemporaryDirectory(prefix="runtime-selftest-", dir=workspace) as temporary:
@@ -398,6 +559,23 @@ def smoke_tests(skill, workspace, tz_name, env):
                 raise RecoveryError("selftest_failed", f"{name} failed ({result.returncode}): "
                                     + (result.stderr or result.stdout)[-3000:])
             checks.append({"name": name, "exit_code": 0, "stdout_sha256": sha256(result.stdout.encode("utf-8"))})
+        result = subprocess.run([sys.executable, "-B", "-s", "-c", TEACHING_PROBE,
+                                 str(skill), str(root), tz_name], capture_output=True, text=True,
+                                encoding="utf-8", env=env, cwd=skill, timeout=45)
+        if result.returncode:
+            raise RecoveryError("selftest_failed", "teaching capability checks failed: "
+                                + (result.stderr or result.stdout)[-3000:])
+        teaching = load_json(result.stdout, "teaching capability checks")
+        items = teaching.get("checks") if isinstance(teaching, dict) else None
+        if (not isinstance(items, list) or len(items) != len(TEACHING_CHECKS)
+                or any(not isinstance(item, dict) or item.get("exit_code") != 0
+                       or not isinstance(item.get("stdout_sha256"), str)
+                       or not HASH_RE.fullmatch(item["stdout_sha256"]) for item in items)
+                or {item.get("name") for item in items} != set(TEACHING_CHECKS)
+                or teaching.get("data") != "fictional" or teaching.get("network_used") is not False
+                or teaching.get("external_programs_used") is not False):
+            raise RecoveryError("selftest_failed", "Teaching capability checks returned an incomplete receipt.")
+        checks.extend(items)
     return checks
 
 
@@ -443,6 +621,7 @@ def prepare(source, workspace, tz_name="UTC", timezone_source="auto"):
     report = {
         "schema": 1, "status": "ready", "deployment_release": DEPLOYMENT_RELEASE,
         "teaching_version": TEACHING_VERSION, "canonical_sha256": CANONICAL_SHA256,
+        "canonical_file_count": len(package["canonical"]), "package_file_count": len(package["files"]),
         "source_manifest_sha256": package["manifest_sha256"],
         "source_path": str(source_resolved),
         "prepared_at": datetime.now(timezone.utc).isoformat(),
@@ -462,36 +641,92 @@ def prepare(source, workspace, tz_name="UTC", timezone_source="auto"):
     return report, env
 
 
+def reusable_media_cache(path):
+    """Recognize a dedicated media cache without opening unrelated records.
+
+    An empty directory or the producer's bounded object/manifest layout may be
+    reused. Actual object hashes, streams and samples are rechecked by the
+    original media tool before it uses an object.
+    """
+    try:
+        if not path.is_dir() or path.is_symlink():
+            return False
+        members = {item.name: item for item in path.iterdir()}
+        if set(members) - {"objects", "course-media.json"} or any(item.is_symlink() for item in members.values()):
+            return False
+        manifest = members.get("course-media.json")
+        if manifest is not None:
+            if not manifest.is_file() or manifest.stat().st_size > MAX_BYTES:
+                return False
+            if json.loads(manifest.read_text(encoding="utf-8")).get("schema") != "english-course-media-bundle/1":
+                return False
+        objects = members.get("objects")
+        if objects is None:
+            return True
+        if not objects.is_dir():
+            return False
+        for obj in objects.iterdir():
+            if obj.is_symlink() or not obj.is_dir() or not HASH_RE.fullmatch(obj.name):
+                return False
+            receipt_path = obj / "media-receipt.json"
+            if receipt_path.is_symlink() or not receipt_path.is_file() or receipt_path.stat().st_size > MAX_BYTES:
+                return False
+            receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+            if receipt.get("schema") != "english-course-media-object/1" or receipt.get("request_sha256") != obj.name:
+                return False
+            expected = ({"lesson.mp4", "narration.wav", "captions-en.vtt"} if receipt.get("purpose") == "teaching"
+                        else {"stimulus.wav"} if receipt.get("purpose") == "assessment" else set())
+            if not expected or set(receipt.get("files", {})) != expected:
+                return False
+            if {item.name for item in obj.iterdir()} != expected | {"media-receipt.json"}:
+                return False
+            if any((obj / name).is_symlink() or not (obj / name).is_file() for name in expected):
+                return False
+        return True
+    except (OSError, ValueError, TypeError, AttributeError):
+        return False
+
+
 def dispatch(report, env, tool, args):
     if tool not in TOOLS:
         raise RecoveryError("unsupported_tool", "Select an original supported command-line tool.")
     script = Path(report["runtime_path"]) / "scripts" / (tool + ".py")
+    args = list(args)
     outputs = []
+    output_options = ("--out", "--out-dir", "--cache") if tool == "course_media" else ("--out", "--out-dir")
     for i, arg in enumerate(args):
         flag, equal, value = arg.partition("=")
         # The original argparse CLIs accept unambiguous long-option abbreviations.
-        if len(flag) > 2 and flag.startswith("--") and "--out".startswith(flag):
+        options = [option for option in output_options if option.startswith(flag)] if len(flag) > 2 and flag.startswith("--") else []
+        if options:
+            cache = options == ["--cache"]
             if equal:
-                outputs.append(value)
+                outputs.append((i, flag + "=", value, cache))
             elif i + 1 < len(args):
-                outputs.append(args[i + 1])
+                outputs.append((i + 1, "", args[i + 1], cache))
     if tool == "export_handoff":
         positional = False
-        for arg in args:
+        for i, arg in enumerate(args):
             if arg == "--":
                 positional = True
             elif positional or not arg.startswith("-"):
-                outputs.append(arg)
+                outputs.append((i, "", arg, False))
                 break
-    for output in outputs:
-        requested = Path(output).absolute()
+    for index, prefix, output, cache in outputs:
+        # export_handoff expands '~'; normalize and forward the same absolute
+        # value for every tool so validation and execution cannot disagree.
+        try:
+            requested = Path(output).expanduser().absolute()
+        except RuntimeError as exc:
+            raise RecoveryError("invalid_output", "The requested output home directory cannot be resolved.") from exc
         reject_link_chain(requested, "protected_output")
         destination = requested.resolve()
-        if destination.exists():
-            raise RecoveryError("existing_output", "Choose a new output path; existing files and directories are preserved, including dashboards.")
         for protected in (Path(report["workspace"]).resolve(), Path(report["source_path"]).resolve()):
             if destination == protected or protected in destination.parents:
                 raise RecoveryError("protected_output", "Tool outputs must be separate from the package and owned runtime directory.")
+        if destination.exists() and not (cache and reusable_media_cache(destination)):
+            raise RecoveryError("existing_output", "Choose a new output path; only an empty or recognized dedicated course-media cache may be reused.")
+        args[index] = prefix + str(requested)
     # Original tools retain their output-file and learner-identity protections.
     result = subprocess.run([sys.executable, "-B", "-s", str(script), *args],
                             capture_output=True, text=True, encoding="utf-8", env=env, timeout=180)

@@ -41,7 +41,19 @@ def proposal_digest(proposal):
 
 def basis_digest(state):
     """Pending proposals and archive receipts are not changes to learning facts."""
-    return digest({k: v for k, v in state.items() if k not in _VOLATILE})
+    basis = {k: v for k, v in state.items() if k not in _VOLATILE}
+    if isinstance(basis.get("education_events"), list):
+        def proposal_bookkeeping(event):
+            if not isinstance(event, dict) or event.get("type") != "teaching_orchestration":
+                return False
+            if event.get("action") == "work_result":
+                return event.get("order", {}).get("kind") in {"propose_goal_change", "accept_goal_change"}
+            return event.get("action") == "learner_input" and event.get("input", {}).get("type") == "goal_change_acceptance"
+        # Exclude only proposal/authorization transport receipts. Original
+        # responses, changed time constraints, reviews, new target definitions
+        # and every other substantive record still invalidate a stale proposal.
+        basis["education_events"] = [event for event in basis["education_events"] if not proposal_bookkeeping(event)]
+    return digest(basis)
 
 
 def atom_contract(atom):
@@ -107,8 +119,16 @@ def _source_observations(state, goal_id, seen=None):
     seen = set() if seen is None else set(seen)
     _require(goal_id not in seen, "Goal evidence mapping cycle")
     seen.add(goal_id)
-    result = {(o["id"], o["atom_id"]): copy.deepcopy(o)
-              for o in state.get("observations", []) if o.get("goal_id") == goal_id}
+    from goal_assessment import observation_source_valid
+    result = {}
+    for original in state.get("observations", []):
+        if original.get("goal_id") != goal_id:
+            continue
+        observed = copy.deepcopy(original)
+        if not observation_source_valid(state, original):
+            observed["valid"] = False
+            observed["source_review_required"] = True
+        result[(observed["id"], observed["atom_id"])] = observed
     for revision in state.get("goal_revisions", []):
         if revision.get("status") != "accepted" or revision.get("to_goal_id") != goal_id:
             continue
@@ -421,6 +441,8 @@ def _preview(state, proposal, at):
     candidate["goal_versions"].append(goal)
     candidate.setdefault("curriculum_plans", []).append(plan)
     candidate.update(active_goal_id=goal["id"], active_curriculum_id=plan["id"], active_forecast_id=None)
+    if "active_teaching_course_id" in candidate:
+        candidate["active_teaching_course_id"] = None
     return candidate
 
 
@@ -608,6 +630,8 @@ def accept(state, spec, base_sha256):
         "profile": {"before": state["profile"], "after": profile},
         "status": {"before": state["status"], "after": "learning"},
         "next_actions": {"before": state["next_actions"], "after": next_actions}}
+    if state.get("active_teaching_course_id") is not None:
+        changes["active_teaching_course_id"] = {"before": state["active_teaching_course_id"], "after": None}
     return _delta(state, base_sha256, row["id"], spec["occurred_at"],
                   {"goal_versions": [goal], "curriculum_plans": [plan], "goal_revisions": [row]}, changes)
 
@@ -737,6 +761,7 @@ def _final_goal_contract(goal):
     atoms = [{"contract": atom_contract(atom), "weight": atom["weight"]}
              for atom in goal.get("atoms", [])]
     return engine.canonical({"atoms": sorted(atoms, key=engine.canonical),
+                             "assessment_mode": goal.get("assessment_mode", "legacy_fixed"),
                              "score_weights": goal.get("score_weights"),
                              "required_assessment_domains": sorted(engine.required_assessment_domains(goal)),
                              "context": _goal_context(goal)})
@@ -877,6 +902,9 @@ def graduation_assessment(state, goal_id):
     goal = next((g for g in state.get("goal_versions", []) if g.get("id") == goal_id), None)
     if not goal:
         return result
+    if goal.get("assessment_mode") == "goal_referenced_v1":
+        from goal_assessment import final_eligibility
+        return final_eligibility(state, goal_id)
     own = sorted([a for a in state.get("assessments", [])
                   if a.get("goal_id") == goal_id and a.get("kind") == "final"],
                  key=lambda a: engine.instant(a["occurred_at"]))

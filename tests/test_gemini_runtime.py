@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import venv
 import warnings
 import zipfile
@@ -17,6 +18,7 @@ import zlib
 
 
 ROOT = Path(__file__).resolve().parents[1]
+SOURCE = Path(os.environ.get("ENGLISH_SKILL_ROOT", ROOT / "skills/learn-english-systematically"))
 
 
 def module(name, path):
@@ -47,7 +49,7 @@ class GeminiRuntimeTests(unittest.TestCase):
         cls.shared = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.shared.cleanup)
         cls.root = Path(cls.shared.name)
-        cls.packages = PACKAGER.build_packages(ROOT / "skills/learn-english-systematically", cls.root / "packages")
+        cls.packages = PACKAGER.build_packages(SOURCE, cls.root / "packages")
         cls.zip_path = Path(cls.packages[1]["path"])
 
     def setUp(self):
@@ -83,8 +85,22 @@ class GeminiRuntimeTests(unittest.TestCase):
         self.assertEqual(report["status"], "ready")
         self.assertEqual(report["action"], "created")
         self.assertEqual(report["timezone"]["source"], "bundled")
-        self.assertEqual(len(report["selftests"]["checks"]), 9)
+        self.assertEqual(len(report["selftests"]["checks"]), 17)
         self.assertTrue(all(item["exit_code"] == 0 for item in report["selftests"]["checks"]))
+        checks = {item["name"]: item for item in report["selftests"]["checks"]}
+        self.assertTrue(set(RUNTIME.TEACHING_CHECKS) <= set(checks))
+        self.assertEqual(checks["goal_assessment_score"]["evidence"]["scored_tasks"], 2)
+        self.assertEqual(checks["teaching_design_resume"]["evidence"]["next_action"], "deliver_input")
+        self.assertTrue(checks["teaching_design_resume"]["evidence"]["embedded_media"])
+        self.assertGreater(checks["teaching_media_extract"]["evidence"]["extracted_bytes"], 10000)
+        self.assertFalse(checks["teaching_media_extract"]["evidence"]["learner_playback_confirmed"])
+        self.assertEqual(checks["vocabulary_measurement"]["evidence"]["scored"], 1)
+        self.assertIsNone(checks["vocabulary_measurement"]["evidence"]["quantity_estimate"])
+        self.assertTrue(checks["course_enrollment_delta"]["evidence"]["input_preserved"])
+        self.assertEqual(checks["course_enrollment_delta"]["evidence"]["new_ability_observations"], 0)
+        self.assertEqual(checks["education_platform_next"]["evidence"]["after_report_delivery"], "deliver_orientation")
+        self.assertEqual(report["canonical_file_count"], 52)
+        self.assertEqual(report["package_file_count"], 58)
         restored = Path(report["runtime_path"])
         actual = {name: (restored / name).read_bytes() for name in RUNTIME.CANONICAL_FILES}
         self.assertEqual(RUNTIME.canonical_digest(actual), RUNTIME.CANONICAL_SHA256)
@@ -142,13 +158,36 @@ class GeminiRuntimeTests(unittest.TestCase):
         self.assertEqual(second["previous_generation_preserved"], first["generation"])
         self.assertEqual(snapshot(old), before)
         self.assertEqual((Path(second["runtime_path"]) / "scripts/learning_engine.py").read_bytes(),
-                         (ROOT / "skills/learn-english-systematically/scripts/learning_engine.py").read_bytes())
+                         (SOURCE / "scripts/learning_engine.py").read_bytes())
         missing = Path(second["runtime_path"]) / "scripts/learning_archive.py"
         missing.unlink()
         third, _ = self.prepare()
         self.assertEqual(third["action"], "recovered")
         self.assertFalse(missing.exists())
         self.assertTrue((Path(third["runtime_path"]) / "scripts/learning_archive.py").exists())
+
+    def test_new_tools_and_source_caches_share_the_exact_canonical_inventory(self):
+        self.assertEqual(set(RUNTIME.CANONICAL_FILES), set(PACKAGER.SOURCE_FILES))
+        self.assertTrue({"goal_assessment", "teaching_design", "teaching_media", "vocabulary_assessment",
+                         "education_platform", "course_enrollment"} <= set(RUNTIME.TOOLS))
+        before = RUNTIME.read_package(self.source)
+        cache = self.source / "scripts/__pycache__"
+        cache.mkdir()
+        for name in RUNTIME.CANONICAL_FILES:
+            if name.startswith("scripts/"):
+                (cache / (Path(name).stem + ".cpython-312.pyc")).write_bytes(b"fictional source cache")
+        self.assertEqual(RUNTIME.read_package(self.source)["canonical"], before["canonical"])
+        (cache / "unrelated-private-record.json").write_bytes(b"fictional unexpected data")
+        with self.assertRaises(RUNTIME.RecoveryError) as caught:
+            RUNTIME.read_package(self.source)
+        self.assertEqual(caught.exception.code, "package_layout")
+
+    def test_manifest_file_counts_are_checked_when_present(self):
+        self.edit_manifest(lambda data: data.update(canonical_file_count=32))
+        with self.assertRaises(RUNTIME.RecoveryError) as caught:
+            self.prepare()
+        self.assertEqual(caught.exception.code, "integrity_manifest")
+        self.assertFalse(self.workspace.exists())
 
     def test_unverified_python_cache_in_runtime_forces_new_generation(self):
         first, _ = self.prepare()
@@ -350,6 +389,139 @@ class GeminiRuntimeTests(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertEqual(failed["status"], "tool_failed")
         self.assertEqual(failed["cloud_sync"]["status"], "not_checked")
+
+    def test_new_media_directory_outputs_use_the_same_protection_and_real_dispatch(self):
+        report, env = self.prepare()
+        for protected in (self.workspace / "media", self.source / "media"):
+            for arguments in (["extract", "--id", "office", "--out-dir", str(protected)],
+                              ["extract", "--id", "office", "--out-d=" + str(protected)]):
+                with self.subTest(arguments=arguments), self.assertRaises(RUNTIME.RecoveryError) as caught:
+                    RUNTIME.dispatch(report, env, "teaching_media", arguments)
+                self.assertEqual(caught.exception.code, "protected_output")
+                self.assertFalse(protected.exists())
+        destination = self.temp / "new-teaching-media"
+        completed, code = RUNTIME.dispatch(report, env, "teaching_media",
+            ["extract", "--id", "office", "--out-dir", str(destination)])
+        self.assertEqual(code, 0, completed["tool"]["stderr"])
+        self.assertEqual(completed["status"], "completed")
+        self.assertGreater((destination / "lesson.mp4").stat().st_size, 10000)
+        self.assertFalse(json.loads(completed["tool"]["stdout"])["learner_playback_confirmed"])
+        before = snapshot(destination)
+        with self.assertRaises(RUNTIME.RecoveryError) as caught:
+            RUNTIME.dispatch(report, env, "teaching_media", ["extract", "--id", "office", "--out-dir", str(destination)])
+        self.assertEqual(caught.exception.code, "existing_output")
+        self.assertEqual(snapshot(destination), before)
+
+    def test_expanded_home_outputs_cannot_bypass_runtime_protection(self):
+        with tempfile.TemporaryDirectory(prefix="english-output-protection-", dir=Path.home()) as temporary:
+            home_root = Path(temporary)
+            report, env = RUNTIME.prepare(self.source, home_root / "runtime", "Asia/Shanghai")
+            home_relative = "~/" + home_root.name
+            for tool, arguments in (
+                ("export_handoff", [home_relative + "/runtime/escaped-handoff"]),
+                ("teaching_media", ["extract", "--id", "office", "--out-dir=" + home_relative + "/runtime/escaped-media"]),
+                ("learning_engine", ["init", "--out", home_relative + "/runtime/escaped-state.json"]),
+            ):
+                with self.subTest(tool=tool), self.assertRaises(RUNTIME.RecoveryError) as caught:
+                    RUNTIME.dispatch(report, env, tool, arguments)
+                self.assertEqual(caught.exception.code, "protected_output")
+            destination = home_root / "allowed-home-export"
+            completed, code = RUNTIME.dispatch(report, env, "export_handoff", [home_relative + "/allowed-home-export"])
+            self.assertEqual(code, 0, completed["tool"]["stderr"])
+            self.assertTrue((destination / "START_HERE.md").is_file())
+
+
+class GeminiOutputGuardTests(unittest.TestCase):
+    """Output protection can be checked before final release pins are frozen."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.workspace = self.root / "runtime"
+        self.workspace.mkdir()
+        self.report = {"runtime_path": str(SOURCE), "workspace": str(self.workspace), "source_path": str(SOURCE)}
+
+    def test_cache_and_argparse_abbreviations_cannot_target_protected_roots(self):
+        with mock.patch.object(RUNTIME.subprocess, "run") as run:
+            for destination in (self.workspace, self.workspace / "cache", SOURCE / "forbidden-media-cache"):
+                for flag in ("--cache", "--ca", "--c"):
+                    for arguments in (["lesson", flag, str(destination)], ["lesson", flag + "=" + str(destination)]):
+                        with self.subTest(arguments=arguments), self.assertRaises(RUNTIME.RecoveryError) as caught:
+                            RUNTIME.dispatch(copy.deepcopy(self.report), dict(os.environ), "course_media", arguments)
+                        self.assertEqual(caught.exception.code, "protected_output")
+            run.assert_not_called()
+
+    def test_cache_rejects_existing_ordinary_folders_files_and_symlinks(self):
+        private = self.root / "fictional-records"; private.mkdir()
+        preserved = private / "checkpoint.json"; preserved.write_text('{"fixture":"preserve"}')
+        cache_file = self.root / "cache-file"; cache_file.write_bytes(b"preserve")
+        link = self.root / "cache-link"; link.symlink_to(private, target_is_directory=True)
+        with mock.patch.object(RUNTIME.subprocess, "run") as run:
+            for destination in (private, cache_file, link, link / "child"):
+                with self.subTest(destination=destination), self.assertRaises(RUNTIME.RecoveryError):
+                    RUNTIME.dispatch(copy.deepcopy(self.report), dict(os.environ), "course_media", ["lesson", "--cache", str(destination)])
+            run.assert_not_called()
+        self.assertEqual(preserved.read_text(), '{"fixture":"preserve"}')
+        self.assertEqual(cache_file.read_bytes(), b"preserve")
+        self.assertEqual(set(p.name for p in private.iterdir()), {"checkpoint.json"})
+
+    def test_cache_home_expansion_and_missing_destination_are_forwarded_consistently(self):
+        with tempfile.TemporaryDirectory(dir=Path.home()) as td:
+            home = Path(td); cache = home / "new-cache"
+            relative = "~/" + home.relative_to(Path.home()).as_posix() + "/new-cache"
+            completed = subprocess.CompletedProcess([], 0, "{}", "")
+            with mock.patch.object(RUNTIME.subprocess, "run", return_value=completed) as run:
+                RUNTIME.dispatch(copy.deepcopy(self.report), dict(os.environ), "course_media", ["lesson", "--ca=" + relative])
+            self.assertIn("--ca=" + str(cache), run.call_args.args[0])
+            protected = home / "owned-runtime"; protected.mkdir()
+            report = dict(self.report, workspace=str(protected))
+            with mock.patch.object(RUNTIME.subprocess, "run") as run, self.assertRaises(RUNTIME.RecoveryError) as caught:
+                RUNTIME.dispatch(report, dict(os.environ), "course_media", ["lesson", "--cache", "~/" + protected.relative_to(Path.home()).as_posix()])
+            self.assertEqual(caught.exception.code, "protected_output")
+            run.assert_not_called()
+
+    def test_recognized_cache_reuse_does_not_allow_overwriting_json_outputs(self):
+        cache = self.root / "cache"; (cache / "objects").mkdir(parents=True)
+        (cache / "course-media.json").write_text(json.dumps({"schema": "english-course-media-bundle/1", "examples": []}))
+        self.assertTrue(RUNTIME.reusable_media_cache(cache))
+        completed = subprocess.CompletedProcess([], 0, "{}", "")
+        with mock.patch.object(RUNTIME.subprocess, "run", return_value=completed) as run:
+            RUNTIME.dispatch(copy.deepcopy(self.report), dict(os.environ), "course_media", ["lesson", "--cache", str(cache)])
+        run.assert_called_once()
+        output = self.root / "old-result.json"; output.write_bytes(b"preserve")
+        with mock.patch.object(RUNTIME.subprocess, "run") as run, self.assertRaises(RUNTIME.RecoveryError) as caught:
+            RUNTIME.dispatch(copy.deepcopy(self.report), dict(os.environ), "course_media", ["lesson", "--cache", str(cache), "--out", str(output)])
+        self.assertEqual(caught.exception.code, "existing_output")
+        run.assert_not_called(); self.assertEqual(output.read_bytes(), b"preserve")
+
+    def test_unrecognized_object_or_manifest_cannot_masquerade_as_a_cache(self):
+        cache = self.root / "cache"; (cache / "objects").mkdir(parents=True)
+        (cache / "objects" / "unrelated-private-directory").mkdir()
+        self.assertFalse(RUNTIME.reusable_media_cache(cache))
+        (cache / "objects" / "unrelated-private-directory").rmdir()
+        (cache / "course-media.json").write_text('{"schema":"learner-record/1"}')
+        self.assertFalse(RUNTIME.reusable_media_cache(cache))
+
+    def test_real_media_dispatch_reuses_empty_dedicated_cache_and_reports_pending(self):
+        example = json.loads((SOURCE / "assets/teaching-lifecycle.example.json").read_text())["examples"][0]
+        lesson = self.root / "fictional-lesson.json"
+        lesson.write_text(json.dumps(example["spec"]["lessons"][0], ensure_ascii=False))
+        cache = self.root / "cache"; cache.mkdir()
+        output = self.root / "pending-media.json"
+        report, code = RUNTIME.dispatch(copy.deepcopy(self.report), dict(os.environ), "course_media",
+            ["lesson", "--source", str(lesson), "--ca", str(cache), "--out", str(output), "--engine", "none"])
+        self.assertEqual(code, 0, report["tool"]["stderr"])
+        result = json.loads(output.read_text())
+        self.assertEqual(result["status"], "pending")
+        self.assertEqual(result["media"], [])
+        self.assertEqual(list(cache.iterdir()), [])
+
+    def test_current_source_runs_seventeen_real_runtime_checks_without_release_pin(self):
+        checks = RUNTIME.smoke_tests(SOURCE, self.root, "UTC", {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+        self.assertEqual(len(checks), 17)
+        self.assertTrue(all(check["exit_code"] == 0 for check in checks))
+        self.assertTrue({"full_course_work_orders", "generic_media_work_order"} <= {check["name"] for check in checks})
 
 
 if __name__ == "__main__":
