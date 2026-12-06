@@ -362,8 +362,61 @@ test('accepted goal change clears or switches teaching pointer while keeping old
 test('callable education compatibility smoke needs no Google services or learner records', () => {
   const result = context.testEnglishEducationCompatibility();
   assert.equal(result.status, 'fictional_education_compatibility_verified');
-  assert.equal(result.checks, 10); assert.equal(result.drive_writes, 0);
+  assert.equal(result.checks, 20); assert.equal(result.drive_writes, 0);
   assert.equal(result.production_configuration_changed, false); assert.equal(result.trigger_changes, 0);
+});
+test('runtime visit pauses publish and remain valid in the next genuine learner checkpoint', () => {
+  const pause = copy(context.englishSyncFictionalVisitPause_());
+  const fields = {active_goal_id: pause.goal_id, goal_versions: [{id: pause.goal_id}], education_events: []};
+  const first = fixture(pause.learner_id, fields);
+  updateCheckpoint(first, n => { n.education_events.push(pause); });
+  assert.equal(run(first).status, 'verified');
+  assert.deepEqual(JSON.parse(first.s.read('checkpoint-next').text).education_events, [pause]);
+  const later = fixture(pause.learner_id, {...fields, education_events: [pause]});
+  const input = {id: 'fictional-next-visit-input', type: 'teaching_orchestration', action: 'learner_input', learner_id: pause.learner_id, occurred_at: '2026-12-06T11:18:03+08:00', evidence_ref: 'fictional-next-visit', input: {type: 'continue_learning', learner_id: pause.learner_id, goal_id: pause.goal_id, evidence_ref: 'fictional-next-visit', text: 'Fictional learner: I can begin another visit.'}};
+  updateCheckpoint(later, n => { n.education_events.push(input); });
+  assert.equal(run(later).status, 'verified');
+  const saved = JSON.parse(later.s.read('checkpoint-next').text);
+  assert.deepEqual(saved.education_events, [pause, input]);
+  assert.deepEqual(saved.sessions, later.base.sessions);
+  assert.deepEqual(saved.observations, later.base.observations);
+});
+test('malformed visit pauses never publish fabricated time or an unbound clock observation', () => {
+  const original = copy(context.englishSyncFictionalVisitPause_());
+  const changes = [
+    e => { e.visit_budget = null; }, e => { e.visit_budget = []; }, e => { e.breakpoint = null; },
+    e => { e.visit_budget.id = 'wrong-visit'; }, e => { e.evidence_ref = 'different-evidence'; },
+    e => { e.visit_budget.exhausted = false; }, e => { e.visit_budget.exhausted = 'true'; },
+    e => { e.actual_learning_minutes_created = true; }, e => { delete e.actual_learning_minutes_created; },
+    e => { e.visit_budget.actual_learning_minutes_inferred = true; },
+    e => { e.visit_budget.limit_minutes = 0; }, e => { e.visit_budget.limit_minutes = -15; },
+    e => { e.visit_budget.limit_minutes = true; }, e => { e.visit_budget.limit_minutes = '15'; },
+    e => { e.visit_budget.limit_minutes = null; }, e => { e.visit_budget.elapsed_wallclock_minutes = '16'; },
+    e => { e.visit_budget.elapsed_wallclock_minutes = 14; }, e => { e.visit_budget.elapsed_wallclock_minutes = -1; },
+    e => { e.visit_budget.observed_at = '2026-12-06T11:16:02+08:00'; e.visit_budget.elapsed_wallclock_minutes = 14; },
+    e => { e.visit_budget.visit_started_at = '2026-12-06T11:19:02+08:00'; },
+    e => { e.visit_budget.observed_at = 'invalid'; }, e => { e.visit_budget.visit_started_at = '2026-12-06T11:02:02'; },
+    e => { e.occurred_at = '2026-12-06T11:17:02+08:00'; },
+  ];
+  for (const change of changes) {
+    const event = copy(original); change(event);
+    const f = fixture(original.learner_id, {education_events: []});
+    updateCheckpoint(f, n => { n.education_events.push(event); });
+    reason(run(f), 'education_orchestration_binding_invalid'); assert.equal(f.s.writes, 0);
+  }
+  for (const value of [NaN, Infinity, -Infinity]) {
+    const before = {learner_id: original.learner_id, education_events: []};
+    const after = copy(before), event = copy(original); event.visit_budget.limit_minutes = value; after.education_events.push(event);
+    assert.throws(() => core.preserveState(before, after), e => e.code === 'education_orchestration_binding_invalid');
+  }
+});
+test('archived visit pauses retain their original clock and breakpoint without history rewrites', () => {
+  const pause = copy(context.englishSyncFictionalVisitPause_());
+  const before = {learner_id: pause.learner_id, education_events: [pause]};
+  for (const change of [e => { e.visit_budget.limit_minutes = 14; }, e => { e.breakpoint.lesson_id = 'replacement'; }]) {
+    const after = copy(before); change(after.education_events[0]);
+    assert.throws(() => core.preserveState(before, after), e => e.code === 'existing_checkpoint_content_changed');
+  }
 });
 test('teacher production and genuine learner-input receipts survive the existing publisher', () => {
   const f = educationFixture();

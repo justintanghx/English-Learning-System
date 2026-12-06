@@ -304,7 +304,8 @@ def bind_existing_course(state, spec, base_sha256):
     incomplete_started = {l["id"] for l in progress["lessons"] if l["id"] in started and l["status"] != "completed"}
     old_course = next((c for c in reversed(state.get("teaching_courses", [])) if c.get("curriculum_id") == previous["id"]), None)
     old_map = old_course.get("curriculum_node_map", {}) if old_course else {}
-    old_packets = {p["id"]: p for p in state.get("teaching_lessons", [])}
+    import education_platform
+    old_packets = {p["id"]: p for p in education_platform.current_lesson_packets(state)}
     origin_by_native, packet_native = {}, {}
     for prior_course in state.get("teaching_courses", []):
         for nid, binding in prior_course.get("curriculum_node_map", {}).items():
@@ -468,8 +469,9 @@ def node_review_bridge(state, spec, base_sha256):
     if node["kind"] in {"teaching", "practice", "review"} and node.get("lesson_id"):
         snapshot = next((s for s in state.get("teaching_sessions", []) if s["id"] == spec.get("source_teaching_snapshot_id")), None)
         _require(snapshot is not None and snapshot.get("learner_id") == state["learner_id"], "teaching review requires an actual archived session snapshot")
-        packet = next((p for p in state.get("teaching_lessons", []) if p["id"] == node["lesson_id"]), None)
-        _require(packet is not None and snapshot["payload"]["lesson_id"] == packet["id"], "snapshot belongs to a different teaching lesson")
+        import education_platform
+        packet = education_platform.resolve_session_lesson(state, snapshot["payload"])
+        _require(packet["id"] == node["lesson_id"] and packet["course_id"] == course["id"] and packet["node_id"] == node["id"], "snapshot belongs to a different teaching lesson")
         _require(_time(snapshot["occurred_at"]) <= _time(spec["occurred_at"]), "review cannot precede the teaching snapshot")
         current = teaching_design.session_status(packet, snapshot["payload"])
         events = snapshot["payload"]["events"]

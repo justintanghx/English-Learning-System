@@ -100,6 +100,104 @@ def _snapshot_chains(rows, state, errors, label):
     return chains
 
 
+def lesson_versions(state, course, node):
+    """Resolve immutable packets from their preserved, hash-bound sources.
+
+    Media work already archives the exact source lesson and produced entries.
+    Each such result defines one complete version, rather than modifying the
+    enrollment packet or reapplying every later overlay to an old session.
+    """
+    import teaching_orchestrator as orchestration
+    versions = []
+    known = {}
+    expected = {"id": node.get("lesson_id"), "course_id": course.get("id"),
+                "goal_id": course.get("goal_id"), "node_id": node.get("id")}
+    if course.get("learner_id", state.get("learner_id")) != state.get("learner_id"):
+        raise ValueError("lesson course belongs to another learner")
+
+    def preserve(packet):
+        if not isinstance(packet, dict) or any(packet.get(k) != v for k, v in expected.items()):
+            raise ValueError("lesson version must bind its exact course, node and goal")
+        if set(packet.get("outcome_ids", [])) != set(node.get("outcome_ids", [])):
+            raise ValueError("lesson version must retain its exact planned outcomes")
+        errors = teaching_design.validate_lesson(packet)
+        if errors:
+            raise ValueError("invalid preserved lesson version: " + "; ".join(errors))
+        value = copy.deepcopy(packet)
+        known[digest(value)] = value
+        versions.append(value)
+
+    for packet in state.get("teaching_lessons", []):
+        if packet.get("id") == expected["id"]:
+            preserve(packet)
+    for event in orchestration._result_events(state, course):
+        order, result = event["order"], event["result"]
+        if order.get("node_id") != node.get("id") or order.get("kind") not in {"author_lesson", "produce_media"}:
+            continue
+        errors = orchestration.validate_event(event, state)
+        if errors:
+            raise ValueError("invalid preserved lesson production: " + "; ".join(errors))
+        if order.get("goal_id") != course.get("goal_id") or result.get("course_id") != course.get("id") or result.get("node_id") != node.get("id"):
+            raise ValueError("lesson production must bind the same learner, course, node and goal")
+        if order["kind"] == "author_lesson":
+            preserve(result["payload"]["lesson"])
+            continue
+        source = order.get("context", {}).get("lesson")
+        if not isinstance(source, dict) or digest(source) not in known:
+            raise ValueError("media production source must match an exact preserved lesson version")
+        produced = result["payload"]
+        if produced.get("lesson_id") != expected["id"]:
+            raise ValueError("media production belongs to a different lesson")
+        packet = copy.deepcopy(known[digest(source)])
+        packet["media"] = copy.deepcopy(produced.get("media"))
+        prepared = produced.get("media_result", {}).get("packet", {})
+        for key in ("media_rights", "media_attribution"):
+            if key not in packet and key in prepared:
+                packet[key] = copy.deepcopy(prepared[key])
+        preserve(packet)
+    return versions
+
+
+def resolve_lesson(state, course, node, *, lesson_sha256=None):
+    """Return the latest prepared packet, or the exact version a session pinned."""
+    versions = lesson_versions(state, course, node)
+    if lesson_sha256 is None:
+        return versions[-1] if versions else None
+    for packet in reversed(versions):
+        if digest(packet) == lesson_sha256:
+            return packet
+    raise ValueError("lesson content changed; the session's exact preserved packet is unavailable")
+
+
+def resolve_session_lesson(state, payload):
+    if not isinstance(payload, dict) or payload.get("learner_id") != state.get("learner_id"):
+        raise ValueError("teaching session must belong to this learner")
+    packet = next((p for p in state.get("teaching_lessons", []) if p.get("id") == payload.get("lesson_id")), None)
+    course = next((c for c in state.get("teaching_courses", []) if packet and c.get("id") == packet.get("course_id")), None)
+    node = next((n for n in course.get("nodes", []) if n.get("id") == packet.get("node_id") and n.get("lesson_id") == packet.get("id")), None) if course else None
+    if node is None or not _text(payload.get("lesson_sha256")):
+        raise ValueError("teaching session must bind an existing course lesson and its exact digest")
+    return resolve_lesson(state, course, node, lesson_sha256=payload["lesson_sha256"])
+
+
+def current_lesson_packets(state):
+    """Give migration/authorship the exact active packets, retaining old bytes."""
+    sessions = {}
+    for row in sorted(latest_sessions(state.get("teaching_sessions", [])), key=lambda r: _time(r["occurred_at"])):
+        sessions[row["payload"]["lesson_id"]] = row["payload"]
+    courses = {c["id"]: c for c in state.get("teaching_courses", [])}
+    packets = []
+    for original in state.get("teaching_lessons", []):
+        if original["id"] in sessions:
+            packet = resolve_session_lesson(state, sessions[original["id"]])
+        else:
+            course = courses[original["course_id"]]
+            node = next(n for n in course["nodes"] if n["id"] == original["node_id"])
+            packet = resolve_lesson(state, course, node)
+        packets.append(packet)
+    return packets
+
+
 def validate_state(state):
     errors = []
     courses = _records(state, "teaching_courses", errors)
@@ -139,6 +237,11 @@ def validate_state(state):
         node = next((n for n in course.get("nodes", []) if n.get("id") == lesson.get("node_id")), None)
         if not node or node.get("lesson_id") != lesson.get("id") or set(lesson.get("outcome_ids", [])) != set(node.get("outcome_ids", [])):
             errors.append("lesson must match its planned node and exact outcomes")
+        else:
+            try:
+                lesson_versions(state, course, node)
+            except (ValueError, KeyError, TypeError) as exc:
+                errors.append("invalid lesson version history: " + str(exc))
     _snapshot_chains(sessions, state, errors, "teaching session")
     for row in sessions:
         payload = row.get("payload", {})
@@ -149,14 +252,15 @@ def validate_state(state):
             errors.append("teaching session must bind this learner and an existing lesson")
             continue
         try:
+            lesson = resolve_session_lesson(state, payload)
             teaching_design.session_status(lesson, payload)
             carry = payload.get("carry_forward")
             if carry:
                 source = next((r.get("payload") for r in sessions if isinstance(r.get("payload"), dict)
                                and teaching_design.definition_digest(r["payload"]) == carry.get("source_session_sha256")), None)
-                source_lesson = lesson_map.get(carry.get("source_lesson_id"))
-                if source is None or source_lesson is None:
+                if source is None or source.get("lesson_id") != carry.get("source_lesson_id"):
                     raise ValueError("carried teaching session requires its preserved original lesson and snapshot")
+                source_lesson = resolve_session_lesson(state, source)
                 expected = teaching_design.carry_session(source_lesson, lesson, source, carry.get("review", {}))
                 from learning_archive import keep_existing
                 keep_existing(expected, payload, "carried teaching session")
@@ -365,6 +469,7 @@ def _next_step(state, report=None, *, at=None):
         lesson = lessons.get(row["payload"].get("lesson_id"))
         if lesson is None or lesson["node_id"] in ready:
             continue
+        lesson = resolve_session_lesson(state, row["payload"])
         review = reviewed.get(lesson["node_id"])
         if review and review["status"] == "deferred":
             continue

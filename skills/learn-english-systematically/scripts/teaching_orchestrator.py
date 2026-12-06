@@ -127,7 +127,7 @@ def _order(kind, state, course=None, node=None, *, context=None, requirements=No
         context["native_context"] = {"goal": next((g for g in state.get("goal_versions", []) if g["id"] == _goal_id(state)), None),
             "curriculum": native, "progress": curriculum_runtime.curriculum_metrics(state, native["id"], at=state["updated_at"]) if native else None,
             "teaching_sessions": platform.latest_sessions(state.get("teaching_sessions", [])),
-            "preserved_lessons": state.get("teaching_lessons", []), "profile": state.get("profile", {})}
+            "preserved_lessons": platform.current_lesson_packets(state), "profile": state.get("profile", {})}
     value = {"schema": ORDER_SCHEMA, "kind": kind, **_binding(state, course),
              "node_id": node.get("id") if node else None,
              "requirements": requirements or [], "context": context}
@@ -159,27 +159,33 @@ def _substantive(value):
 
 
 def _lesson_for(state, course, node):
-    lesson = next((l for l in state.get("teaching_lessons", []) if l.get("id") == node.get("lesson_id")
-                   and l.get("course_id") == course["id"]), None)
-    for event in _result_events(state, course, "author_lesson"):
-        if event["order"].get("node_id") == node["id"]:
-            lesson = event["result"]["payload"]["lesson"]
-    lesson = copy.deepcopy(lesson)
-    if lesson:
-        for event in _result_events(state, course, "produce_media"):
-            if event["order"].get("node_id") == node["id"]:
-                produced = event["result"]["payload"]
-                lesson["media"] = copy.deepcopy(produced["media"])
-                prepared = produced.get("media_result", {}).get("packet", {})
-                for key in ("media_rights", "media_attribution"):
-                    if key not in lesson and key in prepared:
-                        lesson[key] = copy.deepcopy(prepared[key])
-    return lesson
+    return platform.resolve_lesson(state, course, node)
 
 
 def _checkpoint_for(state, course, node):
     rows = [e for e in _result_events(state, course, "author_checkpoint") if e["order"].get("node_id") == node["id"]]
     return copy.deepcopy(rows[-1]["result"]["payload"]["checkpoint"]) if rows else None
+
+
+def _learner_options(options):
+    """Preserve choice labels/text without nested answer or scoring metadata."""
+    def choice(value):
+        if isinstance(value, str):
+            return value
+        require(isinstance(value, dict), "assessment choices must contain text or labelled options")
+        return {k: copy.deepcopy(value[k]) for k in ("id", "label", "text", "value")
+                if k in value and isinstance(value[k], (str, int, float, bool))}
+    if isinstance(options, list):
+        return [choice(value) for value in options]
+    require(isinstance(options, dict), "assessment options must be a choice list or label mapping")
+    return {label: choice(value) for label, value in options.items()}
+
+
+def _learner_question(question):
+    result = {k: copy.deepcopy(question[k]) for k in ("id", "type", "prompt", "stimulus_id") if k in question}
+    if "options" in question:
+        result["options"] = _learner_options(question["options"])
+    return result
 
 
 def learner_checkpoint_view(packet, task_id):
@@ -194,7 +200,8 @@ def learner_checkpoint_view(packet, task_id):
              for m in packet.get("media", []) if m["id"] in requested_media]
     return {"instructions": packet["instructions"], "conditions": packet["conditions"], "task_id": task_id,
             "prompt": task["prompt"], "input": input_view, "media": media,
-            "items": [{k: copy.deepcopy(i[k]) for k in ("id", "prompt", "stimulus_id") if k in i} for i in task.get("items", [])]}
+            **{k: v for k, v in _learner_question(task).items() if k in {"type", "options"}},
+            "items": [_learner_question(i) for i in task.get("items", [])]}
 
 
 def _assessment_form(state, plan, task_id):
@@ -219,6 +226,7 @@ def _diagnostic_view(plan, form, task_id):
         packet["tasks"] = [{"id": task_id, "domain": outcome["domain"],
             "prompt": packet.get("prompt") or "依据原始材料回答以下各题。",
             "input": copy.deepcopy(packet.get("input", {"source_note": "Frozen original assessment form"})),
+            **{k: copy.deepcopy(packet[k]) for k in ("type", "options") if k in packet},
             "items": copy.deepcopy(packet.get("items", []))}]
     actual = next(t for t in packet["tasks"] if t["id"] == task_id)
     actual.setdefault("domain", outcome["domain"])
@@ -500,7 +508,6 @@ def _session(state, lesson):
 
 def _continuation_step(state, course):
     """Ask the teacher to review an exact preserved half-lesson, not redo it."""
-    lessons = {p["id"]: p for p in state.get("teaching_lessons", [])}
     sources = platform.latest_sessions(state.get("teaching_sessions", []))
     for node in course["nodes"]:
         if node["kind"] not in LEARNING_KINDS:
@@ -510,8 +517,8 @@ def _continuation_step(state, course):
             continue
         candidates = []
         for row in sources:
-            source = lessons.get(row["payload"].get("lesson_id"))
-            if source is None or source["course_id"] == course["id"] or row["learner_id"] != state["learner_id"]:
+            source = platform.resolve_session_lesson(state, row["payload"])
+            if source["course_id"] == course["id"] or row["learner_id"] != state["learner_id"]:
                 continue
             if target.get("continuation_of") and target["continuation_of"] != source["id"]:
                 continue
@@ -558,6 +565,18 @@ def _visit_budget(state, course, at):
             "elapsed_wallclock_minutes": round(elapsed, 3), "exhausted": elapsed >= cap,
             "actual_learning_minutes_inferred": False,
             "already_recorded": any(e["id"] == identity for e in _events(state, "visit_pause"))}
+
+
+def _visit_pause_step(state, course, route, at):
+    budget = _visit_budget(state, course, at) if course else None
+    if not budget or not budget["exhausted"]:
+        return None
+    breakpoint = {k: route.get(k) for k in ("course_id", "node_id", "lesson_id", "session_id", "source_snapshot_id", "position")}
+    breakpoint.update({k: route[k] for k in ("plan_id", "assessment_id", "task_id") if k in route})
+    if not budget["already_recorded"]:
+        return {"actor": "system", "action": "record_visit_pause", "visit_budget": budget, "breakpoint": breakpoint, "continue_automatically": True}
+    return {"actor": "learner", "action": "resume_when_available", "pause_reason": "session_time_limit", "visit_budget": budget,
+            "breakpoint": breakpoint, "resume_requires_actual_learner_input": True, "technical_work_required": False}
 
 
 def _forecast_step(state, course):
@@ -623,6 +642,18 @@ def next_step(state, learner_input=None, *, media_root=None, media_policy=None, 
     if report.get("score_pct") is not None and not platform.report_delivered(state, report):
         return _host(_order("deliver_report", state, course, context={"report": report}, requirements=["Explain actual completed score, target coverage, strengths, concrete gaps and next teaching. Do not hide partial results."]))
     route = platform.next_step(state, report, at=at)
+    if route["action"] == "administer_next_planned_diagnostic":
+        plan = next((p for p in state.get("goal_assessment_plans", []) if p["id"] == route.get("plan_id")), None)
+        require(plan is not None and route.get("task_id"), "diagnostic cursor must bind an actual frozen plan and task")
+        form = _assessment_form(state, plan, route["task_id"])
+        if form is None:
+            return _host(_order("recover_assessment_form", state, context={"assessment_plan": plan, "task_id": route["task_id"]}, requirements=["Recover the exact frozen original form and private scoring material from its source. Its digest must match the preserved plan; do not invent a replacement or repeat a supplied response."]))
+        pause = _visit_pause_step(state, course, route, at)
+        if pause:
+            return pause
+        return {"actor": "learner", "action": "respond_to_diagnostic", **{k: v for k, v in route.items() if k != "action"},
+                "assessment_id": route.get("assessment_id") or "baseline-" + digest([state["learner_id"], plan["definition_sha256"]])[:24],
+                "learner_view": _diagnostic_view(plan, form, route["task_id"]), "technical_work_required": False}
     if course is None:
         if route["action"] == "clarify_goal_and_constraints":
             return {"actor": "learner", "action": "clarify_goal_and_constraints", "reason": route["reason"], "technical_work_required": False}
@@ -630,15 +661,6 @@ def next_step(state, learner_input=None, *, media_root=None, media_policy=None, 
             return _host(_order("author_assessment_plan", state, context={"goal_intent": state.get("diagnostic", {}).get("goal_intent"), "goal": next((g for g in state.get("goal_versions", []) if g["id"] == _goal_id(state)), None), "profile": state.get("profile")}, requirements=["Author actual goal-based diagnostic forms, target tasks, conditions, weights and scoring criteria before learner responses."]))
         if route["action"] == "review_recorded_diagnostic":
             return _host(_order("review_assessment", state, context=route, requirements=["Review original preserved answers, never request already supplied answers again."]))
-        if route["action"] == "administer_next_planned_diagnostic":
-            plan = next((p for p in state.get("goal_assessment_plans", []) if p["id"] == route.get("plan_id")), None)
-            require(plan is not None and route.get("task_id"), "diagnostic cursor must bind an actual frozen plan and task")
-            form = _assessment_form(state, plan, route["task_id"])
-            if form is None:
-                return _host(_order("recover_assessment_form", state, context={"assessment_plan": plan, "task_id": route["task_id"]}, requirements=["Recover the exact frozen original form and private scoring material from its source. Its digest must match the preserved plan; do not invent a replacement or repeat a supplied response."]))
-            return {"actor": "learner", "action": "respond_to_diagnostic", **{k: v for k, v in route.items() if k != "action"},
-                    "assessment_id": route.get("assessment_id") or "baseline-" + digest([state["learner_id"], plan["definition_sha256"]])[:24],
-                    "learner_view": _diagnostic_view(plan, form, route["task_id"]), "technical_work_required": False}
         return _host(build(state, media_root=media_root, media_policy=media_policy)["work_orders"][0])
     produced = build(state, course["id"], media_root=media_root, media_policy=media_policy)
     if produced["work_orders"]:
@@ -658,13 +680,10 @@ def next_step(state, learner_input=None, *, media_root=None, media_policy=None, 
     forecast = _forecast_step(state, course)
     if forecast:
         return forecast
-    budget = _visit_budget(state, course, at)
-    if budget and budget["exhausted"] and (action.startswith("deliver_") or action.startswith("show_") or action in {"administer_scheduled_assessment", "review_previously_taught_content"}):
-        breakpoint = {k: route.get(k) for k in ("course_id", "node_id", "lesson_id", "session_id", "source_snapshot_id", "position")}
-        if not budget["already_recorded"]:
-            return {"actor": "system", "action": "record_visit_pause", "visit_budget": budget, "breakpoint": breakpoint, "continue_automatically": True}
-        return {"actor": "learner", "action": "resume_when_available", "pause_reason": "session_time_limit", "visit_budget": budget,
-                "breakpoint": breakpoint, "resume_requires_actual_learner_input": True, "technical_work_required": False}
+    if action.startswith("deliver_") or action.startswith("show_") or action in {"administer_scheduled_assessment", "review_previously_taught_content"}:
+        pause = _visit_pause_step(state, course, route, at)
+        if pause:
+            return pause
     if action == "wait_for_scheduled_check":
         return {"actor": "learner", **route, "technical_work_required": False,
                 "reason": "Prepared delayed check is waiting for its genuine release window; no future result has been created."}
@@ -683,6 +702,8 @@ def next_step(state, learner_input=None, *, media_root=None, media_policy=None, 
     if node and node["kind"] in LEARNING_KINDS:
         lesson = _lesson_for(state, course, node)
         row = _session(state, lesson)
+        if row:
+            lesson = platform.resolve_session_lesson(state, row["payload"])
         session = row["payload"] if row else teaching.start_session(lesson, state["learner_id"])
         position = teaching.session_status(lesson, session)
         action = position["next_action"]
@@ -842,6 +863,7 @@ def consume_result(state, order, result, base_sha256, occurred_at=None, *, media
         source, target, original = (context[k] for k in ("source_lesson", "target_lesson", "source_snapshot"))
         require(target == _lesson_for(state, course, node) and _session(state, target) is None, "continuation target is stale or already started")
         require(_session(state, source) == original, "original half-lesson changed; review its latest exact breakpoint")
+        require(source == platform.resolve_session_lesson(state, original["payload"]), "continuation source must use its exact preserved session packet")
         review = payload.get("continuation_review")
         require(isinstance(review, dict) and instant(review.get("reviewed_at")) == instant(at), "continuation needs its actual compatibility review time")
         continued = teaching.carry_session(source, target, original["payload"], review)
@@ -857,6 +879,7 @@ def consume_result(state, order, result, base_sha256, occurred_at=None, *, media
         lesson = context["lesson"]
         current = _session(state, lesson)
         require((current["id"] if current else None) == context.get("snapshot_id"), "classroom response/delivery is stale; resume exact current snapshot")
+        require(lesson == (platform.resolve_session_lesson(state, current["payload"]) if current else _lesson_for(state, course, node)), "classroom delivery must use its exact preserved lesson version")
         actual = current["payload"] if current else teaching.start_session(lesson, state["learner_id"])
         require(digest(actual) == digest(context["session"]), "source classroom events changed")
         event = {"id": "class-" + order["id"], "at": at}
@@ -1065,6 +1088,7 @@ def consume_input(state, raw, base_sha256):
         require(lesson is not None, "classroom input needs this goal's actual lesson")
         row = _session(state, lesson)
         require(row is not None and raw.get("session_id") == row["session_id"], "classroom input must bind the current session")
+        lesson = platform.resolve_session_lesson(state, row["payload"])
         position = teaching.session_status(lesson, row["payload"])
         event = {"id": record["id"], "at": at}
         if kind in {"learner_response", "repair_response"}:
@@ -1090,9 +1114,16 @@ def validate_event(event, state):
         instant(event.get("occurred_at"))
         require(text(event.get("evidence_ref")), "orchestration event needs original evidence")
         if event.get("action") == "visit_pause":
-            budget = event.get("visit_budget", {})
+            budget = event.get("visit_budget")
+            require(isinstance(budget, dict) and isinstance(event.get("breakpoint"), dict), "visit pause needs an object budget and breakpoint")
+            require(teaching._number(budget.get("limit_minutes")) and budget["limit_minutes"] > 0, "visit pause limit must be a finite positive number")
+            require(teaching._number(budget.get("elapsed_wallclock_minutes")) and budget["elapsed_wallclock_minutes"] >= 0, "visit pause elapsed clock must be a finite nonnegative number")
             require(budget.get("exhausted") is True and budget.get("actual_learning_minutes_inferred") is False and event.get("actual_learning_minutes_created") is False, "visit pause cannot fabricate actual study minutes")
-            require((instant(budget["observed_at"]) - instant(budget["visit_started_at"])).total_seconds() / 60 >= budget["limit_minutes"], "visit pause clock does not reach the actual cap")
+            elapsed = (instant(budget.get("observed_at")) - instant(budget.get("visit_started_at"))).total_seconds() / 60
+            require(elapsed >= budget["limit_minutes"], "visit pause clock does not reach the actual cap")
+            require(abs(elapsed - budget["elapsed_wallclock_minutes"]) <= 0.001, "visit pause elapsed clock differs from its observed timestamps")
+            require(instant(event["occurred_at"]) >= instant(budget["observed_at"]), "visit pause cannot predate its actual clock observation")
+            require(text(budget.get("id")) and budget["id"] == event.get("id") and event["evidence_ref"] == "observed-session-clock:" + budget["id"], "visit pause identity and clock evidence must agree")
         elif event.get("action") == "learner_input":
             raw = event.get("input")
             require(isinstance(raw, dict) and raw.get("learner_id") == event["learner_id"] and raw.get("evidence_ref") == event["evidence_ref"], "learner input source mismatch")
@@ -1100,19 +1131,29 @@ def validate_event(event, state):
             order, result = event.get("order"), event.get("result")
             require(isinstance(order, dict) and isinstance(result, dict) and order.get("schema") == ORDER_SCHEMA and result.get("schema") == RESULT_SCHEMA, "orchestration work/result schema missing")
             require(order.get("learner_id") == event["learner_id"] == result.get("learner_id"), "cross-learner work result")
+            require(all(result.get(k) == order.get(k) for k in ("goal_id", "course_id", "node_id")), "work result goal, course or node binding changed")
             require(result.get("work_order_id") == order.get("id") and result.get("work_order_sha256") == digest(order), "work result order fingerprint mismatch")
             require(order.get("input_sha256") == digest(order.get("context", {})), "work input changed")
             require(order.get("id") == "teach-work-" + digest({k: v for k, v in order.items() if k != "id"})[:32], "work identifier changed")
             _quality(result)
             require(instant(result.get("occurred_at")) <= instant(event["occurred_at"]), "result postdates its archive event")
-            if order["kind"] in {"author_lesson", "author_checkpoint"}:
+            if order["kind"] in {"author_lesson", "author_checkpoint", "produce_media"}:
                 course = order["context"].get("course")
                 node = order["context"].get("node")
                 require(isinstance(course, dict) and course_digest(course) == order.get("course_sha256"), "staged material course binding changed")
+                require(course.get("id") == order.get("course_id") and course.get("goal_id") == order.get("goal_id") and
+                        course.get("learner_id", state.get("learner_id")) == state.get("learner_id"), "staged material learner, course or goal binding changed")
+                require(isinstance(node, dict) and node.get("id") == order.get("node_id") and node in course.get("nodes", []), "staged material node binding changed")
                 if order["kind"] == "author_lesson":
                     _check_lesson(result["payload"]["lesson"], course, node)
-                else:
+                elif order["kind"] == "author_checkpoint":
                     require(not validate_checkpoint(result["payload"]["checkpoint"], course, node), "staged checkpoint is incomplete")
+                else:
+                    _check_lesson(order["context"].get("lesson"), course, node)
+                    require(result["payload"].get("lesson_id") == node.get("lesson_id"), "media result belongs to a different lesson")
+                    media_errors = []
+                    teaching._validate_media(result["payload"].get("media"), media_errors)
+                    require(not media_errors, "; ".join(media_errors))
         else:
             raise OrchestrationError("unsupported orchestration action")
     except (ValueError, TypeError, KeyError) as exc:

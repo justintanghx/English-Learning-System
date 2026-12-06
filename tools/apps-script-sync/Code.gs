@@ -374,7 +374,16 @@ var EnglishSync = (function () {
       else if (event.type === 'assessment_task_status') requireThat(!!tasks[event.plan_id] && !!tasks[event.plan_id][event.task_id] && text(event.assessment_id) && ['available', 'blocked', 'deferred'].indexOf(event.status) >= 0 && text(event.reason), 'education_event_binding_invalid');
       else if (event.type === 'course_evidence_review') requireThat(!!maps.teaching_courses[event.course_id] && seal(event.report_sha256) && ['retain_course', 'revise_course'].indexOf(event.decision) >= 0 && text(event.reviewer) && text(event.reason) && text(event.next_action), 'education_event_binding_invalid');
       else if (event.type === 'teaching_orchestration') {
-        if (event.action === 'learner_input') {
+        if (event.action === 'visit_pause') {
+          var budget = event.visit_budget;
+          requireThat(object(budget) && object(event.breakpoint), 'education_orchestration_binding_invalid');
+          requireThat(budget.id === event.id && event.evidence_ref === 'observed-session-clock:' + event.id, 'education_orchestration_binding_invalid');
+          requireThat(budget.exhausted === true && budget.actual_learning_minutes_inferred === false && event.actual_learning_minutes_created === false, 'education_orchestration_binding_invalid');
+          requireThat(Number.isFinite(budget.limit_minutes) && budget.limit_minutes > 0 && Number.isFinite(budget.elapsed_wallclock_minutes) && budget.elapsed_wallclock_minutes >= 0, 'education_orchestration_binding_invalid');
+          requireThat(time(budget.visit_started_at) && time(budget.observed_at) && Date.parse(event.occurred_at) >= Date.parse(budget.observed_at), 'education_orchestration_binding_invalid');
+          var elapsed = (Date.parse(budget.observed_at) - Date.parse(budget.visit_started_at)) / 60000;
+          requireThat(elapsed >= budget.limit_minutes && Math.abs(elapsed - budget.elapsed_wallclock_minutes) <= 0.001, 'education_orchestration_binding_invalid');
+        } else if (event.action === 'learner_input') {
           requireThat(object(event.input) && event.input.learner_id === event.learner_id && event.input.evidence_ref === event.evidence_ref && text(event.input.type), 'education_orchestration_binding_invalid');
         } else if (event.action === 'work_result') {
           var order = event.order, result = event.result;
@@ -779,6 +788,17 @@ function englishSyncStore_(configuration) {
   };
 }
 
+function englishSyncFictionalVisitPause_() {
+  // Exact fictional output of teaching_orchestrator.consume_system_step.
+  // The cross-language regression regenerates this contract from runtime APIs.
+  return {id: 'visit-pause-9e3cf54f9d16b3570c926121', type: 'teaching_orchestration', action: 'visit_pause',
+    learner_id: 'fictional-office', goal_id: 'GOAL-OFFICE-01', occurred_at: '2026-12-06T11:18:02+08:00',
+    evidence_ref: 'observed-session-clock:visit-pause-9e3cf54f9d16b3570c926121',
+    visit_budget: {id: 'visit-pause-9e3cf54f9d16b3570c926121', visit_started_at: '2026-12-06T11:02:02+08:00', observed_at: '2026-12-06T11:18:02+08:00', limit_minutes: 15, elapsed_wallclock_minutes: 16, exhausted: true, actual_learning_minutes_inferred: false, already_recorded: false},
+    breakpoint: {course_id: 'COURSE-OFFICE-01', node_id: 'OF-N01', lesson_id: 'TEACH-OFFICE-01', session_id: null, source_snapshot_id: null, position: null},
+    actual_learning_minutes_created: false};
+}
+
 function testEnglishEducationCompatibility() {
   // Pure fictional memory check: no Google service, configuration or archive I/O.
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
@@ -806,7 +826,27 @@ function testEnglishEducationCompatibility() {
   EnglishSync.preserveState(revised, produced);
   rejected(function (state) { var bad = clone(work); bad.result.learner_id = 'FICTIONAL-OTHER'; state.education_events = [bad]; }, 'education_orchestration_binding_invalid');
   rejected(function (state) { var bad = clone(work); bad.action = 'invent_learner_consent'; state.education_events = [bad]; }, 'education_orchestration_binding_invalid');
-  var result = {status: 'fictional_education_compatibility_verified', checks: 10, drive_writes: 0, production_configuration_changed: false, trigger_changes: 0, scope: 'publication_binding_and_history_only'};
+  var checks = 10, pause = englishSyncFictionalVisitPause_();
+  var pauseBase = {learner_id: pause.learner_id, goal_versions: [{id: pause.goal_id}], education_events: [], observations: [{id: 'fictional-original-score', score: 1}], sessions: [{id: 'fictional-original-session', response: 'ORIGINAL'}]};
+  var paused = clone(pauseBase); paused.education_events.push(pause);
+  EnglishSync.preserveState(pauseBase, paused); checks++;
+  var continued = clone(paused), resumeAt = '2026-12-06T11:18:03+08:00';
+  continued.education_events.push({id: 'fictional-next-visit', type: 'teaching_orchestration', action: 'learner_input', learner_id: pause.learner_id, occurred_at: resumeAt, evidence_ref: 'fictional-continue-request', input: {type: 'continue_learning', learner_id: pause.learner_id, goal_id: pause.goal_id, occurred_at: resumeAt, evidence_ref: 'fictional-continue-request', text: 'Fictional learner: I can begin another visit now.'}});
+  EnglishSync.preserveState(paused, continued); checks++;
+  EnglishSync.requireThat(EnglishSync.same(paused.education_events, continued.education_events.slice(0, 1)) && EnglishSync.same(pauseBase.observations, continued.observations) && EnglishSync.same(pauseBase.sessions, continued.sessions), 'education_smoke_pause_history_changed');
+  [function (row) { row.actual_learning_minutes_created = true; },
+    function (row) { row.visit_budget.actual_learning_minutes_inferred = true; },
+    function (row) { row.visit_budget.exhausted = false; },
+    function (row) { row.visit_budget.observed_at = '2026-12-06T11:16:02+08:00'; row.visit_budget.elapsed_wallclock_minutes = 14; },
+    function (row) { row.occurred_at = '2026-12-06T11:17:02+08:00'; },
+    function (row) { row.visit_budget.limit_minutes = 0; },
+    function (row) { row.visit_budget.id = 'different-visit'; },
+    function (row) { row.visit_budget = null; }].forEach(function (change) {
+      var candidate = clone(pauseBase), bad = clone(pause), code = null; change(bad); candidate.education_events.push(bad);
+      try { EnglishSync.preserveState(pauseBase, candidate); } catch (error) { code = error.code; }
+      EnglishSync.requireThat(code === 'education_orchestration_binding_invalid', 'education_smoke_pause_expected_rejection'); checks++;
+    });
+  var result = {status: 'fictional_education_compatibility_verified', checks: checks, drive_writes: 0, production_configuration_changed: false, trigger_changes: 0, scope: 'publication_binding_and_history_only'};
   console.log(JSON.stringify(result)); return result;
 }
 
